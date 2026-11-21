@@ -15,6 +15,8 @@ import { ActivityIcon } from './ActivityIcon.jsx';
 import { useBilling } from '../shared/billing/BillingProvider.jsx';
 import { lateCancelNote } from '../domain/billing.js';
 import { ReplacementSlots } from './OpenSlots.jsx';
+import { lite } from '../app/preview.js';
+import { canCancel, creditDecision, noCreditText, normalizeSettings } from '../domain/makeups.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 export const HEALTH_NOTE = 'Älä kirjoita vammoja, sairauksia, diagnooseja, lääkityksiä tai muita terveystietoja.';
@@ -271,26 +273,54 @@ export function PlayerTextSheet({ open, onClose, kind, initial }) {
   );
 }
 
+/** Korvaustunnit (demo): "En pääse" on a booked make-up cancels it, until the notice limit. */
+function MakeupCancelSheet({ open, onClose, training }) {
+  const { state, run } = useData();
+  const [busy, setBusy] = useState(false);
+  const settings = normalizeSettings(state.makeups?.settings);
+  const ok = canCancel(settings, training);
+  const cancel = async () => {
+    setBusy(true);
+    const res = await run(() => api.makeups.cancel(training.makeup.creditId), 'Korvaustunti peruttu. Korvauskerta on taas käytettävissä.');
+    setBusy(false);
+    if (res.ok) onClose();
+  };
+  return (
+    <Sheet open={open} onClose={() => !busy && onClose()} title="Et pääsekään?" subtitle={`${koutsiFmtShortDate(training.date)} klo ${training.time}, ${training.makeup.groupName}`} size="sm"
+      footer={<Button variant="dark" size="lg" block loading={busy} missing={ok ? null : 'Perumisen aika meni jo.'} onClick={cancel}>Peru korvaustunti</Button>}>
+      <p className="field-msg">{ok
+        ? 'Paikka vapautuu muille, ja korvauskerta palaa sinulle.'
+        : `Korvaustunnin voi perua viimeistään ${settings.noticeHours} tuntia ennen. Kerro valmentajalle, jos et pääse.`}</p>
+    </Sheet>
+  );
+}
+
 /** "En pääse": absent from this and optionally the next few sessions. No reason is asked. */
-export function AbsenceSheet({ open, onClose, training }) {
+export function AbsenceSheet({ open, onClose, training, onMakeups }) {
   const { state, run, ownerId } = useData();
   const billing = useBilling();
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) setCount(1); }, [open]);
   if (!training) return null;
+  if (lite() && training.makeup) return <MakeupCancelSheet open={open} onClose={onClose} training={training} />;
   const key = `${training.date}T${training.time || '00:00'}`;
   const candidates = koutsiTrainingsForStudent(state, ownerId)
-    .filter((t) => t.loggedBy !== 'player' && `${t.date}T${t.time || '00:00'}` >= key)
+    .filter((t) => t.loggedBy !== 'player' && !t.makeup && `${t.date}T${t.time || '00:00'}` >= key)
     .slice(0, 4);
   const absentNow = (training.absences || []).some((a) => a.studentId === ownerId);
   const lateNote = lateCancelNote(billing.terms, training);
+  // korvaustunnit (demo): does this "En pääse" give a korvauskerta?
+  const mk = lite() && state.makeups?.ready ? state.makeups : null;
+  const credit = mk ? creditDecision(mk.settings, training, new Date(), { credits: mk.credits, studentId: ownerId }) : null;
   const save = async (status) => {
     setBusy(true);
     const ids = status === 'paikalla' ? [training.id] : candidates.slice(0, count).map((t) => t.id);
-    const res = await run(() => api.attendance.set(ids, ownerId, status), status === 'paikalla' ? 'Merkitty: pääset paikalle.' : 'Poissaolo ilmoitettu valmentajalle.');
+    const gotCredit = status === 'poissa' && credit?.ok;
+    const res = await run(() => api.attendance.set(ids, ownerId, status),
+      status === 'paikalla' ? 'Merkitty: pääset paikalle.' : gotCredit ? 'Poissaolo ilmoitettu. Sait korvauskerran.' : 'Poissaolo ilmoitettu valmentajalle.', { waitForRefresh: gotCredit });
     setBusy(false);
-    if (res.ok) onClose();
+    if (res.ok) { onClose(); if (gotCredit && onMakeups) setTimeout(onMakeups, 350); }
   };
   return (
     <Sheet open={open} onClose={() => !busy && onClose()} title={absentNow ? 'Pääsetkin paikalle?' : 'En pääse'} subtitle={`${koutsiFmtShortDate(training.date)} klo ${training.time}, ${training.type}`} size="sm"
@@ -303,6 +333,9 @@ export function AbsenceSheet({ open, onClose, training }) {
         </Field>
       )}
       {!absentNow && lateNote && <p className="bill-late-note">{lateNote}</p>}
+      {!absentNow && credit && credit.why !== 'off' && credit.why !== 'private' && (
+        <p className={credit.ok ? 'mk-note is-good' : 'mk-note'}>{credit.ok ? 'Saat korvauskerran: voit tulla toiseen ryhmään, jossa on tilaa.' : noCreditText(credit.why, mk.settings)}</p>
+      )}
       {/* Vapaat ajat: the same coach's free times near, booked with the absence in one go */}
       {!absentNow && <ReplacementSlots training={training} absentIds={candidates.slice(0, count).map((t) => t.id)} onDone={onClose} />}
       <p className="field-msg">{absentNow ? 'Valmentajasi saa heti tiedon, että tuletkin paikalle.' : 'Valmentajasi saa poissaolosta heti tiedon. Syytä ei kysytä eikä tallenneta.'}</p>

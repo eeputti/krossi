@@ -100,6 +100,24 @@ export const API_CONTRACT = {
   // open one; book(slotId) → { trainingId }.
   openSlots: ['add', 'remove', 'book'],
 
+  // Korvaustunnit (domain/makeups.js; only the demo has them for now, app/preview.js — the real backend answers
+  // `ready: false` until the korvaustunnit migration is written and applied — ARCHITECTURE.md, "Kevyt Koutsi"). CoachState carries
+  // `makeups: { ready, settings, credits: Credit[] }` (every credit of the coach's players) and groups a `maxPlayers`;
+  // PlayerState `makeups: { ready, settings, credits (own), options: [{ trainingId, date, time, durationMinutes,
+  // groupName, level, free }] }` and its booked make-ups among `trainings` as the player's own sessions
+  // (`makeup: { creditId, groupName, level }`). An "En pääse" by the player in time (settings.noticeHours) gives a
+  // credit; "Pääsen sittenkin" takes an unused one back. saveSettings(coachId, settings); setPlaces(groupId, n | null);
+  // grant(coachId, studentIds, { note }) → how many; remove(creditId); book(trainingId) → { creditId } (player: the
+  // credit that runs out first); cancel(creditId) (player, until the notice limit: the credit is usable again).
+  makeups: ['saveSettings', 'setPlaces', 'grant', 'remove', 'book', 'cancel'],
+
+  // Tekoäly (edge function koutsi-ai, Claude; domain/aiLocal.js answers when it isn't there — the demo then marks
+  // the answer `example: true`). Only on the coach's tap, and always a draft the coach checks.
+  // feedbackDrafts({ transcript, players: [{ id, name }], groupName, theme }) → { drafts: [{ studentId | null (= everyone),
+  // kind: 'huomio' | 'laksy', text }], leftover, example } — Sanele palaute.
+  // weekMirror(input from domain/mirror.js) → { observations: [{ title, text }], tryNext: { title, text }, example } — Viikon peili.
+  ai: ['feedbackDrafts', 'weekMirror'],
+
   // Coach's notes to a player (koutsi_diary_entries) and homework. addMany writes one row per
   // player in one insert: each player gets their own copy (and their own notification).
   // notes.addMany(coachId, ids, text, log?) / homework.addMany(ids, text, log?): with

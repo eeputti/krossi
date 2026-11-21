@@ -489,3 +489,38 @@ kolme tilaa (skeleton / ErrorState + Yritä uudelleen / data tai EmptyState). Ei
   valmennus ei näe mitään).
 - Kun uusi Koutsi otetaan kaikille käyttöön: poista beta-ehto `koutsi_queue_session_checkins()`-funktiosta
   (tai lisää osoitteet listaan) — muuten muut eivät koskaan saa viestiä.
+
+## Kevyt Koutsi (demo only, 21.11.2026)
+
+The owner's direction after the usage numbers of 18.11. (calendar and weekly themes used, most later features
+near zero): Koutsi should be a simple tool for tennis coaching — läsnäolo, korvaustunnit, palaute, the coach's
+own development, players taking part — with AI on top. Built **in the demo only** (`src/app/preview.js`
+`lite()` = `isDemo`); real coaches (Alpo, Jukka …) see nothing of it and the real backend answers
+`makeups: { ready: false }`.
+
+- **Kevennys** (`lite()` checks): coach Merkitse = Läsnäolo, Palaute (Huomio + Kotiläksyksi), Sanele palaute,
+  Teema; out of sight: Tiedote, Video, runko (Koti Huomenna + session sheet), Harjoitepankki, Lähetetyt,
+  Laskutus, Suunnittele, the Ryhmät list, Viestit. Player: no Harjoitteet ja videot, Laskut, Viestit,
+  Tiedotteet, runko or "Mitä teit?" tiles.
+- **Korvaustunnit** (`domain/makeups.js`, `api/demo/makeups.js`, `coach/MakeupsScreen.jsx` at
+  `/valmentaja/korvaustunnit`, `player/MakeupSheet.jsx`): an "En pääse" by the player at least `noticeHours`
+  (12) before a group session gives a korvauskerta valid `validWeeks` (4); the player books a free place in a
+  session of the same level (or any group, `scope: 'all'`), soonest-expiring credit first; cancelling until the
+  notice limit gives it back; "Pääsen sittenkin" removes an unused one. Free places = `maxPlayers` (null =
+  members) − members coming − guests. Guests are in `sessionRoster` after the members, so attendance, recaps
+  and Huomio recipients include them ("Korvaustunti" tag; "Korvaa: Leo" on Koti cards). A player's booked
+  make-up comes in their snapshot as their own session (`studentId` = them, `groupId` null, `makeup: {…}`).
+  The coach can give credits by hand ("Anna korvauskerta", e.g. a cancelled session).
+  **For real coaches** a migration is still to write (PGlite-tested like the others): `koutsi_groups.max_players`,
+  `koutsi_makeup_settings` (coach), `koutsi_makeup_credits`, a trigger on `koutsi_training_absences` (player's
+  own report, in time → credit; delete → unused credit away), RPCs that list bookable sessions for a player
+  (they can't read other groups) and book / cancel atomically under the place count, and RLS (player: own
+  credits; coach: their players'). Then `api/supabase/makeups.js` and `load.js` replace the stubs.
+- **AI** (`api/ai.js` → edge function `supabase/functions/koutsi-ai`, Claude `claude-opus-5-5`, structured
+  outputs, server-side refusal fallbacks): **Sanele palaute** (`coach/SaneleSheet.jsx`, speech to text in the
+  browser via `shared/dictation.js`; one draft per player, Huomio / Kotiläksy, the coach edits and sends all
+  with one tap) and **Viikon peili** (`coach/MirrorSheet.jsx`, `domain/mirror.js`: the week's attendance,
+  feelings, anonymous comments and themes → 2–3 observations and one thing to try; only the coach sees it,
+  no player names are sent). Both only on the coach's tap and always a draft. `AI_LIVE = false` until the
+  owner adds `ANTHROPIC_API_KEY` and the function is deployed; meanwhile `domain/aiLocal.js` answers with plain
+  rules and the screen says "Esimerkki ilman tekoälyä". Real coaches need the processor terms updated first.

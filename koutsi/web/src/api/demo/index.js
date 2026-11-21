@@ -23,6 +23,9 @@ import { MESSAGE_MAX } from '../../domain/messages.js';
 import { mergeTennisDraft, tennisDraftOf } from '../../domain/tennisProfile.js';
 import { addOpenSlots, bookOpenSlot, openSlotsView, removeOpenSlot } from './openSlots.js';
 import { DEFAULT_SCALE, normalizeScale, scaleForSave } from '../../domain/levels.js';
+import { afterAbsence, coachMakeups, makeupOps, playerMakeups, seedMakeups } from './makeups.js';
+import { askAi } from '../ai.js';
+import { localFeedbackDrafts, localWeekMirror } from '../../domain/aiLocal.js';
 
 let role = 'coach';
 let state = null;
@@ -77,7 +80,7 @@ function withNumbers(s) {
   if (previewNumbers) s.levelScale = normalizeScale({ kind: 'numerot', size: 6, notes: ['Harrastaja', '', '', '', '', 'Kilpa'] });
   return s;
 }
-const S = () => { if (!state) state = withNumbers(asNewCoach(withoutBiller(seedBilling(seedMessages(previewPutki ? addPutki(seed()) : seed(), role))))); return state; };
+const S = () => { if (!state) state = seedMakeups(withNumbers(asNewCoach(withoutBiller(seedBilling(seedMessages(previewPutki ? addPutki(seed()) : seed(), role)))))); return state; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const wait = () => new Promise((r) => setTimeout(r, latencyMs));
 const nowIso = () => new Date().toISOString();
@@ -102,7 +105,7 @@ const patchById = (key, id, patch) => eachList(key, (list) => list.map((x) => (x
 function coachState() {
   const s = clone(S());
   s.groups.forEach(refreshThemes);
-  return { coach: s.coach, coaches: [s.coach], students: s.students, groups: s.groups, trainings: s.trainings, exercises: s.exercises, clubEvents: s.clubEvents.filter((e) => !e.playerDemoOnly), weekNotes: s.weekNotes || [], announcements: s.announcements || [], announcementsReady: true, entriesReady: true, moodSessionsReady: true, longGoalReady: true, archiveReady: true, seasons: s.seasons || [], seasonDraft: s.seasonDraft || null, seasonsReady: true, sends: s.sends || [], videoLibrary: s.videoLibrary || [], sendsReady: true, levelScale: normalizeScale(s.levelScale), levelScaleReady: true, levelScaleChosen: s.levelScale != null };
+  return { coach: s.coach, coaches: [s.coach], students: s.students, groups: s.groups, trainings: s.trainings, exercises: s.exercises, clubEvents: s.clubEvents.filter((e) => !e.playerDemoOnly), weekNotes: s.weekNotes || [], announcements: s.announcements || [], announcementsReady: true, entriesReady: true, moodSessionsReady: true, longGoalReady: true, archiveReady: true, seasons: s.seasons || [], seasonDraft: s.seasonDraft || null, seasonsReady: true, sends: s.sends || [], videoLibrary: s.videoLibrary || [], sendsReady: true, levelScale: normalizeScale(s.levelScale), levelScaleReady: true, levelScaleChosen: s.levelScale != null, makeups: coachMakeups(s) };
 }
 
 /** The notices a player sees: to one of their groups or to them, still in date. */
@@ -122,8 +125,10 @@ function playerState(studentId) {
     .map((x) => ({ id: x.id, initial: x.initial, hue: x.hue, avatarUrl: x.avatarUrl || '', name: x.name, level: null, rosterOnly: true }));
   const groupIds = new Set(groups.map((g) => g.id));
   // RLS: a player sees their own and their groups' sessions; hidden moods are theirs to see.
-  const trainings = s.trainings.filter((t) => t.studentId === me.id || (t.groupId && groupIds.has(t.groupId)));
-  return { coach: s.coach, coaches: s.coaches, students: [me, ...roster], groups, trainings, exercises: s.exercises, clubEvents: s.clubEvents.filter((e) => !e.groupIds || e.groupIds.some((id) => groupIds.has(id))), announcements: announcementsFor(s, me, groupIds), announcementsReady: true, entriesReady: true, moodSessionsReady: true, longGoalReady: true, archiveReady: true, tennisProfileReady: true,
+  // korvaustunnit: the booked make-ups come along as the player's own sessions (demo/makeups.js)
+  const { makeups, makeupTrainings } = playerMakeups(s, me.id);
+  const trainings = [...s.trainings.filter((t) => t.studentId === me.id || (t.groupId && groupIds.has(t.groupId))), ...makeupTrainings];
+  return { makeups, coach: s.coach, coaches: s.coaches, students: [me, ...roster], groups, trainings, exercises: s.exercises, clubEvents: s.clubEvents.filter((e) => !e.groupIds || e.groupIds.some((id) => groupIds.has(id))), announcements: announcementsFor(s, me, groupIds), announcementsReady: true, entriesReady: true, moodSessionsReady: true, longGoalReady: true, archiveReady: true, tennisProfileReady: true,
     levelScales: Object.fromEntries((s.coaches || [s.coach]).map((c) => [c.id, c.id === COACH ? normalizeScale(s.levelScale) : DEFAULT_SCALE])) };
 }
 
@@ -738,6 +743,27 @@ export const backend = {
         if (status === 'poissa') rest.push({ studentId, reason: 'poissa', note: '', reportedBy: uid(), updatedAt: nowIso(), reportedAt: before?.reportedAt || nowIso() });
         t.absences = rest;
       });
+      afterAbsence(S(), [...ids], studentId, status, uid());
+    },
+  },
+
+  // Korvaustunnit (./makeups.js, domain/makeups.js)
+  makeups: {
+    async saveSettings(coachId, settings) { await wait(); if (role === 'player') notAllowed(); makeupOps.saveSettings(S(), settings); },
+    async setPlaces(groupId, maxPlayers) { await wait(); if (role === 'player') notAllowed(); makeupOps.setPlaces(S(), groupId, maxPlayers); },
+    async grant(coachId, studentIds, opts) { await wait(); if (role === 'player') notAllowed(); return makeupOps.grant(S(), studentIds, opts); },
+    async remove(creditId) { await wait(); if (role === 'player') notAllowed(); makeupOps.remove(S(), creditId); },
+    async book(trainingId) { await wait(); if (role !== 'player') notAllowed(); return makeupOps.book(S(), PLAYER, trainingId); },
+    async cancel(creditId) { await wait(); if (role !== 'player') notAllowed(); makeupOps.cancel(S(), PLAYER, creditId); },
+  },
+
+  // Tekoäly: the real edge function when it is up, else the plain-rule example (domain/aiLocal.js)
+  ai: {
+    async feedbackDrafts(input) {
+      try { return { ...(await askAi('palaute', input)), example: false }; } catch { await wait(); await wait(); return { ...localFeedbackDrafts(input), example: true }; }
+    },
+    async weekMirror(input) {
+      try { return { ...(await askAi('peili', input)), example: false }; } catch { await wait(); await wait(); return { ...localWeekMirror(input), example: true }; }
     },
   },
 

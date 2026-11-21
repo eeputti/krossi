@@ -9,10 +9,11 @@ import { messages } from './messages.js';
 import { billing } from './billing.js';
 import { openSlots } from './openSlots.js';
 import { levels } from './levels.js';
+import { ai, makeups } from './makeups.js';
 
 export const backend = {
   subscription,
   auth, account, coach, player, students, groups, seasons, themes, trainings, attendance, notes, homework, sends, announcements,
   messages, billing, videos, exercises, events, invites, plans, notifications, admin,
-  openSlots, levels,
+  openSlots, levels, makeups, ai,
 };

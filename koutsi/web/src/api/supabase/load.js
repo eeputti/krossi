@@ -206,6 +206,8 @@ export async function loadCoachState(coachId) {
     levelScale: levelScale.scale,
     levelScaleReady: levelScale.ready,
     levelScaleChosen: levelScale.chosen,
+    // korvaustunnit: demo only for now (api/supabase/makeups.js)
+    makeups: { ready: false, settings: null, credits: [] },
   });
 }
 
@@ -321,5 +323,6 @@ export async function loadPlayerState(studentId) {
     announcements: notices.rows,
     announcementsReady: notices.ready,
     levelScales,
+    makeups: { ready: false, settings: null, credits: [], options: [] },
   };
 }

@@ -15,6 +15,7 @@ import { moodAnswers } from '../domain/playerNow.js';
 import { ActivityIcon } from './ActivityIcon.jsx';
 import { usePlayerActions } from './PlayerApp.jsx';
 import { bookedSlotOf } from '../domain/openSlots.js';
+import { lite } from '../app/preview.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const DAY_LONG = ['sunnuntai', 'maanantai', 'tiistai', 'keskiviikko', 'torstai', 'perjantai', 'lauantai'];
@@ -65,7 +66,7 @@ export function CoachSessionSheet({ open, item, onClose }) {
             {theme.lead && <p className="pw-theme-lead">{theme.lead}</p>}
           </div>
         )}
-        {plan.items.length > 0 && (
+        {!lite() && plan.items.length > 0 && (
           <button type="button" className="tp-link" onClick={then(() => actions.openPlan(live))}>
             <Icon name="list" size={16} /><span className="grow"><strong>Treenin runko</strong>: {planSummary(plan)}</span><Icon name="chevron-right" size={16} />
           </button>

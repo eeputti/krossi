@@ -21,6 +21,9 @@ import { GroupThemeSheet } from './GroupThemeSheet.jsx';
 import { groupPath, sessionPath } from './nav.js';
 import { useRecord } from './merkitse.jsx';
 import { track } from './usage.js';
+import { useData } from '../app/data.jsx';
+import { lite } from '../app/preview.js';
+import { guestIds } from '../domain/makeups.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const players = (n) => (n === 1 ? '1 pelaaja' : `${n} pelaajaa`);
@@ -35,6 +38,14 @@ export function sessionStateText(it) {
   if (it.status === 'past') return it.roster ? `Ohi, läsnä ${it.present}/${it.roster}` : 'Ohi';
   if (it.status === 'now') return `Käynnissä, ${minutesLabel(it.minutesLeft)} jäljellä${it.absent ? `, ${it.absent} poissa` : ''}`;
   return [players(it.roster), it.minutesUntil != null && it.minutesUntil <= 180 ? `alkaa ${minutesLabel(it.minutesUntil)} päästä` : '', it.absent ? `${it.absent} ei pääse` : ''].filter(Boolean).join(', ');
+}
+
+/** Korvaustunnit: "Korvaa: Leo, Petri" on a session card (the players making up a missed session). */
+function GuestLine({ training }) {
+  const { state } = useData();
+  const names = guestIds(state, training).map((id) => state.students.find((x) => x.id === id)?.name?.split(' ')[0]).filter(Boolean);
+  if (!names.length) return null;
+  return <span className="tt-plan tt-guests"><Icon name="repeat" size={13} />Korvaa: {names.join(', ')}</span>;
 }
 
 function TimelineItem({ it, open, now }) {
@@ -56,6 +67,7 @@ function TimelineItem({ it, open, now }) {
             <span className="tt-name">{nameOf(it)}</span>
             <span className="tt-state">{it.status === 'now' && <span className="k-ctx-live" aria-hidden="true" />}{state}</span>
             {theme && <span className="tt-theme"><Icon name="sparkles" size={13} />{theme.title}</span>}
+            <GuestLine training={it.training} />
             {it.status === 'now' && <span className="tt-progress" aria-hidden="true"><span style={{ width: `${Math.round(it.progress * 100)}%` }} /></span>}
           </Link>
           {!showChips && (it.status === 'past' ? (
@@ -103,11 +115,12 @@ function ComingItem({ it, onTheme }) {
             <span className="tt-name">{nameOf(it)}</span>
             <span className="tt-state">{sessionStateText(it)}</span>
             {theme && <span className="tt-theme"><Icon name="sparkles" size={13} />{theme.title}</span>}
-            {plan.items.length > 0 && <span className="tt-plan"><Icon name="list" size={13} />Runko: {planSummary(plan)}</span>}
+            {!lite() && plan.items.length > 0 && <span className="tt-plan"><Icon name="list" size={13} />Runko: {planSummary(plan)}</span>}
+            <GuestLine training={it.training} />
           </Link>
           <div className="tt-actions">
             <Button variant={attendance ? 'dark' : 'outline'} size="sm" icon="user-check" aria-expanded={attendance} onClick={toggle}>Läsnäolo</Button>
-            <Button variant="outline" size="sm" icon="list" onClick={runko}>Runko</Button>
+            {!lite() && <Button variant="outline" size="sm" icon="list" onClick={runko}>Runko</Button>}
             {it.group && <Button variant="outline" size="sm" icon="sparkles" onClick={teema}>Teema</Button>}
           </div>
         </div>

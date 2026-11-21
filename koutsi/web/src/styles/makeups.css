@@ -1,0 +1,75 @@
+/* makeups.css — korvaustunnit (coach/MakeupsScreen.jsx, player/MakeupSheet.jsx) and the AI helpers
+   (coach/SaneleSheet.jsx, coach/MirrorSheet.jsx). The simpler Koutsi, demo only for now (app/preview.js). */
+
+.mk-page { padding-bottom: var(--s7); }
+.mk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mk-row { display: flex; align-items: center; gap: var(--s3); padding: 12px 0; border-bottom: 1px solid var(--line); min-height: 56px; }
+.mk-row:last-child { border-bottom: 0; }
+.mk-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.mk-title { font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.mk-sub { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.mk-sub.is-quiet { color: var(--muted); }
+.mk-help { font-size: 13.5px; color: var(--muted); margin: 0 0 var(--s2); line-height: 1.45; }
+.mk-rule-row { display: flex; align-items: center; gap: var(--s3); justify-content: space-between; }
+.mk-rules .vs-label { margin-bottom: 0; }
+
+/* a guest in a session's attendance list, the "Korvaa: Leo" line on Koti */
+.ta-sub.is-guest { color: var(--ink-2); }
+.tt-guests { color: var(--ink-2); }
+
+/* player: the korvauskerta card on Koti and the booking sheet */
+.mk-card { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); border-radius: var(--r-xl); background: var(--lime-100); }
+.mk-card-head { display: flex; align-items: center; gap: var(--s3); }
+.mk-card-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--lime); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mk-card-title { font-size: 16px; font-weight: 750; color: var(--ink); }
+.mk-card-sub { font-size: 13.5px; color: var(--ink-2); }
+.mk-option { display: flex; align-items: center; gap: var(--s3); width: 100%; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); cursor: pointer; min-height: 56px; }
+.mk-option + .mk-option { margin-top: var(--s2); }
+.mk-option:hover { border-color: var(--line-strong); }
+.mk-option.is-static { cursor: default; }
+.mk-option.is-static:hover { border-color: var(--line); }
+.mk-option.is-on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.mk-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1.5px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.mk-option.is-on .mk-check { background: var(--lime); border-color: var(--lime); }
+.mk-option-when { font-weight: 750; font-size: 14.5px; color: var(--ink); }
+.mk-option-free { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--success); white-space: nowrap; }
+.mk-rules-line { font-size: 13px; color: var(--muted); line-height: 1.45; margin: var(--s2) 0 0; }
+.mk-note { font-size: 13.5px; color: var(--ink-2); margin: 0; line-height: 1.45; }
+.mk-note.is-good { color: var(--success); font-weight: 650; }
+
+/* Sanele palaute */
+.sn-mic { display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: var(--s4) 0; }
+.sn-mic-btn { width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--ink); color: var(--on-dark); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.sn-mic-btn:active { transform: scale(0.96); }
+.sn-mic-btn.is-on { background: var(--clay); animation: sn-pulse 1.4s ease-in-out infinite; }
+@keyframes sn-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(224, 89, 42, 0.35); } 50% { box-shadow: 0 0 0 14px rgba(224, 89, 42, 0); } }
+@media (prefers-reduced-motion: reduce) { .sn-mic-btn.is-on { animation: none; } }
+.sn-mic-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+.sn-mic-hint { font-size: 13px; color: var(--muted); text-align: center; max-width: 32ch; }
+.sn-interim { color: var(--muted); }
+.sn-draft { display: flex; gap: var(--s3); padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sn-draft:last-child { border-bottom: 0; }
+.sn-draft.is-off { opacity: 0.5; }
+.sn-draft-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sn-draft-head { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.sn-draft-name { font-weight: 750; font-size: 14.5px; color: var(--ink); }
+.sn-kind { font-size: 12px; font-weight: 750; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.sn-kind.is-laksy { background: var(--success-bg); border-color: transparent; color: var(--success); }
+.sn-check { flex: none; width: 24px; height: 24px; margin-top: 4px; accent-color: var(--ink); }
+.ai-example { margin: 0 0 var(--s2); display: flex; gap: var(--s2); align-items: flex-start; padding: 10px 12px; border-radius: var(--r-lg); background: var(--warn-bg); color: var(--warn); font-size: 13px; line-height: 1.45; }
+.ai-example strong { font-weight: 750; }
+.ai-thinking { display: flex; align-items: center; gap: var(--s3); color: var(--muted); font-size: 14px; padding: var(--s4) 0; }
+
+/* Viikon peili */
+.mr-obs { display: flex; flex-direction: column; gap: var(--s3); }
+.mr-item { padding: var(--s3) var(--s4); border-radius: var(--r-lg); background: var(--surface-2); }
+.mr-item-title { font-weight: 750; font-size: 15px; color: var(--ink); margin: 0 0 4px; }
+.mr-item-text { font-size: 14px; color: var(--ink-2); margin: 0; line-height: 1.5; }
+.mr-try { padding: var(--s4); border-radius: var(--r-xl); background: var(--lime-100); }
+.mr-try .eyebrow { margin-bottom: 4px; }
+.mr-private { display: flex; gap: var(--s2); align-items: center; font-size: 12.5px; color: var(--muted); }
+.k-mirror-card { display: flex; align-items: center; gap: var(--s3); width: 100%; text-align: left; padding: 14px var(--s4); border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.k-mirror-card:hover { border-color: var(--line-strong); }
+.k-mirror-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--lime); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.k-mirror-title { font-weight: 750; font-size: 15px; color: var(--ink); display: block; }
+.k-mirror-sub { font-size: 13px; color: var(--muted); display: block; }

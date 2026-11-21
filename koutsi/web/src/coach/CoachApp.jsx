@@ -46,6 +46,8 @@ import { BillingProvider, useBilling } from '../shared/billing/BillingProvider.j
 import { BillingScreen } from './BillingScreen.jsx';
 import { invoiceState } from '../domain/billing.js';
 import { CoachIntro } from './CoachIntro.jsx';
+import { lite } from '../app/preview.js';
+import { MakeupsScreen } from './MakeupsScreen.jsx';
 
 function LegacyRedirect({ route, query }) {
   const to = route.keepWeek && query.vko ? `${route.redirect}?vko=${encodeURIComponent(query.vko)}` : route.redirect;
@@ -67,6 +69,7 @@ const SCREENS = {
   players: PlayersScreen, player: PlayerScreen, invites: InvitesSheet, season: SeasonSheet,
   session: SessionScreen, exercises: ExercisesScreen, exercise: ExerciseScreen, sent: SentScreen,
   profile: ProfileScreen, profileEdit: ProfileEditScreen, levels: LevelsScreen, admin: AdminScreen, messages: MessagesScreen, thread: ThreadScreen, billing: BillingScreen,
+  makeups: MakeupsScreen,
   legacyWeek: LegacyRedirect, legacyStudents: LegacyRedirect, legacyTrainings: LegacyRedirect, legacyCalendar: LegacyRedirect,
 };
 
@@ -102,7 +105,8 @@ function CoachShell() {
   // gets the tab after Pelaajat, a phone the first row of Lisää; the unread count rides on both.
   const msgs = useMessages();
   const messagesOn = msgs.ready && msgs.enabled && !acting;
-  const desktopTabs = messagesOn ? [...DESKTOP_TABS.slice(0, 3), MESSAGES_TAB, ...DESKTOP_TABS.slice(3)] : DESKTOP_TABS;
+  const desktopTabs = lite() ? DESKTOP_TABS.filter((t) => t.id !== 'suunnittele' && t.id !== 'ryhmalista')
+    : messagesOn ? [...DESKTOP_TABS.slice(0, 3), MESSAGES_TAB, ...DESKTOP_TABS.slice(3)] : DESKTOP_TABS;
   const waitingNames = messagesOn
     ? unanswered(msgs.threads).map((t) => state.students.find((s) => s.id === t.studentId)?.name).filter(Boolean)
     : [];
@@ -140,7 +144,11 @@ function CoachShell() {
     if (acting && (route.name === 'profile' || route.name === 'profileEdit' || route.name === 'levels')) navigate('/valmentaja/koti', { replace: true });
   }, [route.name, isAdmin, adminChecked, acting]);
 
-  const extraLinks = [
+  // the simpler Koutsi (demo): Korvaustunnit instead of the drill bank, Lähetetyt and Laskutus
+  const extraLinks = lite() ? [
+    { to: '/valmentaja/korvaustunnit', label: 'Korvaustunnit', icon: 'repeat', pages: ['makeups'] },
+    ...(isAdmin ? [{ to: '/valmentaja/yllapito', label: 'Ylläpito', icon: 'shield', pages: ['admin'] }] : []),
+  ] : [
     { to: '/valmentaja/harjoitteet', label: state.sendsReady ? 'Harjoitteet ja videot' : 'Harjoitepankki', icon: 'book', pages: ['exercises', 'exercise'] },
     ...(state.sendsReady ? [{ to: '/valmentaja/lahetetyt', label: 'Lähetetyt', icon: 'send', pages: ['sent'] }] : []),
     ...(billingOn ? [{ to: '/valmentaja/laskutus', label: 'Laskutus', icon: 'euro', pages: ['billing'] }] : []),
@@ -169,7 +177,7 @@ function CoachShell() {
       <RenewedIntro role="coach" eligible={startup?.kind === 'renewed'} />
       <WeekRecapSheet open={Boolean(recapWeek)} week={recapWeek} onClose={closeRecap} />
       {!isDesktop && (
-        <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} unread={notes.unread} isAdmin={isAdmin} acting={acting} messages={messageInfo} billing={billingInfo}
+        <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} unread={notes.unread} isAdmin={isAdmin} acting={acting} messages={lite() ? null : messageInfo} billing={lite() ? null : billingInfo}
           onNotifications={openNotifs}
           onNotice={() => openMerkinta({ kind: 'tiedote' })}
           onFeedback={() => setFeedbackOpen(true)} onCodes={openCodes} />
@@ -193,7 +201,7 @@ export function CoachApp() {
       renderError={(error, retry) => <GateError message="Valmennustietojasi ei saatu ladattua. Tarkista verkkoyhteys ja yritä uudelleen." error={error} onRetry={retry} onSignOut={session.signOut} />}
     >
       <RecordProvider>
-        <MessagesProvider role="coach" ownerId={coachId} off={acting}>
+        <MessagesProvider role="coach" ownerId={coachId} off={acting || lite()}>
           <BillingProvider role="coach" ownerId={coachId} off={acting}>
             <CoachShell />
           </BillingProvider>

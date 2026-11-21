@@ -6,6 +6,7 @@ import { api } from '../api/index.js';
 import { useData } from '../app/data.jsx';
 import { Avatar, Icon, useToast } from '../ui/index.js';
 import { sessionRoster } from '../domain/week.js';
+import { guestIds } from '../domain/makeups.js';
 import { track } from './usage.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -61,6 +62,9 @@ export function AttendanceChips({ training, source = 'koti', hint = 'Napauta poi
   const toggle = useAttendanceToggle(live, source);
   const byId = new Map((live.absences || []).map((a) => [a.studentId, a]));
   const present = roster.filter((s) => !byId.has(s.id)).length;
+  const guests = new Set(guestIds(state, live)); // korvaustunnit: making up a missed session
+  const credits = state.makeups?.credits || [];
+  const earned = (id) => credits.some((c) => c.studentId === id && c.sourceTrainingId === live.id);
   if (!roster.length) return <p className="k-quiet">Ryhmässä ei ole pelaajia.</p>;
   return (
     <div className="ta">
@@ -79,7 +83,8 @@ export function AttendanceChips({ training, source = 'koti', hint = 'Napauta poi
                 <Avatar person={s} size={28} />
                 <span className="ta-who">
                   <span className="ta-name">{s.name}</span>
-                  {a && <span className="ta-sub">{self ? 'Ilmoitti itse' : awayLabel}</span>}
+                  {a && <span className="ta-sub">{self ? (earned(s.id) ? 'Ilmoitti itse, korvaus' : 'Ilmoitti itse') : awayLabel}</span>}
+                  {!a && guests.has(s.id) && <span className="ta-sub is-guest">Korvaustunti</span>}
                 </span>
                 <span className="ta-mark" aria-hidden="true">{a ? <Icon name="close" size={13} strokeWidth={3} /> : <Icon name="check" size={13} strokeWidth={3} />}</span>
               </button>

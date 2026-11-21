@@ -34,6 +34,8 @@ import { usePlayerActions } from './PlayerApp.jsx';
 import { AfterSessions, useLead } from './MerkitseSheet.jsx';
 import { CoachSessionSheet } from './weekSheets.jsx';
 import { OpenSlotsCard } from './OpenSlots.jsx';
+import { MakeupCard } from './MakeupSheet.jsx';
+import { lite } from '../app/preview.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const DAY_LONG = ['Maanantai', 'Tiistai', 'Keskiviikko', 'Torstai', 'Perjantai', 'Lauantai', 'Sunnuntai'];
@@ -140,7 +142,7 @@ function NowItem({ it, onOpen }) {
           <ThemeLine theme={it.theme} />
           <span className="tt-progress" aria-hidden="true"><span style={{ width: `${Math.round(it.progress * 100)}%` }} /></span>
         </button>
-        {plan.items.length > 0 && (
+        {!lite() && plan.items.length > 0 && (
           <button type="button" className="tp-link" onClick={() => actions.openPlan(it.training)}>
             <Icon name="list" size={16} /><span className="grow"><strong>Treenin runko</strong>: {planSummary(plan)}</span><Icon name="chevron-right" size={16} />
           </button>
@@ -174,7 +176,7 @@ function NextItem({ it }) {
             {it.theme.lead && <p>{it.theme.lead}</p>}
           </div>
         ) : it.group && <p className="ph-next-notheme">Valmentaja ei ole vielä asettanut teemaa.</p>}
-        {plan.items.length > 0 && (
+        {!lite() && plan.items.length > 0 && (
           <button type="button" className="tp-link" onClick={() => actions.openPlan(it.training)}>
             <Icon name="list" size={16} /><span className="grow"><strong>Treenin runko</strong>: {planSummary(plan)}</span><Icon name="chevron-right" size={16} />
           </button>
@@ -411,6 +413,7 @@ function Notices({ state }) {
 }
 
 export function HomeScreen() {
+  const homeActions = usePlayerActions();
   const { state } = useData();
   const isDesktop = useIsDesktop();
   const nowMs = useNow(60_000);
@@ -439,8 +442,9 @@ export function HomeScreen() {
       <div className={isDesktop ? 'week-grid' : 'stack-5'}>
         <div className="stack-5">
           {!hasCoach && <JoinCard />}
-          <Notices state={state} />
+          {!lite() && <Notices state={state} />}
           <CoachNote state={state} student={student} unread={unread} />
+          <MakeupCard onOpen={() => homeActions.openMakeups()} />
           {line}
           <OpenSlotsCard />
         </div>

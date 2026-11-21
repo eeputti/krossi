@@ -7,6 +7,7 @@ import { navigate } from '../app/router.js';
 import { Avatar, ListRow, Sheet } from '../ui/index.js';
 import { koutsiGroupsForStudent } from '../domain/core.js';
 import { DRILL_COUNT } from '../shared/drills/useLibrary.js';
+import { lite } from '../app/preview.js';
 
 export function groupsSubtitle(groups) {
   if (!groups.length) return 'Liity ryhmään valmentajan koodilla';
@@ -15,7 +16,7 @@ export function groupsSubtitle(groups) {
   return groups.length === 1 ? names[0] : `${groups.length} ryhmää: ${names.join(', ')}`;
 }
 
-export function MoreSheet({ open, onClose, unread, onNotifications, onFeedback, onJoin, messages = null, invoices = null }) {
+export function MoreSheet({ open, onClose, unread, onNotifications, onFeedback, onJoin, messages = null, invoices = null, onMakeups = null }) {
   const { state } = useData();
   const me = state.students[0];
   const groups = koutsiGroupsForStudent(state, me.id);
@@ -35,7 +36,8 @@ export function MoreSheet({ open, onClose, unread, onNotifications, onFeedback, 
         )}
         <ListRow icon="users" title="Ryhmäsi" subtitle={groupsSubtitle(groups)} onClick={() => go('/pelaaja/ryhma')} />
         <ListRow icon="plus" title="Liity ryhmään" subtitle={groups.length ? 'Liittymiskoodilla uuteen ryhmään' : 'Valmentajan antamalla liittymiskoodilla'} onClick={() => { onClose(); onJoin(); }} />
-        <ListRow icon="play" title="Harjoitteet ja videot" subtitle={`${DRILL_COUNT} harjoitetta, valmentajan videot ja omat videosi`} onClick={() => go('/pelaaja/harjoitteet')} />
+        {onMakeups && <ListRow icon="repeat" title="Korvaustunnit" subtitle="Korvauskerrat ja vapaat paikat" onClick={() => { onClose(); onMakeups(); }} />}
+        {!lite() && <ListRow icon="play" title="Harjoitteet ja videot" subtitle={`${DRILL_COUNT} harjoitetta, valmentajan videot ja omat videosi`} onClick={() => go('/pelaaja/harjoitteet')} />}
         <ListRow icon="bell" title="Ilmoitukset" subtitle={unread ? `${unread} ${unread === 1 ? 'uusi' : 'uutta'}` : 'Ei uusia'}
           right={unread ? <span className="more-badge t-num">{unread > 9 ? '9+' : unread}</span> : undefined}
           onClick={() => { onClose(); onNotifications(); }} />

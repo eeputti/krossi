@@ -17,6 +17,7 @@ import { ScopeLine } from '../shared/scope.jsx';
 import { useRecord } from './merkitse.jsx';
 import { ChoiceGrid, ChoiceRows, ChoiceTile } from './tiles.jsx';
 import { track } from './usage.js';
+import { lite } from '../app/preview.js';
 import { FreedLessonCard } from './openSlots.jsx';
 import { bookedSlotOf } from '../domain/openSlots.js';
 import { useLevelText } from './levels.jsx';
@@ -154,7 +155,7 @@ export function BoardItemSheet({ open, item, week, onClose }) {
     { id: 'lisaa', icon: 'calendar-plus', title: 'Lisää treeni tälle päivälle', sub: `${weekdayOf(item.date)} ${dayMonth(item.date)} klo ${item.time}`, run: action('add') },
     { id: 'ryhma', icon: 'users', title: 'Avaa ryhmä', sub: name, run: then(() => navigate(groupPath(group.id))) },
   ] : [
-    live && { id: 'runko', icon: 'list', title: 'Treenin runko', sub: livePlan.items.length ? planSummary(livePlan) : 'Valitse harjoitteet pankista',
+    live && !lite() && { id: 'runko', icon: 'list', title: 'Treenin runko', sub: livePlan.items.length ? planSummary(livePlan) : 'Valitse harjoitteet pankista',
       run: then(() => { track('viikko.runko'); navigate(`${sessionPath(live.id)}?runko=1`); }) },
     // a coming session has Teema among the tiles
     group && theme && !upcoming && { id: 'teema', icon: 'sparkles', title: 'Vaihda teema', sub: theme.title, run: action('theme') },
@@ -172,13 +173,13 @@ export function BoardItemSheet({ open, item, week, onClose }) {
     { id: 'lasnaolo', look: 'lasnaolo',
       sub: upcoming ? (absent ? `${absent} ei pääse` : roster.length === 1 ? '1 pelaaja' : `${roster.length} pelaajaa`) : `${roster.length - absent}/${roster.length} paikalla`,
       run: then(() => { track('viikko.lasnaolo'); navigate(sessionPath(live.id)); }) },
-    { id: 'huomio', look: 'huomio', sub: who, run: recordFor('note') },
-    { id: 'laksy', look: 'laksy', sub: who, run: recordFor('homework') },
-    upcoming && group && noticesReady && { id: 'tiedote', look: 'tiedote', sub: 'Käytännön asia ryhmälle',
+    { id: 'huomio', look: 'huomio', ...(lite() ? { title: 'Palaute' } : {}), sub: who, run: recordFor('note') },
+    !lite() && { id: 'laksy', look: 'laksy', sub: who, run: recordFor('homework') },
+    upcoming && group && noticesReady && !lite() && { id: 'tiedote', look: 'tiedote', sub: 'Käytännön asia ryhmälle',
       run: then(() => { track('viikko.tiedote'); record.openMerkinta({ kind: 'tiedote', groupIds: [group.id], date: item.date }); }) },
     upcoming && group && { id: 'teema', look: 'teema', sub: theme ? theme.title : `Ei teemaa viikolle ${week.week}`,
       run: then(() => { track('viikko.teema'); setSub({ kind: 'theme', group }); }) },
-    { id: 'video', look: 'video', sub: who, run: recordFor('video') },
+    !lite() && { id: 'video', look: 'video', sub: who, run: recordFor('video') },
   ].filter(Boolean);
 
   return (

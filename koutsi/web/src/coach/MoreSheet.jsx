@@ -9,11 +9,16 @@ import { navigate } from '../app/router.js';
 import { Avatar, ListRow, Sheet } from '../ui/index.js';
 import { bankSummary } from './ExercisesScreen.jsx';
 import { track } from './usage.js';
+import { lite } from '../app/preview.js';
+import { comingGuestCount } from '../domain/makeups.js';
 
 export function MoreSheet({ open, onClose, unread, onNotifications, onNotice, onFeedback, onCodes, isAdmin, acting, messages = null, billing = null }) {
   const { state } = useData();
   const go = (to, event) => { track(`lisaa.${event}`); onClose(); navigate(to); };
   const noticesReady = state.announcementsReady !== false;
+  // the simpler Koutsi (demo): Korvaustunnit in, the drill bank, Lähetetyt, Suunnittele, Ryhmät and Tiedote out
+  const simple = lite();
+  const comingGuests = simple ? comingGuestCount(state) : 0;
   return (
     <Sheet open={open} onClose={onClose} title="Lisää" size="sm" className="more-sheet">
       <div className="list-group more-list">
@@ -28,11 +33,15 @@ export function MoreSheet({ open, onClose, unread, onNotifications, onNotice, on
             subtitle={billing.overdue ? `${billing.overdue} erääntynyt` : billing.open ? `${billing.open} avoinna` : 'Laskut läsnäoloista'}
             onClick={() => go('/valmentaja/laskutus', 'laskutus')} />
         )}
+        {simple && (
+          <ListRow icon="repeat" title="Korvaustunnit" subtitle={comingGuests ? `${comingGuests} korvaajaa tulossa` : 'Säännöt, ryhmien paikat, korvaajat'}
+            onClick={() => go('/valmentaja/korvaustunnit', 'korvaustunnit')} />
+        )}
         {!acting && (
           <ListRow icon="link" title="Liittymiskoodini" subtitle="Koodit pelaajille, ryhmille ja kaikille"
             onClick={() => { track('lisaa.liittymiskoodit'); onClose(); onCodes(); }} />
         )}
-        {state.sendsReady ? (
+        {simple ? null : state.sendsReady ? (
           <>
             <ListRow icon="send" title="Lähetetyt" subtitle="Videot, kotiläksyt, huomiot ja tiedotteet: kenelle ja milloin" onClick={() => go('/valmentaja/lahetetyt', 'lahetetyt')} />
             <ListRow icon="list" title="Harjoitteet ja videot" subtitle={`${bankSummary(state.exercises.length)}, ${(state.videoLibrary || []).length} videota`} onClick={() => go('/valmentaja/harjoitteet', 'harjoitteet')} />
@@ -40,14 +49,14 @@ export function MoreSheet({ open, onClose, unread, onNotifications, onNotice, on
         ) : (
           <ListRow icon="list" title="Harjoitepankki" subtitle={bankSummary(state.exercises.length)} onClick={() => go('/valmentaja/harjoitteet', 'harjoitteet')} />
         )}
-        <ListRow icon="grid" title="Suunnittele" subtitle="Teemat monelle viikolle, poissaolot, kausi" onClick={() => go('/valmentaja/suunnittele', 'suunnittele')} />
-        <ListRow icon="users" title="Ryhmät" subtitle={`${state.groups.length} ryhmää listana`} onClick={() => go('/valmentaja/ryhmalista', 'ryhmat')} />
+        {!simple && <ListRow icon="grid" title="Suunnittele" subtitle="Teemat monelle viikolle, poissaolot, kausi" onClick={() => go('/valmentaja/suunnittele', 'suunnittele')} />}
+        {!simple && <ListRow icon="users" title="Ryhmät" subtitle={`${state.groups.length} ryhmää listana`} onClick={() => go('/valmentaja/ryhmalista', 'ryhmat')} />}
         {!acting && (
           <ListRow icon="bell" title="Ilmoitukset" subtitle={unread ? `${unread} ${unread === 1 ? 'uusi' : 'uutta'}` : 'Ei uusia'}
             right={unread ? <span className="more-badge t-num">{unread > 9 ? '9+' : unread}</span> : undefined}
             onClick={() => { track('lisaa.ilmoitukset'); onClose(); onNotifications(); }} />
         )}
-        {noticesReady && !messages && (
+        {noticesReady && !messages && !simple && (
           <ListRow icon="send" title="Tiedote pelaajille" subtitle="Viesti ryhmille tai pelaajille: näkyy heidän Kodissaan"
             onClick={() => { track('lisaa.tiedote'); onClose(); onNotice(); }} />
         )}

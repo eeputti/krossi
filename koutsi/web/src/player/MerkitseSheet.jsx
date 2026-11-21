@@ -22,6 +22,8 @@ import { MoodPicker } from './sheets.jsx';
 import { ActivityIcon } from './ActivityIcon.jsx';
 import { markSkipped, readSkipped } from './checkin.js';
 import { usePlayerActions } from './PlayerApp.jsx';
+import { lite } from '../app/preview.js';
+import { useMakeups } from './MakeupSheet.jsx';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -212,7 +214,7 @@ function NextUp({ next, then }) {
         {absent
           ? <><span className="chip chip-md chip-warn">Ilmoitit poissaolon</span><Button variant="lime" size="sm" onClick={() => actions.openAbsence(next)}>Pääsenkin</Button></>
           : <Button variant="lime" size="sm" icon="close" onClick={() => actions.openAbsence(next)}>En pääse</Button>}
-        {plan.items.length > 0 && <Button variant="outline" size="sm" icon="list" className="pn-next-plan" onClick={() => actions.openPlan(next)}>Treenin runko</Button>}
+        {!lite() && plan.items.length > 0 && <Button variant="outline" size="sm" icon="list" className="pn-next-plan" onClick={() => actions.openPlan(next)}>Treenin runko</Button>}
       </div>
       {plan.items.length > 0 && <p className="pn-next-then">{planSummary(plan)}</p>}
       {then && <p className="pn-next-then">Sitten {shortDay(then.date)} klo {then.time}, {sessionLine(state, then).name}</p>}
@@ -286,6 +288,7 @@ export function MerkitseSheet({ open, onClose }) {
   const ambition = ambitionById(student.ambition);
   const goalSub = [student.goal, ambition && (student.longGoal || ambition.label)].filter(Boolean).join(', ') || 'Mitä haluat oppia? Mihin tähtäät?';
   const hasAfter = lead.ended.length > 0;
+  const makeups = useMakeups();
   return (
     <Sheet open={open} onClose={onClose} title="Merkitse" size="md" className="pn-sheet">
       <div className="stack-4">
@@ -295,7 +298,7 @@ export function MerkitseSheet({ open, onClose }) {
         {hasAfter && lead.next && (
           <p className="pn-later"><Icon name="calendar" size={14} /> Seuraava: {relativeDay(lead.next.date) === 'Tänään' ? 'tänään' : shortDay(lead.next.date)} klo {lead.next.time}, {sessionLine(state, lead.next).name}</p>
         )}
-        <section className="stack-2" aria-label="Mitä teit?">
+        {!lite() && <section className="stack-2" aria-label="Mitä teit?">
           <h3 className="pn-h">Mitä teit?</h3>
           <div className="pn-tiles">
             {tiles.map((a) => (
@@ -305,8 +308,16 @@ export function MerkitseSheet({ open, onClose }) {
               </button>
             ))}
           </div>
-        </section>
+        </section>}
         <div className="ms-others-list">
+          {makeups.on && (makeups.usable.length > 0 || makeups.booked.length > 0) && (
+            <button type="button" className="ms-row" onClick={() => actions.openMakeups()}>
+              <span className="ms-row-icon"><Icon name="repeat" size={16} /></span>
+              <span className="ms-row-main"><span className="ms-row-title">Korvaustunnit</span>
+                <span className="ms-row-sub">{makeups.usable.length ? `${makeups.usable.length === 1 ? '1 korvauskerta' : `${makeups.usable.length} korvauskertaa`} käytettävissä` : 'Korvaustunti varattu'}</span></span>
+              <Icon name="chevron-right" size={16} className="k-chevron" />
+            </button>
+          )}
           {!hasAfter && <FeelingRow onDone={actions.closeMerkitse} />}
           <button type="button" className="ms-row" onClick={() => actions.openGoals()}>
             <span className="ms-row-icon"><Icon name="target" size={16} /></span>

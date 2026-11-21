@@ -35,6 +35,8 @@ import { AbsencePickerSheet } from './AbsencePlanner.jsx';
 import { DaySummarySheet } from './DaySummarySheet.jsx';
 import { WeekRecapSheet } from './WeekRecapSheet.jsx';
 import { track } from './usage.js';
+import { SaneleSheet } from './SaneleSheet.jsx';
+import { MirrorSheet } from './MirrorSheet.jsx';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const percent = (x) => `${Math.round(x * 100)} %`;
@@ -365,7 +367,10 @@ export function RecordProvider({ children }) {
 
   // "Jatka edellisillä": every group's own previous theme, editable before saving (ContinueThemesSheet)
   const openContinue = useCallback((week) => { track('teemat.jatka-avaa'); setSheet({ kind: 'continue', week }); }, []);
-  const value = useMemo(() => ({ open, openMenu, openMerkinta, openContinue }), [open, openMenu, openMerkinta, openContinue]);
+  // the simpler Koutsi's AI helpers (demo, app/preview.js): Sanele palaute and Viikon peili
+  const openDictate = useCallback(({ trainingId = null, ids = [], text = '' } = {}) => { track('sanele.avaa'); setSheet({ kind: 'sanele', trainingId, ids, text }); }, []);
+  const openMirror = useCallback(() => { track('peili.avaa'); setSheet({ kind: 'peili' }); }, []);
+  const value = useMemo(() => ({ open, openMenu, openMerkinta, openContinue, openDictate, openMirror }), [open, openMenu, openMerkinta, openContinue, openDictate, openMirror]);
   const kind = sheet?.kind;
   return (
     <RecordContext.Provider value={value}>
@@ -374,7 +379,12 @@ export function RecordProvider({ children }) {
         initialIds={last.current.viesti?.ids || []} initialKind={last.current.viesti?.messageKind || null}
         initialGroupIds={last.current.viesti?.groupIds || []} focusDate={last.current.viesti?.date || null}
         onVideo={(ids) => setSheet({ kind: 'video', ids })}
-        onDay={(date) => setSheet({ kind: 'day', date })} onWeek={(week) => setSheet({ kind: 'week', week })} onAbsence={() => setSheet({ kind: 'absence' })} />
+        onDay={(date) => setSheet({ kind: 'day', date })} onWeek={(week) => setSheet({ kind: 'week', week })} onAbsence={() => setSheet({ kind: 'absence' })}
+        onDictate={({ trainingId: tid = null, ids = [], text = '' } = {}) => setSheet({ kind: 'sanele', trainingId: tid, ids, text })}
+        onMirror={() => setSheet({ kind: 'peili' })} />
+      <SaneleSheet open={kind === 'sanele'} onClose={close} trainingId={last.current.sanele?.trainingId || null}
+        initialIds={last.current.sanele?.ids || []} initialText={last.current.sanele?.text || ''} />
+      <MirrorSheet open={kind === 'peili'} onClose={close} onWeekNote={(week) => setSheet({ kind: 'week', week })} />
       <MerkitseSheet open={kind === 'menu'} onClose={close} onPick={setSheet} pickedIds={last.current.menu?.trainingIds || []}
         week={Boolean(last.current.menu?.allWeek)} focusId={last.current.menu?.focusId || null}
         onToggleSession={toggleSession} onToggleWeek={toggleWeek} />

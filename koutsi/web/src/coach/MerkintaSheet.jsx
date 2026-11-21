@@ -31,6 +31,7 @@ import { openPlanner } from './nav.js';
 import { ChoiceGrid, ChoiceRows, RECORD_LOOK } from './tiles.jsx';
 import { PlanNotice } from './SubscriptionCard.jsx';
 import { track } from './usage.js';
+import { lite } from '../app/preview.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const HEALTH_NOTE = 'Älä kirjoita vammoja, sairauksia, diagnooseja, lääkityksiä tai muita terveystietoja.';
@@ -104,7 +105,9 @@ const kindFor = (chip) => (!chip ? 'huomio' : chip.status === 'now' ? 'lasnaolo'
  * from a coming session in Viikkohallinta then shows until that day),
  * initialKind ('tiedote' | 'huomio' | 'lasnaolo' | 'teema'), onVideo(ids) — opens the video sheet for them.
  */
-export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [], initialGroupIds = [], focusDate = null, initialKind = null, onVideo, onDay, onWeek, onAbsence }) {
+export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [], initialGroupIds = [], focusDate = null, initialKind = null, onVideo, onDay, onWeek, onAbsence, onDictate, onMirror }) {
+  // the simpler Koutsi (demo, app/preview.js): Läsnäolo, Palaute, Sanele palaute, Teema; no Tiedote or Video
+  const simple = lite();
   const { state, run } = useData();
   const { coachId } = useCoach();
   const toast = useToast();
@@ -159,7 +162,7 @@ export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [
   const video = kind === 'video';
   // Tiedotteet need their table (supabase/migrations/20261023114724_koutsi_announcements.sql); until then the
   // choice stays hidden. The coach's notices still in date can be taken back.
-  const noticesReady = state.announcementsReady !== false;
+  const noticesReady = state.announcementsReady !== false && !simple;
   const activeNotices = (state.announcements || []).filter((a) => a.until >= today);
   const noticeAudience = (a) => [...new Set([
     ...(a.groupIds || []).map((id) => state.groups.find((g) => g.id === id)?.name).filter(Boolean),
@@ -305,9 +308,18 @@ export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [
     label: ctx.kind === 'now' ? 'Nyt käynnissä' : ctx.kind === 'ended' ? 'Juuri päättyi' : 'Seuraavaksi',
     text: `${ctxItem.group?.name || ctxItem.student?.name || ctxItem.training.type} ${ctxItem.training.time}`,
   } : null;
+  // Sanele palaute starts on the session the sheet was opened for, else the one on now or just over
+  const situationTrainingId = () => trainingId || (ctxItem && (ctx.kind === 'now' || ctx.kind === 'ended') ? ctxItem.training.id : null);
   const pick = (v, homework = false) => { changeKind(v); setAsHomework(homework); setChoosing(false); if (homework) track('merkitse.laksy'); };
   const missingThemes = themeStatus.missing.length;
-  const tiles = [
+  const tiles = simple ? [
+    { id: 'lasnaolo', look: 'lasnaolo', sub: 'Kuka oli paikalla', run: () => pick('lasnaolo') },
+    { id: 'huomio', look: 'huomio', title: 'Palaute', sub: 'Huomio tai kotiläksy', run: () => pick('huomio') },
+    { id: 'sanele', icon: 'mic', tone: 'clay', title: 'Sanele palaute', sub: 'Puhu, tekoäly jakaa pelaajille',
+      run: () => { track('merkitse.sanele'); onDictate?.({ trainingId: situationTrainingId() }); } },
+    { id: 'teema', look: 'teema', sub: missingThemes ? `Puuttuu ${missingThemes === 1 ? '1 ryhmältä' : `${missingThemes} ryhmältä`}` : 'Viikon teema',
+      run: () => { track('merkitse.teemat'); onClose(); openPlanner({ week: themeWeek }); } },
+  ] : [
     { id: 'lasnaolo', look: 'lasnaolo', sub: 'Kuka oli paikalla', run: () => pick('lasnaolo') },
     { id: 'huomio', look: 'huomio', sub: 'Palaute, jää kehitykseen', run: () => pick('huomio') },
     { id: 'laksy', look: 'laksy', sub: 'Tehtävä kotiin', run: () => pick('huomio', true) },
@@ -336,6 +348,7 @@ export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [
     ...(summary?.id === 'viikko' ? [] : [{ id: 'paivakirja', icon: 'edit', title: 'Oma viikkomuistio', sub: 'Vain sinulle', run: () => { track('merkitse.paivakirja'); onWeek?.(week); } }]),
     { id: 'poissaolo', icon: 'calendar', title: 'Poissaolo', sub: 'Pelaaja pois monesta treenistä', run: () => { track('merkitse.poissaolo'); onAbsence?.(); } },
   ];
+  if (simple) others.unshift({ id: 'peili', icon: 'sparkles', title: 'Viikon peili', sub: 'Mitä pelaajat sanoivat viikosta', run: () => { track('merkitse.peili'); onMirror?.(); } });
   const footer = video ? (
     <div className="sheet-actions">
       <Button variant="soft" size="lg" onClick={onClose}>Peruuta</Button>
@@ -371,7 +384,7 @@ export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [
           <div className="vs-picked">
             <button type="button" className="vs-back" onClick={() => setChoosing(true)} aria-label="Takaisin valintaan"><Icon name="chevron-left" size={18} /></button>
             <span className={cx('vs-picked-icon k-merkitse-icon', `is-${look.tone}`)}><Icon name={look.icon} size={16} /></span>
-            <span className="vs-picked-title">{kind === 'huomio' && asHomework ? 'Kotiläksy' : LABELS[kind]}</span>
+            <span className="vs-picked-title">{kind === 'huomio' && asHomework ? 'Kotiläksy' : simple && kind === 'huomio' ? 'Palaute' : LABELS[kind]}</span>
             <button type="button" className="k-textlink" onClick={() => setChoosing(true)}>Vaihda</button>
           </div>
           <p className="vs-help"><Icon name={look.icon} size={15} />{k.help}</p>
@@ -492,10 +505,15 @@ export function MerkintaSheet({ open, onClose, trainingId = null, initialIds = [
                   <button type="button" aria-pressed={asHomework} className={cx('vs-pill', asHomework && 'is-on')} onClick={() => setAsHomework((v) => !v)}>
                     <Icon name="check-circle" size={15} />Kotiläksyksi
                   </button>
-                  <button type="button" className={cx('vs-pill', !ids.length && 'is-incomplete')} disabled={busy}
+                  {!simple && <button type="button" className={cx('vs-pill', !ids.length && 'is-incomplete')} disabled={busy}
                     onClick={() => { if (!ids.length) { toast('Valitse ensin ryhmät tai pelaajat.', { tone: 'info' }); return; } if (dirty) submit({ thenVideo: true }); else onVideo?.(ids); }}>
                     <Icon name="play" size={15} />{dirty ? 'Lähetä ja lisää video' : 'Lisää video'}
-                  </button>
+                  </button>}
+                  {simple && (
+                    <button type="button" className="vs-pill" disabled={busy} onClick={() => { track('merkitse.sanele-lomake'); onDictate?.({ ids, text }); }}>
+                      <Icon name="mic" size={15} />Sanele monelle
+                    </button>
+                  )}
                 </div>
                 <p className="k-warn-text">{HEALTH_NOTE}</p>
               </div>

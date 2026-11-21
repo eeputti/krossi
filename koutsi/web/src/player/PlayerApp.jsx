@@ -27,6 +27,8 @@ import { ExercisesScreen } from './ExercisesScreen.jsx';
 import { ProfileScreen } from './ProfileScreen.jsx';
 import { ProfileEditScreen } from './ProfileEditScreen.jsx';
 import { AbsenceSheet, MatchNoteSheet, MoodSheet, PlayerTextSheet, SelfTrainingSheet } from './sheets.jsx';
+import { MakeupSheet } from './MakeupSheet.jsx';
+import { lite } from '../app/preview.js';
 import { EntrySheet } from './EntrySheet.jsx';
 import { MerkitseSheet } from './MerkitseSheet.jsx';
 import { GoalsSheet } from './GoalsSheet.jsx';
@@ -96,9 +98,11 @@ function PlayerShell({ banner, joinCode = null }) {
   const notes = useNotifications(ownerId);
   const openNotifs = () => { setNotifsOpen(true); notes.markRead(); };
   const phoneTabs = PHONE_TABS.map((t) => (t.id === 'lisaa' ? { ...t, onClick: () => setMoreOpen(true) } : t));
+  // the simpler Koutsi (demo, app/preview.js): Korvaustunnit instead of Harjoitteet ja videot and Laskut
   const extraLinks = [
     { to: '/pelaaja/ryhma', label: 'Ryhmäsi', icon: 'users', pages: ['group'] },
-    { to: '/pelaaja/harjoitteet', label: 'Harjoitteet ja videot', icon: 'play', pages: ['exercises'] },
+    ...(lite() ? [{ key: 'korvaus', label: 'Korvaustunnit', icon: 'repeat', onClick: () => setSheet({ kind: 'makeup' }) }]
+      : [{ to: '/pelaaja/harjoitteet', label: 'Harjoitteet ja videot', icon: 'play', pages: ['exercises'] }]),
     { key: 'liity', label: 'Liity ryhmään', icon: 'plus', onClick: () => setJoin({ code: null }) },
   ];
   const actions = useMemo(() => ({
@@ -124,6 +128,7 @@ function PlayerShell({ banner, joinCode = null }) {
     playVideo: (v) => setVideo(v),
     openPlan: (training) => setSheet({ kind: 'plan', trainingId: training.id }),
     openJoin: (code = null) => setJoin({ code }),
+    openMakeups: () => setSheet({ kind: 'makeup' }),
   }), []);
   const saveOwnVideo = useCallback(async (payload) => {
     await api.videos.share({ ...payload, studentIds: [ownerId], addedById: ownerId });
@@ -153,7 +158,7 @@ function PlayerShell({ banner, joinCode = null }) {
   const billing = useBilling();
   const invoices = billing.ready ? billing.invoices || [] : [];
   const unpaid = invoices.filter((x) => x.status === 'sent').length;
-  const invoiceLinks = invoices.length ? [{ to: '/pelaaja/laskut', label: 'Laskut', icon: 'euro', pages: ['invoices', 'invoice'], badge: unpaid }] : [];
+  const invoiceLinks = invoices.length && !lite() ? [{ to: '/pelaaja/laskut', label: 'Laskut', icon: 'euro', pages: ['invoices', 'invoice'], badge: unpaid }] : [];
   const checkInTraining = checkIn?.trainingId ? state.trainings.find((t) => t.id === checkIn.trainingId) || null : null;
   const planTraining = sheet?.kind === 'plan' ? state.trainings.find((t) => t.id === sheet.trainingId) || null : null;
   const textInitial = sheet?.kind === 'text' ? { goal: student.goal, wish: student.playerWish, note: student.playerNote }[sheet.textKind] : '';
@@ -176,7 +181,7 @@ function PlayerShell({ banner, joinCode = null }) {
       />
       {!isDesktop && (
         <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} unread={notes.unread} messages={messageLinks.length ? { unread: msgs.unread } : null}
-          invoices={invoices.length ? { unpaid } : null}
+          invoices={invoices.length && !lite() ? { unpaid } : null} onMakeups={lite() ? () => setSheet({ kind: 'makeup' }) : null}
           onNotifications={openNotifs} onFeedback={() => setFeedbackOpen(true)} onJoin={() => setJoin({ code: null })} />
       )}
       <NotificationsSheet open={notifsOpen} onClose={() => setNotifsOpen(false)} items={notes.items} home="/pelaaja/koti" />
@@ -188,7 +193,8 @@ function PlayerShell({ banner, joinCode = null }) {
         onClose={close} onSwitchToMatch={(date) => setSheet({ kind: 'match', date })} />
       <MoodSheet open={sheet?.kind === 'mood'} initialScore={sheet?.score ?? null} studentId={ownerId} onClose={close} />
       <MatchNoteSheet open={sheet?.kind === 'match'} editing={sheet?.editing} defaultDate={sheet?.date} onClose={close} />
-      <AbsenceSheet open={sheet?.kind === 'absence'} training={sheet?.training} onClose={close} />
+      <AbsenceSheet open={sheet?.kind === 'absence'} training={sheet?.training} onClose={close} onMakeups={() => setSheet({ kind: 'makeup' })} />
+      <MakeupSheet open={sheet?.kind === 'makeup'} onClose={close} />
       <PlayerTextSheet open={sheet?.kind === 'text'} kind={sheet?.textKind} initial={textInitial} onClose={close} />
       <EntrySheet open={sheet?.kind === 'entry'} editing={sheet?.editing} onClose={close} />
       <VideoShareSheet open={sheet?.kind === 'video'} onClose={close} title="Lisää oma video" onSave={saveOwnVideo} />
@@ -212,7 +218,7 @@ export function PlayerApp({ studentId, banner, joinCode = null }) {
       fallback={<Splash />}
       renderError={(error, retry) => <GateError message="Tietojasi ei saatu ladattua. Tarkista verkkoyhteys ja yritä uudelleen." error={error} onRetry={retry} onSignOut={() => api.auth.signOut()} />}
     >
-      <MessagesProvider role="player" ownerId={studentId}>
+      <MessagesProvider role="player" ownerId={studentId} off={lite()}>
         <BillingProvider role="player" ownerId={studentId}>
           <PlayerShell banner={banner} joinCode={joinCode} />
         </BillingProvider>

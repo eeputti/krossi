@@ -18,7 +18,7 @@ export const TABS = [
 ];
 // On a phone the fourth place is "Lisää": a drawer with Harjoitepankki, Suunnittele, Ryhmät,
 // Ilmoitukset, Tiedote and Profiili. It lights up on any of those pages (`ids`).
-export const PHONE_TABS = [...TABS, { id: 'lisaa', label: 'Lisää', icon: 'more', ids: ['harjoitteet', 'lahetetyt', 'suunnittele', 'ryhmalista', 'profiili', 'viestit', 'laskutus'] }];
+export const PHONE_TABS = [...TABS, { id: 'lisaa', label: 'Lisää', icon: 'more', ids: ['harjoitteet', 'lahetetyt', 'suunnittele', 'ryhmalista', 'profiili', 'viestit', 'laskutus', 'korvaukset'] }];
 // Viestit (when the database has it and the coach has the feature): a computer's side nav gets it after
 // Pelaajat with the unread count, a phone reaches it from Lisää (CoachApp adds the tab).
 export const MESSAGES_TAB = { id: 'viestit', label: 'Viestit', icon: 'chat', path: '/valmentaja/viestit' };
@@ -56,6 +56,8 @@ export const ROUTES = [
   { name: 'sent', pattern: '/valmentaja/lahetetyt', tab: 'lahetetyt', type: 'tab' },
   // Laskutus (only while it is on for the coach): invoices from attendance; ?lasku=<id> opens one
   { name: 'billing', pattern: '/valmentaja/laskutus', tab: 'laskutus', type: 'tab' },
+  // Korvaustunnit (demo only for now, app/preview.js): the rules, the groups' places, who comes to make up
+  { name: 'makeups', pattern: '/valmentaja/korvaustunnit', tab: 'korvaukset', type: 'tab' },
   { name: 'profile', pattern: '/valmentaja/profiili', tab: 'profiili', type: 'tab' },
   { name: 'profileEdit', pattern: '/valmentaja/profiili/muokkaa', tab: 'profiili', type: 'page' },
   // Pelaajien tasot: the coach's own level scale and the list of old levels (LevelsScreen)

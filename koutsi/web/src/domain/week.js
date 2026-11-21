@@ -8,6 +8,7 @@ import {
   koutsiAddDays, koutsiAddMinutesToTime, koutsiPad, koutsiSortGroupsBySchedule, koutsiGroupById,
   koutsiStudentById, koutsiIsoWeekOfDateStr, koutsiCompareIsoWeeks, KOUTSI_WEEKDAY_TO_INDEX,
 } from './core.js';
+import { guestIds } from './makeups.js';
 
 export const DAY_NAMES = { Ma: 'Maanantai', Ti: 'Tiistai', Ke: 'Keskiviikko', To: 'Torstai', Pe: 'Perjantai', La: 'Lauantai', Su: 'Sunnuntai' };
 export const DAY_ORDER = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
@@ -108,8 +109,12 @@ export function coachSessionsOn(state, dateStr) {
 export function sessionRoster(state, training) {
   if (training.groupId) {
     const group = koutsiGroupById(state, training.groupId);
-    return (group?.memberIds || []).map((id) => koutsiStudentById(state, id)).filter(Boolean)
+    const members = (group?.memberIds || []).map((id) => koutsiStudentById(state, id)).filter(Boolean)
       .sort((a, b) => a.name.localeCompare(b.name, 'fi'));
+    // korvaustunnit (domain/makeups.js): players making up a missed session come after the members
+    const memberIds = new Set(group?.memberIds || []);
+    const guests = guestIds(state, training).filter((id) => !memberIds.has(id)).map((id) => koutsiStudentById(state, id)).filter(Boolean);
+    return guests.length ? [...members, ...guests] : members;
   }
   const s = training.studentId ? koutsiStudentById(state, training.studentId) : null;
   return s ? [s] : [];

@@ -31,6 +31,7 @@ import { TodayTimeline } from './today.jsx';
 import { useRecord } from './merkitse.jsx';
 import { track } from './usage.js';
 import { FirstSteps } from './CoachIntro.jsx';
+import { lite } from '../app/preview.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const pct = (x) => (x == null ? '–' : `${Math.round(x * 100)}\u00a0%`);
@@ -316,6 +317,21 @@ function WeekDiary({ state }) {
   );
 }
 
+/** The simpler Koutsi (demo): Viikon peili — the week through the players' eyes, made on the coach's tap. */
+function MirrorCard() {
+  const record = useRecord();
+  return (
+    <button type="button" className="k-mirror-card" onClick={() => { track('koti.peili'); record.openMirror(); }}>
+      <span className="k-mirror-icon"><Icon name="sparkles" size={20} /></span>
+      <span className="k-row-main">
+        <span className="k-mirror-title">Viikon peili</span>
+        <span className="k-mirror-sub">Mitä pelaajat sanoivat viikosta, ja yksi asia kokeiltavaksi</span>
+      </span>
+      <Icon name="chevron-right" size={18} className="k-chevron" />
+    </button>
+  );
+}
+
 export function WeekScreen() {
   const { state } = useData();
   const isDesktop = useIsDesktop();
@@ -337,6 +353,7 @@ export function WeekScreen() {
   );
   const side = (
     <div className="stack-5">
+      {lite() && state.groups.length > 0 && <MirrorCard />}
       <Alerts state={state} />
       <Activity state={state} />
       {state.groups.length > 0 && <WeekDiary state={state} />}
