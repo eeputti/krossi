@@ -475,3 +475,17 @@
 .games-public-error { border-radius: var(--r-xl); background: var(--surface); color: var(--ink); }
 .games-public-missing { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding-top: 12px; }
 .games-public-missing .games-public-ctas { width: 100%; margin-top: 10px; }
+
+/* Place search (cities with many halls / outdoor courts): suggestions under the place field. */
+.games-place-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.games-place-row, .games-place-picked {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px;
+  border: 0; border-radius: 14px; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer;
+}
+.games-place-row:hover, .games-place-row:focus-visible { background: var(--sand); }
+.games-place-row > svg, .games-place-picked > svg { flex-shrink: 0; color: var(--green-700); }
+.games-place-picked { margin-top: 12px; background: var(--sand); cursor: default; }
+.games-place-text { display: grid; min-width: 0; flex: 1; gap: 1px; }
+.games-place-text strong { font-size: 15px; font-weight: 700; }
+.games-place-text span { font-size: 13px; color: var(--muted); }
+.games-place-none { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }

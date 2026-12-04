@@ -8,14 +8,15 @@ import { api } from '../../api/index.js';
 import { INVITE_CODE_KEY, authStore } from '../../app/App.jsx';
 import { useBusy, useIsDesktop } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
-import { AGE_RANGES, CITIES, COMPETITION_CLASSES, PLAY_STYLES, SKILL_LEVELS } from '../../lib/constants.js';
+import { AGE_RANGES, CITIES, COMPETITION_CLASSES, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS } from '../../lib/constants.js';
 import { firstName } from '../../lib/format.js';
 import { Avatar, Button, ChipSelect, Icon, Input, ProgressBar, Spinner, Toggle, confetti, useToast } from '../../ui/index.js';
 import { useInviter } from './useInviter.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
-const CITY_OPTIONS = CITIES.map((c) => ({ value: c, label: c }));
+// The launch city first; 'Helsinki' covers the whole capital area (Espoo and Vantaa too).
+const CITY_OPTIONS = [LAUNCH_CITY, ...CITIES.filter((c) => c !== LAUNCH_CITY)].map((c) => ({ value: c, label: c }));
 const SKILL_OPTIONS = SKILL_LEVELS.map((s) => ({ value: s.value, label: s.label, hint: s.desc }));
 const CLASS_OPTIONS = COMPETITION_CLASSES.map((c) => ({ value: c, label: c }));
 const REQUIRED = [
@@ -278,7 +279,7 @@ export function OnboardingScreen() {
         <Step
           n={3}
           title="Kotikaupunki"
-          hint="Näet ensin tämän kaupungin pelit ja pelaajat. Lisää kaupunkeja voit valita myöhemmin."
+          hint="Näet ensin tämän kaupungin pelit ja pelaajat. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa."
           done={valid.city}
           flagged={isFlagged('city')}
           stepRef={refs.city}
