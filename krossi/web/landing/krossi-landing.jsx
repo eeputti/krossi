@@ -252,38 +252,62 @@ function Nav() {
         <a href="#top" className="nav-logo"><Wordmark size={21} /></a>
         <nav className="nav-links">
           <a href="#ominaisuudet">Ominaisuudet</a>
-          <a href="/demo">Demo</a>
-          <a href="#halleille">Halleille</a>
+          <a href="#avaus">Avaus 7.1.</a>
           <a href="https://koutsi.krossi.app">Valmentajille</a>
         </nav>
-        <a href="/pelaa" className="btn-dark btn-sm" style={{ padding: '10px 18px', fontSize: 14 }}>Aloita pelit</a>
+        <a href="/pelaa" className="btn-dark btn-sm" style={{ padding: '10px 18px', fontSize: 14 }}>Liity jonoon</a>
       </header>
     </div>
   );
 }
 
-function Hero({ t }) {
+// The launch queue: Krossi opens in Helsinki on 7.1.2027 (krossi/web/src/lib/constants.js LAUNCH_AT).
+// The counter is krossi_waitlist_count() — numbers only, callable without an account.
+const WAITLIST_GOAL = 100;
+const COUNT_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_waitlist_count';
+const ANON_KEY = 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
+
+function useWaitlistCount() {
+  const [count, setCount] = React.useState(null);
+  React.useEffect(() => {
+    let alive = true;
+    fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ city_input: 'Helsinki' }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((n) => { if (alive && Number.isFinite(Number(n))) setCount(Number(n)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return count;
+}
+
+function WaitCounter({ count }) {
+  if (count == null) return null;
+  const pct = Math.max(3, Math.min(100, Math.round((count / WAITLIST_GOAL) * 100)));
+  return (
+    <div className="wait-counter" aria-label={`${count} / ${WAITLIST_GOAL} helsinkiläistä jonossa`}>
+      <div className="wait-counter-top"><strong>{count}</strong><span>/ {WAITLIST_GOAL} helsinkiläistä jonossa</span></div>
+      <div className="wait-counter-bar"><span style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
+function Hero({ t, count }) {
   return (
     <section className="hero" id="lataa">
         <div className="hero-copy">
-          <span className="hero-badge"><span className="hero-badge-tag">Uusi</span>Krossi toimii nyt selaimessa</span>
+          <span className="hero-badge"><span className="hero-badge-tag">Avaus</span>Helsingissä torstaina 7.1.2027</span>
           <h1 className="hero-title">
-            Varaa kenttä.<br />
-            Löydä {t.highlight ? <span className="hl">pelikaveri.</span> : <span>pelikaveri.</span>}
+            Löydä tennisseuraa<br />
+            {t.highlight ? <span className="hl">Helsingistä.</span> : <span>Helsingistä.</span>}
           </h1>
-          <p className="hero-sub">Katso vapaat vuorot, varaa kenttä ja sovi peli oman tasoisesi pelikaverin kanssa muutamalla napautuksella.</p>
+          <p className="hero-sub">Krossi yhdistää oman tasoisesi pelaajat ja peli on sovittu muutamalla napautuksella. Liity jonoon nyt, niin pääset pelaamaan heti avauspäivänä.</p>
           <div className="hero-cta">
-            <a href="/pelaa" className="btn-lime btn-lg">Aloita pelit</a>
-            <a href="/demo" className="btn-ghost btn-lg">Kokeile demoa <span className="btn-note">— ilman tiliä</span></a>
+            <a href="/pelaa" className="btn-lime btn-lg">Liity jonoon</a>
           </div>
+          <WaitCounter count={count} />
           <ul className="hero-points">
-            <li><LandIcon name="check" size={15} />Ei latausta</li>
+            <li><LandIcon name="check" size={15} />Ilmainen perustajajäsenille</li>
             <li><LandIcon name="check" size={15} />Puhelimella ja koneella</li>
-            <li>
-              <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={trackDownload}>
-                <AppleGlyph size={15} />Myös App Storessa
-              </a>
-            </li>
           </ul>
         </div>
         <div className="hero-visual" aria-hidden="true">
@@ -321,82 +345,6 @@ const FEATURES = [
   },
 ];
 
-// ── demo preview: open games ────────────────────────────
-// Mirrors open games in the /demo seed (krossi/web/src/api/demo/seed.js) so the preview matches
-// what the demo shows. Days are relative to today, like in the demo.
-const FI_WEEKDAYS = ['Sunnuntai', 'Maanantai', 'Tiistai', 'Keskiviikko', 'Torstai', 'Perjantai', 'Lauantai'];
-
-function demoWhen(dayOffset, time) {
-  const now = new Date();
-  const [h, m] = time.split(':').map(Number);
-  const at = (offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, h, m);
-  let offset = dayOffset;
-  if (at(offset).getTime() < now.getTime() + 90 * 60 * 1000) offset += 1;
-  const day = offset === 0 ? 'Tänään' : offset === 1 ? 'Huomenna' : FI_WEEKDAYS[at(offset).getDay()];
-  return `${day} klo ${h}.${String(m).padStart(2, '0')}`;
-}
-
-const DEMO_MATCHES = [
-  { id: 'teemu', creator: 'Teemu', initials: 'T', hue: 8, age: '30–40', level: 'Kilpapelaaja', type: 'Kaksinpeli', loc: 'Kispi Areena', locType: 'Sisätennis', day: 0, time: '19:00', desc: 'Haen kunnon harjoitusmatsia, 1,5 tunnin vuoro.', slots: 1 },
-  { id: 'olli', creator: 'Olli', initials: 'O', hue: 40, age: '50–60', level: 'Keskitaso', type: 'Pallottelu', loc: 'Kispi Areena', locType: 'Sisätennis', day: 1, time: '07:00', desc: 'Rentoa lyöntiharjoittelua ennen töitä ☕', slots: 1 },
-  { id: 'sanna', creator: 'Sanna', initials: 'S', hue: 44, age: '40–50', level: 'Edistynyt', type: 'Nelinpeli', loc: 'Janus Areena', locType: 'Sisätennis', day: 2, time: '10:00', desc: 'Kaksi paikkaa vapaana, kaikki tasot keskitasosta ylöspäin.', slots: 2 },
-  { id: 'riikka', creator: 'Riikka', initials: 'R', hue: 150, age: '20–30', level: 'Kilpapelaaja', type: 'Kaksinpeli', loc: 'Janus Areena', locType: 'Sisätennis', day: 3, time: '20:00', desc: 'Treenaan kisoihin ja etsin tasaista vastusta.', slots: 1 },
-];
-
-function DemoAvatar({ initials, hue, size = 38 }) {
-  return (
-    <div style={{
-      width: size, height: size, borderRadius: '50%', flexShrink: 0,
-      background: `hsl(${hue} 48% 46%)`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: '#fff', fontWeight: 700, fontSize: size * 0.4, letterSpacing: 0.3,
-    }}>{initials}</div>
-  );
-}
-
-function UpcomingMatches() {
-  return (
-    <section className="upcoming" id="tulevat">
-      <div className="upcoming-inner">
-        <div className="upcoming-header">
-          <h2 className="upcoming-title">Avoimet haasteet Lahdessa</h2>
-          <p className="upcoming-sub">Tällaisia pelejä Krossissa sovitaan. Avaa demo ja kokeile liittymistä — ilman tiliä.</p>
-        </div>
-        <div className="upcoming-grid">
-          {DEMO_MATCHES.map((m) => (
-            <a key={m.id} href="/demo/pelit" className="upcoming-card">
-              <div className="uc-top">
-                <span className="uc-day">{demoWhen(m.day, m.time)}</span>
-                <span className="uc-type">{m.type}</span>
-              </div>
-              <div className="uc-body">
-                <DemoAvatar initials={m.initials} hue={m.hue} size={42} />
-                <div className="uc-info">
-                  <div className="uc-name">{m.creator}, {m.age}</div>
-                  <div className="uc-loc">{m.loc}, {m.locType.toLowerCase()}</div>
-                </div>
-                <div className="uc-slots" aria-label={`${m.slots} ${m.slots === 1 ? 'paikka' : 'paikkaa'} vapaana`}>
-                  {Array.from({ length: m.slots }).map((_, i) => (
-                    <span key={i} className="uc-slot" />
-                  ))}
-                </div>
-              </div>
-              {m.desc && <p className="uc-desc">{m.desc}</p>}
-              <div className="uc-foot">
-                <span className="uc-tag">{m.level}</span>
-                <span className="uc-open">Avaa demossa <LandIcon name="arrow" size={14} /></span>
-              </div>
-            </a>
-          ))}
-        </div>
-        <div className="upcoming-cta">
-          <a href="/demo/pelit" className="btn-dark btn-lg">Selaa pelejä demossa <LandIcon name="arrow" size={18} /></a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Features() {
   return (
     <section className="features" id="ominaisuudet">
@@ -419,19 +367,26 @@ function Features() {
   );
 }
 
-const KROSSI_CITIES = ['Lahti', 'Turku', 'Helsinki', 'Tampere', 'Oulu', 'Jyväskylä', 'Pori', 'Kuopio', 'Rovaniemi', 'Mikkeli'];
+const LAUNCH_STEPS = [
+  { n: '1', title: 'Liity jonoon', text: 'Tee tili ja kerro tasosi, kotikenttäsi ja milloin pelaat. Vie pari minuuttia.' },
+  { n: '2', title: 'Kutsu kaverit', text: 'Mitä enemmän pelaajia avauspäivänä, sitä helpommin löydät oman tasoisesi pelikaverin.' },
+  { n: '3', title: 'Pelaa 7.1. alkaen', text: 'Saat sähköpostin, kun Krossi aukeaa. Profiilisi on valmis, joten sopivat pelaajat näkyvät heti.' },
+];
 
-function Trust() {
+function Launch({ count }) {
   return (
-    <section className="trust trust-light" id="lahti">
+    <section className="trust trust-light" id="avaus">
       <div className="trust-inner">
-        <span className="eyebrow eyebrow-light"><span className="ball-dot" /> Krossi laajenee kaupunkeihin ympäri Suomen</span>
-        <h2>Rakennetaan Suomen<br />tennisverkostoa yhdessä.</h2>
-        <p>Krossi on jo käytössä kymmenessä kaupungissa. Kun pelaajat löytyvät samasta paikasta, pelien sopiminen, tapahtumien jakaminen ja uusien tenniskavereiden löytäminen helpottuu kaikille.</p>
-        <div className="city-pills">
-          {KROSSI_CITIES.map((c) => <span key={c} className="city-pill">{c}</span>)}
-        </div>
-        <a href="#kentalle" className="btn-lime btn-lg">Liity mukaan</a>
+        <span className="eyebrow eyebrow-light"><span className="ball-dot" /> Avaus torstaina 7.1.2027</span>
+        <h2>Ensin Helsinki.<br />Perustajat pelaavat ilmaiseksi.</h2>
+        <p>Krossi avataan kaupunki kerrallaan, jotta jokainen löytää peliseuraa heti ensimmäisellä viikolla. Kaikki ennen avausta jonoon liittyneet ovat perustajajäseniä ja käyttävät Krossia ilmaiseksi.</p>
+        <ol className="launch-steps">
+          {LAUNCH_STEPS.map((step) => (
+            <li key={step.n}><span className="launch-step-n">{step.n}</span><div><b>{step.title}</b><span>{step.text}</span></div></li>
+          ))}
+        </ol>
+        <WaitCounter count={count} />
+        <a href="/pelaa" className="btn-lime btn-lg">Liity jonoon</a>
       </div>
     </section>
   );
@@ -452,65 +407,14 @@ function Clubs() {
   );
 }
 
-function DemoBand() {
-  return (
-    <section className="demo-band" id="demo">
-      <div className="demo-band-inner">
-        <div className="demo-band-copy">
-          <h2>Kokeile demoa</h2>
-          <p>Koko Krossi esimerkkidatalla: selaa pelaajia, sovi peli, laita viestiä ja kurkkaa liigataulukkoon. Mikään ei tallennu.</p>
-          <ul className="demo-band-points">
-            <li><LandIcon name="check" size={15} />Ei rekisteröitymistä</li>
-            <li><LandIcon name="check" size={15} />Aukeaa heti selaimessa</li>
-          </ul>
-          <div className="demo-band-cta">
-            <a href="/demo" className="btn-dark btn-lg">Avaa demo <LandIcon name="arrow" size={18} /></a>
-            <a href="/pelaa" className="demo-band-alt">tai aloita oikeat pelit</a>
-          </div>
-        </div>
-        <a href="/demo" className="demo-window" aria-label="Avaa Krossin demo">
-          <div className="demo-window-bar">
-            <span className="demo-window-dots"><i /><i /><i /></span>
-            <span className="demo-window-url"><LandIcon name="lock" size={11} />krossi.app/demo</span>
-          </div>
-          <div className="demo-window-body" aria-hidden="true">
-            <div className="dw-banner"><span>Demotila — mikään ei tallennu</span><b>Luo oma tili</b></div>
-            <div className="dw-hello">
-              <span className="dw-hi">Moi Alex! 👋</span>
-              <span className="dw-streak"><LandIcon name="flame" size={13} />4 vk</span>
-            </div>
-            <span className="dw-play"><LandIcon name="plus" size={16} />Pelataanko?</span>
-            <div className="dw-row">
-              <MiniAvatar initial="T" hue={8} size={26} />
-              <span className="dw-row-text"><b>Teemu, kaksinpeli</b><em>Kispi Areena, 1 paikka</em></span>
-              <span className="dw-join">Liity</span>
-            </div>
-            <div className="dw-row">
-              <MiniAvatar initial="S" hue={44} size={26} />
-              <span className="dw-row-text"><b>Sanna, nelinpeli</b><em>Janus Areena, 2 paikkaa</em></span>
-              <span className="dw-join">Liity</span>
-            </div>
-          </div>
-        </a>
-      </div>
-    </section>
-  );
-}
-
 function ClosingCTA() {
   return (
     <section className="closing" id="kentalle">
       <div className="closing-photo">
         <div className="closing-inner">
-          <h2>Valmiina kentälle!</h2>
+          <h2>Nähdään kentällä 7.1.!</h2>
           <p>Löydä. Valitse. Sovi. Pelaa.</p>
-          <a href="/pelaa" className="btn-lime btn-lg">Aloita pelit</a>
-        </div>
-      </div>
-      <div className="closing-stores">
-        <p>Mieluummin sovelluksena? Krossi löytyy myös App Storesta.</p>
-        <div className="store-row store-row-center">
-          <StoreBadge />
+          <a href="/pelaa" className="btn-lime btn-lg">Liity jonoon</a>
         </div>
       </div>
     </section>
@@ -524,7 +428,6 @@ function Footer() {
         <Wordmark size={26} />
         <p className="footer-tag">Löydä uusia tenniskavereita.</p>
         <div className="footer-links">
-          <a href="/demo">Kokeile demoa</a>
           <a href="mailto:eelispuro@gmail.com">eelispuro@gmail.com</a>
           <span>Suomi</span>
           <a href="#" onClick={e => { e.preventDefault(); window.krossiOpenCookieSettings && window.krossiOpenCookieSettings(); }}>Evästeasetukset</a>
@@ -538,6 +441,7 @@ function Footer() {
 // ── root ────────────────────────────────────────────────
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const count = useWaitlistCount();
   const rootStyle = {
     '--lime': t.accent,
     '--paper': BG_TONES[t.bgTone] || BG_TONES.warm,
@@ -547,12 +451,10 @@ function App() {
     <div className="krossi-root" id="top" data-court={t.courtLines ? 'on' : 'off'} style={rootStyle}>
       <CoachBanner />
       <Nav />
-      <Hero t={t} />
-      <UpcomingMatches />
+      <Hero t={t} count={count} />
       <Features />
-      <Trust />
+      <Launch count={count} />
       <Clubs />
-      <DemoBand />
       <ClosingCTA />
       <Footer />
 

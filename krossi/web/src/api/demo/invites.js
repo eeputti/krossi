@@ -19,3 +19,7 @@ export async function resolve(code) {
 export async function claim() {
   await run(() => undefined);
 }
+
+export async function waitlist() {
+  return run(() => ({ total: 64, inCity: 41, city: me()?.areas?.[0] || 'Helsinki', myNumber: 64 }));
+}

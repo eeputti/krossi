@@ -1,7 +1,9 @@
 // App.jsx — providers + the top-level gate: splash → auth → onboarding → app.
 import { Component, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api } from '../api/index.js';
+import { api, isDemo } from '../api/index.js';
+import { isLaunched } from '../lib/constants.js';
+import { WaitlistScreen } from '../screens/waitlist/WaitlistScreen.jsx';
 import { ConfirmProvider, ErrorState, TennisBall, ToastProvider, confetti, useToast } from '../ui/index.js';
 import { AuthScreen } from '../screens/auth/AuthScreen.jsx';
 import { OnboardingScreen } from '../screens/auth/OnboardingScreen.jsx';
@@ -226,6 +228,13 @@ function Gate() {
     );
   }
   if (session.needsOnboarding) return <OnboardingScreen />;
+  // Before the launch the app is locked: a finished profile is a place in the queue. Admins and
+  // the demo get in (session.isAdmin is null while it's still being checked).
+  if (isDemo && /[?&]jono\b/.test(window.location.search)) return <WaitlistScreen />; // preview: /demo?jono
+  if (!isDemo && !isLaunched() && session.isAdmin !== true) {
+    if (session.isAdmin == null) return <Splash />;
+    return <WaitlistScreen />;
+  }
   return (
     <>
       {route.route?.type === 'site' ? <SiteShell /> : <AppShell />}

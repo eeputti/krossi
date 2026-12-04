@@ -2,6 +2,7 @@
 //
 //   const { user, profile, paid, isAdmin, canCreateEvents, eventCities, refreshProfile, setProfile } = useSession();
 //   ready — the first session check is done (a later sign-in reloads the profile with loading true, ready stays).
+import { PAYWALL_ON } from '../lib/constants.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/index.js';
 
@@ -82,7 +83,7 @@ export function SessionProvider({ children }) {
     const user = session?.user || null;
     return {
       session, user, profile, loading, ready, profileError,
-      paid: Boolean(profile?.paidAt),
+      paid: !PAYWALL_ON || Boolean(profile?.paidAt),
       isAdmin,
       eventCities,
       canCreateEvents: Boolean(isAdmin) || eventCities.length > 0,

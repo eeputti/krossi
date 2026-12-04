@@ -1,4 +1,5 @@
 // AppShell.jsx — navigation chrome (tab bar / side nav), route rendering, transitions.
+import { BOOKING_ON } from '../lib/constants.js';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { api, isDemo } from '../api/index.js';
 import { Avatar, Icon, ICON_NAMES } from '../ui/index.js';
@@ -64,7 +65,7 @@ function SideNav({ active, unread }) {
     <aside className="sidenav on-dark court-lines">
       <Link to="/pelaa/koti" className="sidenav-logo" aria-label="Krossi — koti">Krossi</Link>
       <nav className="sidenav-links" aria-label="Päävalikko">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.id !== 'varaa' || BOOKING_ON || isAdmin).map((t) => (
           <Link key={t.id} to={t.path} className={cx('sidenav-link', active === t.id && 'is-active')} aria-current={active === t.id ? 'page' : undefined} data-tour={`tab-${t.id}`}>
             <Icon name={tabIcon(t.icon, active === t.id)} size={20} />
             <span>{t.label}</span>
