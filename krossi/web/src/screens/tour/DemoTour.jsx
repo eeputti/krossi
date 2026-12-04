@@ -392,7 +392,7 @@ function TourLayer({ tour, step }) {
 export function TourRestartRow() {
   return (
     <div className="list-group tour-restart" data-tour="tour-restart">
-      <ListRow icon="play" title="Näytä opastus" subtitle={`Käy läpi, miten Krossi toimii – ${STEPS.length} askelta`} onClick={startTour} />
+      <ListRow icon="play" title="Näytä opastus" subtitle={`Käy läpi, miten Krossi toimii – ${(isLaunchDemo ? LAUNCH_STEPS : STEPS).length} askelta`} onClick={startTour} />
     </div>
   );
 }

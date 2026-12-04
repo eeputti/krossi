@@ -94,7 +94,7 @@ function DemoBanner() {
       <Icon name="info" size={15} />
       <span>Demotila — mikään ei tallennu</span>
       {isLaunchDemo
-        ? <a href="https://krossi.app/" className="demo-banner-cta">Liity odotuslistalle <Icon name="arrow-right" size={14} /></a>
+        ? <a href="https://krossi.app/" className="demo-banner-cta">Liity jonoon <Icon name="arrow-right" size={14} /></a>
         : <a href="/pelaa" className="demo-banner-cta">Luo oma tili <Icon name="arrow-right" size={14} /></a>}
     </div>
   );

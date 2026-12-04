@@ -6,6 +6,7 @@
 // the court's time back to this chat (a game chat books the game's court, for its creator).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/index.js';
+import { openCreateGame } from '../../app/AppShell.jsx';
 import { useAsync, useResync } from '../../app/hooks.js';
 import { usePaywall } from '../../app/paywall.jsx';
 import { goBack, navigate } from '../../app/router.js';
@@ -14,6 +15,8 @@ import { chatDayLabel, formatTime } from '../../lib/format.js';
 import {
   Avatar, AvatarStack, Button, Chip, EmptyState, ErrorState, Icon, IconButton, ListRow, Sheet, Skeleton, useConfirm, useToast,
 } from '../../ui/index.js';
+import { nextSlotTime, sharedSlots, suggestedPlace, suggestedType } from '../../features/gameSuggestions.js';
+import { INDOOR_VENUES } from '../../lib/constants.js';
 import { levelText } from '../players/playerInfo.js';
 import { useBookingHall } from '../booking/useBookingHall.js';
 import { buildTimeline, mergeMessage, mergeSnapshot } from './chatUtils.js';
@@ -238,6 +241,21 @@ export function ChatScreen({ params }) {
     if (conversation.isGroup) setPeopleOpen(true);
     else openPlayer(other);
   };
+  // A 1:1 chat (e.g. right after a play request was accepted) can turn into a game in one tap:
+  // the create sheet opens filled in (shared free time, my usual place) with this player invited.
+  const canMakeGame = Boolean(other && !gameId);
+  const makeGame = () => {
+    if (!other) return;
+    setMenuOpen(false);
+    const pad = (n) => String(n).padStart(2, '0');
+    const city = profile?.city || profile?.areas?.[0] || null;
+    const at = nextSlotTime(sharedSlots(profile?.availability, otherProfile.data?.availability), Date.now());
+    const place = suggestedPlace([], INDOOR_VENUES.filter((v) => v.city === city));
+    const q = new URLSearchParams({ kutsu: other.id, ehdotus: '1', tyyppi: suggestedType(profile) });
+    if (at) { q.set('pvm', `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`); q.set('klo', `${pad(at.getHours())}:${pad(at.getMinutes())}`); }
+    if (place) { q.set('paikka', place.name); q.set('ptyyppi', place.locationType); }
+    openCreateGame(`?${q}`);
+  };
   const openImage = (m) => { setLightbox(m); setLightboxOpen(true); };
 
   const toggleArchive = async () => {
@@ -361,6 +379,7 @@ export function ChatScreen({ params }) {
               <span className="chat-who-text"><Skeleton w={120} h={14} /><Skeleton w={84} h={11} /></span>
             </span>
           )}
+          {canMakeGame && <Button variant="lime" size="sm" icon="calendar-plus" className="chat-make-game" onClick={makeGame}>Tee peli</Button>}
           {conversation && <IconButton icon="more" label="Keskustelun toiminnot" onClick={() => setMenuOpen(true)} />}
         </div>
         {gameId && <PinnedGame state={game} onOpen={openGame} />}
@@ -414,6 +433,7 @@ export function ChatScreen({ params }) {
             {conversation.isGroup
               ? <ListRow icon="users" title="Osallistujat" subtitle={`${peopleCount} pelaajaa`} onClick={() => { setMenuOpen(false); setPeopleOpen(true); }} />
               : <ListRow icon="user" title="Näytä profiili" onClick={() => { setMenuOpen(false); openPlayer(other); }} />}
+            {canMakeGame && <ListRow icon="calendar-plus" title="Tee peli" subtitle="Kutsu hänet peliin, aika ja paikka valmiina" onClick={makeGame} />}
             {gameId && <ListRow icon="calendar" title="Avaa peli" onClick={() => { setMenuOpen(false); openGame(); }} />}
             {courtPath && (
               <ListRow
