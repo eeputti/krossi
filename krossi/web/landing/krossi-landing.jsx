@@ -122,9 +122,9 @@ function FeatureShot({ src, sticker, stickerIcon, stickerTone = 'lime' }) {
 }
 
 const CREATE_ROWS = [
-  { label: 'Mitä', icon: 'ball', chips: ['Kaksinpeli', 'Nelinpeli', 'Pallottelu'], on: 0 },
-  { label: 'Milloin', icon: 'calendar', chips: ['Tänään', 'Huomenna', 'La'], on: 1 },
   { label: 'Missä', icon: 'pin', chips: ['Sisällä', 'Ulkona', 'Missä vain'], on: 0 },
+  { label: 'Milloin', icon: 'calendar', chips: ['Tänään', 'Huomenna', 'La'], on: 1 },
+  { label: 'Mitä', icon: 'ball', chips: ['Kaksinpeli', 'Nelinpeli', 'Pallottelu'], on: 0 },
 ];
 
 function CreateGameMini() {
@@ -345,7 +345,7 @@ const FEATURES = [
   },
   {
     n: '02', side: 'right', kind: 'ui', title: 'Pelataanko?',
-    body: 'Mitä, milloin ja missä. Peli sovittu kolmella napautuksella.',
+    body: 'Missä, milloin ja mitä. Peli sovittu kolmella napautuksella.',
     media: <CreateGameMini />,
   },
   {
