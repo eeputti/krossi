@@ -273,7 +273,7 @@ function useWaitlistCount() {
     let alive = true;
     fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ city_input: 'Helsinki' }) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((n) => { if (alive && Number.isFinite(Number(n))) setCount(Number(n)); })
+      .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n)) setCount(n); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
