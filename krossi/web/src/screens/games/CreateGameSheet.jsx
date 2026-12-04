@@ -2,6 +2,9 @@
 //   ?tapahtuma=1  event mode (only when canCreateEvents)
 //   ?kutsu=<id>   invite that player right after publishing
 //   ?varaus=<id>  fill in a court I booked (BookSheet's "Etsi pelikaveri tähän vuoroon")
+//   ?ehdotus=1&pvm=YYYY-MM-DD&klo=HH:MM&paikka=<name>&ptyyppi=<locationType>&tyyppi=<matchType>   Koti's "Sinulle sopiva
+//                 peli" (with ?kutsu=): the proposed game filled in; publishing hides the player
+//                 from the suggestions for a week
 // Required basics are always visible (what / when / where); extras live in a "Lisätiedot"
 // Disclosure. Success state stays in the same sheet: share link, invite, open the game.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +25,7 @@ import { cityCenter } from '../../lib/geo.js';
 import { InviteToGameSheet } from './InviteToGameSheet.jsx';
 import { PinPicker } from './MapView.jsx';
 import { matchLabel, notifyGamesChanged, shareText, whenText } from './gameUtils.js';
+import { hidePlayer } from '../../features/gameSuggestions.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const DAYS_AHEAD = 14;
@@ -116,6 +120,28 @@ function useBookedCourt(bookingId, today, setForm, setBooked) {
   }, [bookingId, today, setForm, setBooked]);
 }
 
+/** The form fields a game suggestion fills in (?ehdotus=1), or {} when the query has none. */
+function suggestionFields(query, today, city) {
+  if (query.ehdotus !== '1') return {};
+  const fields = {};
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(query.pvm || '');
+  if (m) {
+    const day = Math.round((new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() - today.getTime()) / 86_400_000);
+    if (day >= 0 && day < DAYS_AHEAD) fields.day = String(day);
+  }
+  if (fields.day && /^\d{2}:\d{2}$/.test(query.klo || '')) { fields.time = 'exact'; fields.exactTime = query.klo; }
+  if (TYPE_OPTIONS.some((t) => t.value === query.tyyppi)) fields.matchType = query.tyyppi;
+  const name = String(query.paikka || '').trim().slice(0, 80);
+  if (name) {
+    const known = INDOOR_VENUES.find((v) => v.city === city && squash(v.name) === squash(name));
+    const indoor = query.ptyyppi !== 'ulkotennis';
+    if (known) Object.assign(fields, { locationType: 'sisätennis', venue: known.name });
+    else if (indoor) Object.assign(fields, { locationType: 'sisätennis', venue: OTHER_VENUE, place: name });
+    else Object.assign(fields, { locationType: 'ulkotennis', place: name });
+  }
+  return fields;
+}
+
 function Question({ n, title, children, className }) {
   return (
     <section className={cx('games-q', className)}>
@@ -144,6 +170,7 @@ export function CreateGameSheet({ query }) {
       locationType: 'sisätennis', venue: '', place: '',
       courtSurface: '', minSkillLevel: '', courtPrice: '', creatorCoversFull: false, title: '', description: '', pin: null,
       city: '', maxPlayers: 8,
+      ...suggestionFields(query, today, homeCity),
     };
   });
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -229,6 +256,7 @@ export function CreateGameSheet({ query }) {
             const name = firstName(invitee.data?.name);
             if (res?.alreadyInvited?.length) toast(`${name} on jo kutsuttu`, { tone: 'info', icon: 'info' });
             else toast(`Kutsu lähti: ${name} 🎾`, { icon: 'send' });
+            if (query.ehdotus === '1') hidePlayer(window.localStorage, inviteId, Date.now());
           } catch (err) {
             toast(err);
           }
@@ -401,7 +429,7 @@ export function CreateGameSheet({ query }) {
         footer={created ? null : (
           <div className="games-create-footer">
             <p className="games-create-summary"><Icon name="ball" size={16} /><span className="truncate">{summary}</span></p>
-            <Button variant="lime" size="lg" block icon="send" loading={busy} onClick={publish}>{eventMode ? 'Julkaise tapahtuma' : 'Julkaise peli'}</Button>
+            <Button variant="lime" size="lg" block icon="send" loading={busy} onClick={publish}>{eventMode ? 'Julkaise tapahtuma' : query.ehdotus === '1' && inviteId ? 'Lähetä kutsu' : 'Julkaise peli'}</Button>
           </div>
         )}
       >
