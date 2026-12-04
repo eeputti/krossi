@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { api } from '../../api/index.js';
 import { useAsync } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
-import { LAUNCH_CITY, WAITLIST_GOAL } from '../../lib/constants.js';
+import { LAUNCH_CITY, LAUNCH_LABEL, WAITLIST_GOAL } from '../../lib/constants.js';
 import { Button, Icon, ProgressBar, TennisBall, useToast } from '../../ui/index.js';
 import { InviteSheet } from '../shared/InviteSheet.jsx';
 
@@ -18,7 +18,8 @@ export function WaitlistScreen() {
   const firstName = String(profile?.name || '').trim().split(' ')[0];
   const s = status.data;
   const inLaunchCity = (profile?.areas || []).includes(LAUNCH_CITY);
-  const count = s ? (inLaunchCity ? s.inCity : s.total) : null;
+  // in_city and my_number come from the same queue (home city; e-mail list counts for Helsinki).
+  const count = s ? s.inCity : null;
 
   const signOut = async () => {
     setSigningOut(true);
@@ -33,7 +34,7 @@ export function WaitlistScreen() {
         <div className="wl-hero">
           <span className="wl-eyebrow">{firstName ? `${firstName}, olet jonossa` : 'Olet jonossa'}</span>
           {s?.myNumber ? <div className="wl-number">#{s.myNumber}</div> : <div className="wl-number wl-number-wait" aria-hidden="true">#</div>}
-          <p className="wl-lead">Krossi aukeaa pian. Saat sähköpostin, kun pääset pelaamaan.</p>
+          <p className="wl-lead">Krossi aukeaa Helsingissä {LAUNCH_LABEL}. Saat sähköpostin, kun pääset pelaamaan.</p>
         </div>
 
         <div className="wl-card">
