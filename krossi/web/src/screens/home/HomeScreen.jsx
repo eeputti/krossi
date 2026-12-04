@@ -26,6 +26,7 @@ import { useBookingHall } from '../booking/useBookingHall.js';
 import { GAMES_CHANGED, gameTitle, notifyGamesChanged, placeLine } from '../games/gameUtils.js';
 import { isPlayingNow } from '../players/playerInfo.js';
 import { CourtCard } from '../shared/CourtCard.jsx';
+import { GameSuggestion } from './GameSuggestion.jsx';
 import { GameCard, GameDateTile } from '../shared/GameCard.jsx';
 import { NotificationsButton, useNotificationFeed } from './Notifications.jsx';
 import { RESULTS_CHANGED } from '../profile/matchResult.js';
@@ -358,6 +359,7 @@ export function HomeScreen() {
         <HomeHead next={plan[0]} loading={planLoading} feed={feed} />
         <div className="home-main">
           <AttentionSection invites={invites} requests={requests} outcomes={outcomes} toConfirm={toConfirm} />
+          <GameSuggestion mine={mine} />
           <PlanSection mine={mine} bookings={bookings} plan={plan} loading={planLoading} hall={hall} />
           <PastSection past={mine.data?.past || []} />
         </div>
