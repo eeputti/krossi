@@ -626,7 +626,14 @@ window.krossiLoadPixel = function () {
   .wl-prize-ball { position: absolute; right: -8px; bottom: -6px; width: 50px; height: 50px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.2)); }
   .wl-prize-text { display: flex; flex-direction: column; gap: 3px; }
   .wl-prize-text strong { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  .wl-prize-text span { font-size: 14.5px; line-height: 1.4; font-weight: 500; }
+  .wl-prize-text > span { font-size: 14.5px; line-height: 1.4; font-weight: 500; }
+  .wl-center:has(.wl-done) > .wl-prize { display: none; }
+  .wl-done .wl-prize { margin-top: 10px; }
+  .wl-done .wl-prize:hover { transform: none; }
+  .wl-prize-actions { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+  .wl-prize .wl-share, .wl-end .wl-prize .wl-share { background: #121212; border-color: #121212; color: #fff; padding: 10px 22px; font-size: 15px; }
+  .wl-prize .wl-share:hover { background: #333; }
+  .wl-prize-rules { color: #121212; font-size: 14px; font-weight: 700; }
   .mini-label-icon { display: flex; align-items: center; gap: 7px; }
   .mini-label-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #121212; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 779px) { .feat-card .feat-body { order: -1; } }
