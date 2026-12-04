@@ -37,6 +37,8 @@ const routes = [
   [`https://www.krossi.app/demo/peli/${GAME_ID}/`, '/krossi-demo.html'],
   ['https://krossi.app/demo/a/b/c', '/krossi-demo.html'],
   ['https://krossi.app/varaa', '/krossi-varaa.html'],
+  ['https://krossi.app/arvonta', '/krossi-arvonta.html'],
+  ['https://krossi.app/tietosuoja/', '/krossi-tietosuoja.html'],
   ['https://krossi.app/varaa/', '/krossi-varaa.html'],
   ['https://www.krossi.app/varaa/lahden-ulkokentat?varaus=bk-1', '/krossi-varaa.html'],
   ['https://koutsi.krossi.app/', '/koutsi.html'],

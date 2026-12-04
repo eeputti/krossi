@@ -41,6 +41,8 @@ const krossiFiles = [
   ['krossi/web/landing/index.html', 'index.html'],
   ['krossi/web/landing/tweaks-panel.jsx', 'lib/tweaks-panel.jsx'],
   ['krossi/web/landing/krossi-landing.jsx', 'lib/krossi-landing.jsx'],
+  ['krossi/web/landing/arvonta.html', 'krossi-arvonta.html'],
+  ['krossi/web/landing/tietosuoja.html', 'krossi-tietosuoja.html'],
   [`${KROSSI_WEB_DIST}/app.html`, 'app.html'],
   [`${KROSSI_WEB_DIST}/krossi-demo.html`, 'krossi-demo.html'],
   [`${KROSSI_WEB_DIST}/krossi-varaa.html`, 'krossi-varaa.html'],

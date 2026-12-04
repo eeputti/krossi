@@ -27,7 +27,7 @@ const SHARE_META_TIMEOUT_MS = 1500;
 // of search results via robots.txt — they have no content for an anonymous crawler
 // and would just be thin/duplicate results.
 const SITEMAPS = {
-  'krossi.app': ['https://krossi.app/'],
+  'krossi.app': ['https://krossi.app/', 'https://krossi.app/arvonta', 'https://krossi.app/tietosuoja'],
   [KOUTSI_HOST]: [
     `https://${KOUTSI_HOST}/`,
     `https://${KOUTSI_HOST}/tietosuoja`,
@@ -106,6 +106,9 @@ function resolveKoutsiAssetPath(hostname, pathname) {
 // link preview. Its routes are /varaa and /varaa/<venue>.
 function resolveKrossiAssetPath(pathname) {
   if (pathname === '/') return '/index.html';
+  // odotuslista: pallotuubiarvonnan säännöt + tietosuojaseloste (linked under the join form)
+  if (pathname === '/arvonta' || pathname === '/arvonta/') return '/krossi-arvonta.html';
+  if (pathname === '/tietosuoja' || pathname === '/tietosuoja/') return '/krossi-tietosuoja.html';
   if (matchesPath(pathname, '/pelaa', 3)) return '/app.html';
   if (matchesPath(pathname, '/demo', 3)) return '/krossi-demo.html';
   if (matchesPath(pathname, '/varaa', 1)) return '/krossi-varaa.html';
