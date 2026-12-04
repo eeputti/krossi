@@ -545,6 +545,45 @@ window.krossiLoadPixel = function () {
   .launch-steps b { font-size: 17px; font-weight: 750; }
   .launch-steps li div span { font-size: 15px; line-height: 1.5; color: var(--muted, #6A6A6A); }
   .launch-step-n { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--lime); color: #121212; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+  /* Tinder-style launch page (2026-12-04): .tl-* */
+  .tl-root { background: #fff; color: #121212; font-family: inherit; }
+  .tl-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: #3a1a0c url(assets/clay-court.jpg) center 42% / cover no-repeat; color: #fff; overflow: hidden; }
+  .tl-hero-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 35%, rgba(0,0,0,.35) 60%, rgba(0,0,0,.8) 100%); }
+  .tl-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 20px clamp(16px, 4vw, 40px); }
+  .tl-logo { text-decoration: none; }
+  .tl-login { color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; padding: 10px 20px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.7); }
+  .tl-login:hover { background: #fff; color: #121212; }
+  .tl-hero-body { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 16px 72px; gap: 18px; }
+  .tl-kicker { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.85); }
+  .tl-title { margin: 0; font-size: clamp(64px, 14vw, 168px); line-height: .92; font-weight: 800; letter-spacing: -0.055em; text-shadow: 0 6px 40px rgba(0,0,0,.35); }
+  .tl-sub { margin: 0; max-width: 440px; font-size: clamp(17px, 2.2vw, 21px); line-height: 1.45; color: rgba(255,255,255,.9); }
+  .tl-cta { display: inline-flex; align-items: center; justify-content: center; margin-top: 8px; min-width: 240px; padding: 18px 40px; border-radius: 999px; background: var(--lime); color: #121212; font-size: 19px; font-weight: 800; text-decoration: none; transition: transform .15s ease, background .15s ease; }
+  .tl-cta:hover { transform: scale(1.03); }
+  .tl-cta:active { transform: scale(.97); }
+  .tl-count { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; color: rgba(255,255,255,.85); }
+  .tl-count b { color: #fff; font-size: 17px; }
+  .tl-count-bar { width: 220px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.25); overflow: hidden; }
+  .tl-count-bar span { display: block; height: 100%; background: var(--lime); border-radius: 999px; }
+  .tl-h2 { margin: 0; font-size: clamp(34px, 5.5vw, 60px); line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; }
+  .tl-steps { max-width: 1080px; margin: 0 auto; padding: clamp(72px, 10vw, 128px) 20px; text-align: center; }
+  .tl-step-list { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; text-align: left; }
+  .tl-step-list li { display: flex; flex-direction: column; gap: 10px; }
+  .tl-step-n { width: 44px; height: 44px; border-radius: 50%; background: #121212; color: var(--lime); font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center; }
+  .tl-step-list h3 { margin: 6px 0 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .tl-step-list p { margin: 0; font-size: 16px; line-height: 1.55; color: #6A6A6A; }
+  .tl-founders { background: var(--lime); padding: clamp(72px, 10vw, 120px) 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .tl-founders p { margin: 0; max-width: 560px; font-size: 18px; line-height: 1.55; color: #2A2A2A; }
+  .tl-cta-dark { background: #121212; color: #fff; }
+  .tl-founders-count { font-size: 14px; font-weight: 700; color: #333; }
+  .tl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 32px clamp(16px, 4vw, 40px); background: #121212; color: rgba(255,255,255,.6); font-size: 14px; }
+  .tl-foot nav { display: flex; flex-wrap: wrap; gap: 20px; }
+  .tl-foot a { color: rgba(255,255,255,.8); text-decoration: none; }
+  .tl-foot a:hover { color: #fff; }
+  @media (max-width: 760px) {
+    .tl-step-list { grid-template-columns: 1fr; gap: 32px; }
+    .tl-foot { flex-direction: column; align-items: flex-start; }
+  }
 </style>
 </head>
 <body>
