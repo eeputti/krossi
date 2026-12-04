@@ -22,6 +22,7 @@ import {
 } from '../../lib/constants.js';
 import { capitalize, firstName, formatEuro, WEEKDAYS_SHORT } from '../../lib/format.js';
 import { cityCenter } from '../../lib/geo.js';
+import { cityPlaces, findPlace, formSurface, placeLine, searchPlaces } from '../../lib/places.js';
 import { InviteToGameSheet } from './InviteToGameSheet.jsx';
 import { PinPicker } from './MapView.jsx';
 import { matchLabel, notifyGamesChanged, shareText, whenText } from './gameUtils.js';
@@ -41,6 +42,31 @@ const PLACE_OPTIONS = [
   { value: 'missä vain', label: 'Missä vain', icon: 'compass' },
 ];
 const OTHER_VENUE = '__muu';
+/** Up to this many halls show as chips; a longer list gets the search. */
+const CHIP_PLACES = 5;
+
+/** Up to 5 places for what was typed (empty → the list's first), each with its one-line facts. */
+function PlaceSuggestions({ places, query, onPick }) {
+  const found = searchPlaces(places, query, 5);
+  if (!found.length) {
+    return <p className="games-place-none">Ei löytynyt listalta. Kirjoita paikan nimi, niin se näkyy pelissä sellaisenaan.</p>;
+  }
+  return (
+    <ul className="games-place-list" aria-label="Paikkaehdotukset">
+      {found.map((p) => (
+        <li key={p.name}>
+          <button type="button" className="games-place-row" onClick={() => onPick(p)}>
+            <Icon name={p.free ? 'sun' : 'pin'} size={18} />
+            <span className="games-place-text">
+              <strong className="truncate">{p.name}</strong>
+              <span className="truncate">{placeLine(p)}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
@@ -107,7 +133,7 @@ function useBookedCourt(bookingId, today, setForm, setBooked) {
           exactTime: clock(booking.startsAt),
           locationType: indoor ? 'sisätennis' : 'ulkotennis',
           venue: indoor ? (known ? known.name : OTHER_VENUE) : f.venue,
-          place: indoor && known ? f.place : booking.locationName,
+          place: known ? known.name : booking.locationName,
           courtPrice: booking.priceCents ? String(booking.priceCents / 100).replace('.', ',') : f.courtPrice,
           description: f.description || `Kenttä on jo varattu: ${booking.courtName}, ${booking.locationName} klo ${clock(booking.startsAt).replace(':', '.')}–${clock(booking.endsAt).replace(':', '.')}.`,
         }));
@@ -133,10 +159,11 @@ function suggestionFields(query, today, city) {
   if (TYPE_OPTIONS.some((t) => t.value === query.tyyppi)) fields.matchType = query.tyyppi;
   const name = String(query.paikka || '').trim().slice(0, 80);
   if (name) {
-    const known = INDOOR_VENUES.find((v) => v.city === city && squash(v.name) === squash(name));
-    const indoor = query.ptyyppi !== 'ulkotennis';
-    if (known) Object.assign(fields, { locationType: 'sisätennis', venue: known.name });
-    else if (indoor) Object.assign(fields, { locationType: 'sisätennis', venue: OTHER_VENUE, place: name });
+    // Both venue (hall chips) and place (typed / searched) are filled: the form shows whichever
+    // the city's place list uses.
+    const known = findPlace(city, name);
+    if (known) Object.assign(fields, { locationType: known.locationType, venue: known.locationType === 'sisätennis' ? known.name : '', place: known.name, courtSurface: formSurface(known.surface) });
+    else if (query.ptyyppi !== 'ulkotennis') Object.assign(fields, { locationType: 'sisätennis', venue: OTHER_VENUE, place: name });
     else Object.assign(fields, { locationType: 'ulkotennis', place: name });
   }
   return fields;
@@ -192,12 +219,18 @@ export function CreateGameSheet({ query }) {
 
   // ── derived ──
   const city = eventMode ? (form.city || eventCities[0] || homeCity) : homeCity;
-  const venues = INDOOR_VENUES.filter((v) => v.city === city);
-  const venueChips = form.locationType === 'sisätennis' && venues.length > 0;
-  const venue = venueChips ? venues.find((v) => v.name === form.venue) : null;
+  // A few halls → chips; a long list (Helsinki: halls of the whole capital area, ~65 outdoor
+  // courts) → a search with suggestions under the place field.
+  const places = cityPlaces(city, form.locationType);
+  const venueChips = form.locationType === 'sisätennis' && places.length > 0 && places.length <= CHIP_PLACES;
+  const placeSearch = places.length > CHIP_PLACES;
+  const venue = venueChips ? places.find((v) => v.name === form.venue) : null;
   const typing = !venueChips || form.venue === OTHER_VENUE;
   const locationName = venue ? venue.name : typing ? form.place.trim() : '';
-  const coords = form.pin || (venue ? [venue.lat, venue.lng] : null);
+  const pickedPlace = placeSearch ? places.find((p) => p.name === form.place.trim()) || null : null;
+  const knownPlace = venue || pickedPlace;
+  const coords = form.pin || (knownPlace ? [knownPlace.lat, knownPlace.lng] : null);
+  const pickPlace = (p) => setForm((f) => ({ ...f, place: p.name, pin: null, courtSurface: f.courtSurface || formSurface(p.surface) }));
   const iso = scheduledIso(form, today);
   const timeError = iso && Date.parse(iso) < Date.now() + 5 * 60_000 ? 'Tämä aika on jo mennyt — valitse myöhempi.' : null;
   const priceNum = form.courtPrice === '' ? null : Number(String(form.courtPrice).replace(',', '.'));
@@ -334,7 +367,7 @@ export function CreateGameSheet({ query }) {
       </Question>
 
       <Question n={3} title="Missä?">
-        <ChipSelect options={PLACE_OPTIONS} value={form.locationType} onChange={(v) => setForm((f) => ({ ...f, locationType: v }))} layout="grid" columns={3} className="games-create-where" ariaLabel="Sisällä vai ulkona" />
+        <ChipSelect options={PLACE_OPTIONS} value={form.locationType} onChange={(v) => setForm((f) => ({ ...f, locationType: v, place: findPlace(city, f.place) ? '' : f.place }))} layout="grid" columns={3} className="games-create-where" ariaLabel="Sisällä vai ulkona" />
         {venueChips && (
           <ChipSelect
             options={[...venues.map((v) => ({ value: v.name, label: v.name })), { value: OTHER_VENUE, label: 'Muu paikka', icon: 'edit' }]}
@@ -345,16 +378,29 @@ export function CreateGameSheet({ query }) {
             ariaLabel="Halli"
           />
         )}
-        {typing && (
+        {typing && pickedPlace && (
+          <div className="games-place-picked">
+            <Icon name="pin" size={18} />
+            <span className="games-place-text">
+              <strong className="truncate">{pickedPlace.name}</strong>
+              <span className="truncate">{placeLine(pickedPlace)}</span>
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => set('place', '')}>Vaihda</Button>
+          </div>
+        )}
+        {typing && !pickedPlace && (
           <Input
             icon="pin"
             className="games-create-place"
             value={form.place}
             maxLength={80}
             onChange={(e) => set('place', e.target.value)}
-            placeholder={form.locationType === 'ulkotennis' ? 'Esim. Kisapuiston kentät' : form.locationType === 'missä vain' ? 'Esim. keskustan kentät (valinnainen)' : 'Hallin tai kentän nimi'}
+            placeholder={placeSearch ? (form.locationType === 'ulkotennis' ? 'Hae kenttää tai kaupunginosaa' : 'Hae hallia tai kaupunginosaa') : form.locationType === 'ulkotennis' ? 'Esim. Kisapuiston kentät' : form.locationType === 'missä vain' ? 'Esim. keskustan kentät (valinnainen)' : 'Hallin tai kentän nimi'}
             aria-label="Paikka"
           />
+        )}
+        {placeSearch && !pickedPlace && (
+          <PlaceSuggestions places={places} query={form.place} onPick={pickPlace} />
         )}
       </Question>
 
@@ -388,7 +434,7 @@ export function CreateGameSheet({ query }) {
         <Field label="Kuvaus" optional htmlFor="games-desc">
           <Textarea id="games-desc" value={form.description} maxLength={500} rows={3} placeholder="Kerro tasosta, palloista tai mistä sovitaan…" onChange={(e) => set('description', e.target.value)} />
         </Field>
-        <Field label="Karttapiste" optional hint={venue && !form.pin ? `${venue.name} näkyy kartalla automaattisesti.` : null}>
+        <Field label="Karttapiste" optional hint={knownPlace && !form.pin ? `${knownPlace.name} näkyy kartalla automaattisesti.` : null}>
           {showMap ? (
             <>
               <PinPicker lat={coords?.[0] ?? null} lng={coords?.[1] ?? null} center={cityCenter(city)} onPick={(lat, lng) => set('pin', [lat, lng])} />

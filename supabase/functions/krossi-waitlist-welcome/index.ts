@@ -67,22 +67,22 @@ const inviteUrl = (code: string) => `${APP_ORIGIN}/?ref=${encodeURIComponent(cod
 const inviteMailto = (code: string) =>
   "mailto:?subject=" + encodeURIComponent("Lähdetään pelaamaan tennistä!") +
   "&body=" + encodeURIComponent(
-    `Moi! Liityin Krossin odotuslistalle. Liity sinäkin, niin saat Krossin ilmaiseksi ja saadaan kunnon pelit aikaiseksi ensi vuonna: ${inviteUrl(code)}`,
+    `Moi! Liityin Krossin odotuslistalle. Krossi aukeaa Helsingissä 7.1. Liity sinäkin, niin saat Krossin ilmaiseksi ja saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`,
   );
 
 const MAILS: Record<Kind, { subject: string; preheader: string; title: string; image: boolean; before: string[]; invite: string[]; after: string[] }> = {
   welcome: {
     subject: "Ui juma, olet Krossin perustajajäsen! 🎾",
-    preheader: "Kiitos, että liityit! Kutsu kaveri, niin kaikki voittaa.",
+    preheader: "Krossi aukeaa Helsingissä 7.1. Kutsu kaveri ja voita pallotuubi!",
     title: "Ui juma!",
     image: true,
     before: [
       "Ylensin sut Krossin perustajajäseneksi. Kiitos, että liityit!",
-      "Saat Krossin käyttöösi ilmaiseksi, kun odotuslista on täynnä.",
+      "Krossi aukeaa Helsingissä 7.1. Saat sen käyttöösi ilmaiseksi, ja laitan sulle viestin heti, kun pääset pelaamaan.",
     ],
     invite: [
       "Kutsu kaveri mukaan, niin kaverikin saa ilmaisen Krossin. Kaikki voittaa, wuu!",
-      "Ja mitä enemmän kutsut, sitä nopeammin Krossi aukeaa :-)",
+      "Ja arvomme 10 pallotuubia! Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa. Mitä enemmän kutsut, sitä paremmat mahdollisuudet :-)",
     ],
     after: [
       "Palataan asiaan!",
@@ -91,14 +91,14 @@ const MAILS: Record<Kind, { subject: string; preheader: string; title: string; i
   },
   reminder: {
     subject: "Haluatko pelata tennistä? 🎾",
-    preheader: "Kerätään porukka kasaan, niin saadaan kunnon pelit ensi vuonna.",
+    preheader: "Krossi aukeaa 7.1. Kerätään porukka kasaan, niin saadaan kunnon pelit heti alkuun.",
     title: "Haluatko pelata tennistä?",
     image: false,
     before: [
-      "Kutsu kaverisi mukaan, niin Krossi ei aukea tyhjänä. Kerätään porukka kasaan, niin saadaan kunnon pelit aikaiseksi ensi vuonna!",
+      "Krossi aukeaa Helsingissä 7.1. Kutsu kaverisi mukaan, niin Krossi ei aukea tyhjänä. Kerätään porukka kasaan, niin saadaan kunnon pelit heti alkuun!",
     ],
     invite: [
-      "Jokainen, joka liittyy sun linkillä, saa myös Krossin ilmaiseksi. Ja mitä enemmän kutsut, sitä nopeammin Krossi aukeaa :-)",
+      "Jokainen, joka liittyy sun linkillä, saa myös Krossin ilmaiseksi ja on sulle yksi arpa pallotuubiarvontaan. Arvomme 10 tuubia 7.1. :-)",
     ],
     after: [
       "Hyviä pelejä!",
@@ -107,7 +107,7 @@ const MAILS: Record<Kind, { subject: string; preheader: string; title: string; i
 };
 const SIGNATURE = "Eelis, Krossi";
 const INVITE_LABEL = "Kutsu kaveri mukaan";
-const FOOTER = "Sait tämän viestin, koska tämä osoite liitettiin Krossin odotuslistalle krossi.app-sivulla. Jos et liittynyt itse, voit jättää viestin huomiotta.";
+const FOOTER = "Arvonnan säännöt: krossi.app/arvonta. Sait tämän viestin, koska tämä osoite liitettiin Krossin odotuslistalle krossi.app-sivulla. Jos et liittynyt itse, voit jättää viestin huomiotta.";
 const UNSUB_LABEL = "En halua enää viestejä Krossilta";
 
 export function renderMail(kind: Kind, inviteCode: string, unsubToken: string): Mail {
