@@ -11,9 +11,10 @@
 // in the app /pelaa/varaa: the side nav on desktop, the small "Varaa kenttä" link by Tulevat on phones);
 // progress (putket, merkit, koosteet), leagues and inviting a friend are in Profiili — Koti only shows what is mine.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api } from '../../api/index.js';
+import { api, bookingShown } from '../../api/index.js';
 import { useAsync, useIsDesktop, useNow } from '../../app/hooks.js';
 import { usePaywall } from '../../app/paywall.jsx';
+import { openCreateGame } from '../../app/AppShell.jsx';
 import { Link, navigate } from '../../app/router.js';
 import { useSession } from '../../app/session.jsx';
 import { gamesAndCourts } from '../../features/booking.js';
@@ -211,6 +212,22 @@ function AttentionSection({ invites, requests, outcomes, toConfirm }) {
 
 // Nothing coming up: the app's two doors.
 function EmptyPlan() {
+  const { isAdmin } = useSession();
+  if (!bookingShown(isAdmin)) {
+    return (
+      <Card padding="none" className="home-empty-next rise">
+        <Illustration name="calendar" size={104} className="home-empty-next-art" />
+        <div className="home-empty-next-text">
+          <h3 className="home-empty-next-title">Ei vielä sovittua peliä</h3>
+          <p className="home-empty-next-sub">Löydä sopiva pelikaveri tai tee oma peli, johon muut voivat liittyä.</p>
+        </div>
+        <div className="home-empty-next-actions">
+          <Button variant="dark" size="md" icon="users" onClick={() => navigate('/pelaa/pelaajat')}>Etsi peliseuraa</Button>
+          <Button variant="outline" size="md" icon="plus" onClick={() => openCreateGame()}>Tee peli</Button>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card padding="none" className="home-empty-next rise">
       <Illustration name="calendar" size={104} className="home-empty-next-art" />

@@ -1,7 +1,7 @@
 // AppShell.jsx — navigation chrome (tab bar / side nav), route rendering, transitions.
 import { BOOKING_ON } from '../lib/constants.js';
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { api, isDemo } from '../api/index.js';
+import { api, isDemo, isLaunchDemo } from '../api/index.js';
 import { Avatar, Icon, ICON_NAMES } from '../ui/index.js';
 import { useIsDesktop, useResync } from './hooks.js';
 import { Link, navigate, navigationType, savedScroll, useRoute } from './router.js';
@@ -93,7 +93,9 @@ function DemoBanner() {
     <div className="demo-banner" role="note">
       <Icon name="info" size={15} />
       <span>Demotila — mikään ei tallennu</span>
-      <a href="/pelaa" className="demo-banner-cta">Luo oma tili <Icon name="arrow-right" size={14} /></a>
+      {isLaunchDemo
+        ? <a href="https://krossi.app/" className="demo-banner-cta">Liity odotuslistalle <Icon name="arrow-right" size={14} /></a>
+        : <a href="/pelaa" className="demo-banner-cta">Luo oma tili <Icon name="arrow-right" size={14} /></a>}
     </div>
   );
 }

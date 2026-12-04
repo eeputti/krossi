@@ -642,3 +642,23 @@ test('share meta injection is skipped for non-HTML or non-200 asset responses', 
   const plain = new Response(APP_SHELL, { headers: { 'content-type': 'text/html' } });
   assert.equal(injectShareMeta(plain, { title: 'x', description: 'y' }, null), plain);
 });
+
+// ── demo.krossi.app: the launch demo ──────────────────────────────────────────────────────────
+
+test('demo.krossi.app serves the Krossi demo under /demo, sends everything else there, noindex', async () => {
+  const demo = await worker.fetch(new Request('https://demo.krossi.app/demo/pelit'), echoAsset);
+  assert.equal(await demo.text(), '/krossi-demo.html');
+  assert.equal(demo.headers.get('x-robots-tag'), 'noindex, nofollow');
+  for (const path of ['/', '/pelaa', '/pelaa/koti', '/varaa', '/index.html?x=1']) {
+    const response = await worker.fetch(new Request(`https://demo.krossi.app${path}`), echoAsset);
+    assert.equal(response.status, 302, path);
+    assert.equal(new URL(response.headers.get('location')).pathname, '/demo', path);
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
+  }
+  const robots = await worker.fetch(new Request('https://demo.krossi.app/robots.txt'), echoAsset);
+  assert.equal(await robots.text(), 'User-agent: *\nDisallow: /\n');
+  // krossi.app itself is untouched.
+  const landing = await worker.fetch(new Request('https://krossi.app/'), echoAsset);
+  assert.equal(await landing.text(), '/index.html');
+  assert.equal(landing.headers.get('x-robots-tag'), null);
+});
