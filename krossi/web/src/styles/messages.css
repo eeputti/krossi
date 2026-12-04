@@ -357,3 +357,4 @@ button.chat-who:active { transform: scale(0.98); }
 }
 .chat-share-btn:active { transform: scale(0.97); }
 .is-mine .chat-share-btn { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.chat-head-bar .chat-make-game { flex-shrink: 0; margin-right: 2px; box-shadow: none; }

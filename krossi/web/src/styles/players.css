@@ -218,6 +218,12 @@ button.players-card-main { cursor: pointer; }
   .players-actions-long { display: none; }
   .players-actions-short { display: inline; }
 }
+/* Small phones: "Kutsu peliin" shrinks to its icon so "Pyydä pelaamaan" fits whole. */
+@media (max-width: 400px) {
+  .players-actions-short { display: none; }
+  .players-actions-alt { padding: 0 16px; }
+  .players-actions-main { padding: 0 12px; }
+}
 @media (min-width: 900px) {
   .players-actions { bottom: 20px; }
 }
