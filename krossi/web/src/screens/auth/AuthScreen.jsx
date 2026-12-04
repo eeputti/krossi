@@ -6,6 +6,7 @@ import { INVITE_CODE_KEY, authStore, peekAfterAuth } from '../../app/App.jsx';
 import { useRoute } from '../../app/router.js';
 import { AppleMark, Avatar, Button, Field, GoogleMark, Icon, Illustration, Input, Segmented } from '../../ui/index.js';
 import { LegalSheet } from '../shared/LegalSheet.jsx';
+import { isLaunched } from '../../lib/constants.js';
 import { AuthLayout, AuthLinks, Wordmark } from './AuthHero.jsx';
 import { useInviter } from './useInviter.js';
 
@@ -19,7 +20,7 @@ const MODES = [
 ];
 
 const COPY = {
-  register: { title: 'Hei, tervetuloa! 👋', lead: 'Luo tili ja löydä pelikaveri jo tällä viikolla.', submit: 'Luo tili' },
+  register: { title: 'Hei, tervetuloa! 👋', lead: isLaunched() ? 'Luo tili ja löydä pelikaveri jo tällä viikolla.' : 'Luo tili ja varaa paikkasi jonosta. Krossi aukeaa Helsingissä 7.1.', submit: 'Luo tili' },
   login: { title: 'Kiva nähdä taas! 🎾', lead: 'Kirjaudu sisään ja katso, kuka pelaa tällä viikolla.', submit: 'Kirjaudu sisään' },
   reset: { title: 'Unohtuiko salasana?', lead: 'Kirjoita tilisi sähköposti, niin lähetämme linkin uuden salasanan asettamiseen.', submit: 'Lähetä palautuslinkki' },
 };
