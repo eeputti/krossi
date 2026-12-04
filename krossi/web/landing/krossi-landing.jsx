@@ -14,9 +14,9 @@ const BALL = 'assets/krossi-ball.png';
 const APP_STORE_URL = 'https://apps.apple.com/fi/app/krossi/id6771824274';
 
 // ── small pieces ────────────────────────────────────────
-function Wordmark({ light = false, size = 23 }) {
+function Wordmark({ light = false, dark = false, size = 23 }) {
   return (
-    <span style={{ fontWeight: 800, fontSize: size, letterSpacing: -0.6, color: light ? '#fff' : 'var(--lime)' }}>Krossi</span>
+    <span style={{ fontWeight: 800, fontSize: size, letterSpacing: -0.6, color: light ? '#fff' : dark ? '#121212' : 'var(--lime)' }}>Krossi</span>
   );
 }
 
@@ -253,7 +253,7 @@ function useWaitlistCount() {
 }
 
 // ── Odotuslista (2026-12-04) ────────────────────────────
-// One screen: a blurred clay court, floating balls and one white pill — the e-mail field and an
+// One white screen, floating balls and one white pill — the e-mail field and an
 // arrow, like a message being sent. No sign-in yet: krossi_join_waitlist stores the address and
 // returns the place in the queue. No launch date and no price talk on the page.
 const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist';
@@ -322,8 +322,7 @@ const FLOATERS = [
 function WaitHero({ count }) {
   return (
     <section className="wl-hero" id="top">
-      <div className="wl-bg" aria-hidden="true" />
-      <header className="wl-top"><Wordmark size={26} /></header>
+      <header className="wl-top"><Wordmark dark size={26} /></header>
       {FLOATERS.map((f, i) => (
         <img key={i} className="wl-ball" src="assets/tennisball.png" alt="" aria-hidden="true"
           style={{ left: `${f.x}%`, top: `${f.y}%`, width: f.s, height: f.s, animationDelay: `${f.d}s` }} />
