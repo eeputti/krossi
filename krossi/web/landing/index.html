@@ -23,14 +23,14 @@ window.krossiLoadPixel = function () {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Krossi — Löydä uusia pelikavereita</title>
-<meta name="description" content="Löydä oman tasoisesi tennisseuraa Helsingistä. Krossi aukeaa 7.1.2027 – liity jonoon, perustajajäsenet pelaavat ilmaiseksi." />
+<meta name="description" content="Löydä oman tasoisesi tennisseura. Liity Krossin odotuslistalle." />
 <link rel="canonical" href="https://krossi.app/" />
 
 <!-- Open Graph -->
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://krossi.app/" />
 <meta property="og:title" content="Krossi — Löydä uusia pelikavereita" />
-<meta property="og:description" content="Löydä oman tasoisesi tennisseuraa Helsingistä. Krossi aukeaa 7.1.2027 – liity jonoon, perustajajäsenet pelaavat ilmaiseksi." />
+<meta property="og:description" content="Löydä oman tasoisesi tennisseura. Liity Krossin odotuslistalle." />
 <meta property="og:image" content="https://krossi.app/assets/og-image.jpg" />
 <meta property="og:locale" content="fi_FI" />
 <meta property="og:site_name" content="Krossi" />
@@ -584,6 +584,34 @@ window.krossiLoadPixel = function () {
     .tl-step-list { grid-template-columns: 1fr; gap: 32px; }
     .tl-foot { flex-direction: column; align-items: flex-start; }
   }
+
+  /* Odotuslista (2026-12-04): .wl-* */
+  .wl-hero { position: relative; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; background: #b9532a; color: #fff; }
+  .wl-bg { position: absolute; inset: -40px; background: url(assets/savikentta-mailat.jpg) center / cover no-repeat; filter: blur(14px) saturate(1.1); transform: scale(1.08); }
+  .wl-bg::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.28); }
+  .wl-top { position: relative; z-index: 2; padding: 22px clamp(16px, 4vw, 40px); }
+  .wl-ball { position: absolute; z-index: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 14px 18px rgba(0,0,0,.35)); animation: wl-float 6s ease-in-out infinite; pointer-events: none; }
+  @keyframes wl-float { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -14px; rotate: 12deg; } }
+  @media (prefers-reduced-motion: reduce) { .wl-ball { animation: none; } }
+  .wl-center { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 16px 96px; gap: 16px; }
+  .wl-title { margin: 0; font-size: clamp(56px, 12vw, 132px); line-height: .95; font-weight: 800; letter-spacing: -0.055em; text-shadow: 0 6px 40px rgba(0,0,0,.3); }
+  .wl-sub { margin: 0 0 10px; max-width: 420px; font-size: clamp(17px, 2.2vw, 20px); line-height: 1.45; color: rgba(255,255,255,.92); }
+  .wl-form, .wl-done { width: 100%; max-width: 480px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .wl-pill { width: 100%; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 22px; padding: 8px 8px 8px 22px; box-shadow: 0 18px 50px rgba(0,0,0,.28); cursor: text; }
+  .wl-pill input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 19px; color: #121212; padding: 12px 0; }
+  .wl-pill input::placeholder { color: #8a8a8a; }
+  .wl-send { flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--lime); color: #121212; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s ease; }
+  .wl-send:hover { transform: scale(1.06); }
+  .wl-send:active { transform: scale(.94); }
+  .wl-send:disabled { opacity: .6; }
+  .wl-pill:focus-within { box-shadow: 0 18px 50px rgba(0,0,0,.28), 0 0 0 4px rgba(207,228,20,.6); }
+  .wl-pill-done { justify-content: center; padding: 22px; font-size: 19px; color: #121212; font-weight: 600; cursor: default; }
+  .wl-note { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.9); max-width: 400px; }
+  .wl-error { color: #fff; font-weight: 700; }
+  .wl-share { border: 1.5px solid rgba(255,255,255,.8); background: transparent; color: #fff; font: inherit; font-weight: 700; font-size: 16px; padding: 12px 26px; border-radius: 999px; cursor: pointer; }
+  .wl-share:hover { background: #fff; color: #121212; }
+  .wl-count { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: rgba(255,255,255,.85); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>

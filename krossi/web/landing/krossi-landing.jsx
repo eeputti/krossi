@@ -234,35 +234,6 @@ function LeagueMini() {
 }
 
 // ── sections ────────────────────────────────────────────
-function CoachBanner() {
-  const [dismissed, setDismissed] = React.useState(false);
-  if (dismissed) return null;
-  return (
-    <div className="coach-banner">
-      <span>Oletko valmentaja tai valmennettava?<br /><a href="https://koutsi.krossi.app">Siirry Krossi Koutsiin →</a></span>
-      <button type="button" className="coach-banner-close" onClick={() => setDismissed(true)} aria-label="Sulje ilmoitus">×</button>
-    </div>
-  );
-}
-
-function Nav() {
-  return (
-    <div className="nav-wrap">
-      <header className="nav-pill">
-        <a href="#top" className="nav-logo"><Wordmark size={21} /></a>
-        <nav className="nav-links">
-          <a href="#ominaisuudet">Ominaisuudet</a>
-          <a href="#avaus">Avaus 7.1.</a>
-          <a href="https://koutsi.krossi.app">Valmentajille</a>
-        </nav>
-        <a href="/pelaa" className="btn-dark btn-sm" style={{ padding: '10px 18px', fontSize: 14 }}>Liity jonoon</a>
-      </header>
-    </div>
-  );
-}
-
-// The launch queue: Krossi opens in Helsinki on 7.1.2027 (krossi/web/src/lib/constants.js LAUNCH_AT).
-// The counter is krossi_waitlist_count() — numbers only, callable without an account.
 const WAITLIST_GOAL = 100;
 const SHOW_COUNT_FROM = 20; // a public "1 / 100" looks empty: the counter appears once the queue has some people
 const COUNT_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_waitlist_count';
@@ -272,7 +243,7 @@ function useWaitlistCount() {
   const [count, setCount] = React.useState(null);
   React.useEffect(() => {
     let alive = true;
-    fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ city_input: 'Helsinki' }) })
+    fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
       .then((r) => (r.ok ? r.json() : null))
       .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n) && n >= SHOW_COUNT_FROM) setCount(n); })
       .catch(() => {});
@@ -281,223 +252,88 @@ function useWaitlistCount() {
   return count;
 }
 
-function WaitCounter({ count }) {
-  if (count == null) return null;
-  const pct = Math.max(3, Math.min(100, Math.round((count / WAITLIST_GOAL) * 100)));
+// ── Odotuslista (2026-12-04) ────────────────────────────
+// One screen: a blurred clay court, floating balls and one white pill — the e-mail field and an
+// arrow, like a message being sent. No sign-in yet: krossi_join_waitlist stores the address and
+// returns the place in the queue. No launch date and no price talk on the page.
+const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist';
+const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+function refFromUrl() {
+  try { return new URLSearchParams(window.location.search).get('ref') || null; } catch { return null; }
+}
+
+function JoinPill() {
+  const [email, setEmail] = React.useState('');
+  const [state, setState] = React.useState({ status: 'idle' }); // idle | sending | done | error
+  const valid = EMAIL_OK.test(email.trim());
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!valid || state.status === 'sending') { if (!valid) setState({ status: 'error', message: 'Tarkista sähköpostiosoite.' }); return; }
+    setState({ status: 'sending' });
+    try {
+      const r = await fetch(JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email_input: email.trim(), ref_input: refFromUrl() }) });
+      const n = r.ok ? await r.json() : null;
+      if (typeof n !== 'number') throw new Error('join failed');
+      setState({ status: 'done', place: n });
+    } catch {
+      setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
+    }
+  };
+  const share = async () => {
+    const data = { title: 'Krossi', text: 'Liity Krossin odotuslistalle, löydetään peliseuraa!', url: 'https://krossi.app/' };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(data.url); setState((s) => ({ ...s, copied: true })); }
+    } catch { /* closed the share sheet */ }
+  };
+
+  if (state.status === 'done') {
+    return (
+      <div className="wl-done">
+        <div className="wl-pill wl-pill-done"><span>Olet listalla{state.place ? <>, numero <b>{state.place}</b></> : ''}! 🎾</span></div>
+        <p className="wl-note">Kerromme sähköpostilla, kun pääset pelaamaan. Mitä useampi kaverisi liittyy, sitä nopeammin Krossi aukeaa.</p>
+        <button type="button" className="wl-share" onClick={share}>{state.copied ? 'Linkki kopioitu' : 'Kutsu kaveri'}</button>
+      </div>
+    );
+  }
   return (
-    <div className="wait-counter" aria-label={`${count} / ${WAITLIST_GOAL} helsinkiläistä jonossa`}>
-      <div className="wait-counter-top"><strong>{count}</strong><span>/ {WAITLIST_GOAL} helsinkiläistä jonossa</span></div>
-      <div className="wait-counter-bar"><span style={{ width: `${pct}%` }} /></div>
-    </div>
+    <form className="wl-form" onSubmit={submit} noValidate>
+      <label className="wl-pill">
+        <span className="sr-only">Sähköpostiosoite</span>
+        <input type="email" inputMode="email" autoComplete="email" placeholder="Sähköpostisi" value={email}
+          onChange={(e) => { setEmail(e.target.value); if (state.status === 'error') setState({ status: 'idle' }); }} />
+        <button type="submit" className="wl-send" aria-label="Liity odotuslistalle" disabled={state.status === 'sending'}>
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </label>
+      {state.status === 'error'
+        ? <p className="wl-note wl-error" role="alert">{state.message}</p>
+        : <p className="wl-note">Liity odotuslistalle. Kerromme, kun pääset pelaamaan.</p>}
+    </form>
   );
 }
 
-function Hero({ t, count }) {
-  return (
-    <section className="hero" id="lataa">
-        <div className="hero-copy">
-          <span className="hero-badge"><span className="hero-badge-tag">Avaus</span>Helsingissä torstaina 7.1.2027</span>
-          <h1 className="hero-title">
-            Löydä tennisseuraa<br />
-            {t.highlight ? <span className="hl">Helsingistä.</span> : <span>Helsingistä.</span>}
-          </h1>
-          <p className="hero-sub">Krossi yhdistää oman tasoisesi pelaajat ja peli on sovittu muutamalla napautuksella. Liity jonoon nyt, niin pääset pelaamaan heti avauspäivänä.</p>
-          <div className="hero-cta">
-            <a href="/pelaa" className="btn-lime btn-lg">Liity jonoon</a>
-          </div>
-          <WaitCounter count={count} />
-          <ul className="hero-points">
-            <li><LandIcon name="check" size={15} />Ilmainen perustajajäsenille</li>
-            <li><LandIcon name="check" size={15} />Puhelimella ja koneella</li>
-          </ul>
-        </div>
-        <div className="hero-visual" aria-hidden="true">
-          <img className="hero-photo" src="assets/savikentta-mailat.jpg" alt="" width="894" height="894" loading="lazy" />
-        </div>
-    </section>
-  );
-}
-
-const FEATURES = [
-  {
-    n: '01', side: 'left', kind: 'shot', title: 'Löydä pelikavereita',
-    body: 'Selaa lähialueen pelaajia ja löydä oman tasoisesi peliseura. Pelaa nyt -merkki kertoo, kuka lähtisi kentälle heti.',
-    media: <FeatureShot src="assets/loyda-pelikavereita.png" sticker="Pelaa nyt" stickerIcon="bolt" />,
-  },
-  {
-    n: '02', side: 'right', kind: 'ui', title: 'Pelataanko?',
-    body: 'Peli sovittu kolmella napautuksella: mitä, milloin ja missä. Lisätiedot lisäät, jos haluat — ja linkin jaat suoraan WhatsAppiin.',
-    media: <CreateGameMini />,
-  },
-  {
-    n: '03', side: 'left', kind: 'shot', title: 'Pelikaverit ja viestit',
-    body: 'Pelikaverit pysyvät tallessa ja juttu luistaa suoraan Krossissa. Lähetä pelipyyntö ja sopikaa loput chatissa.',
-    media: <FeatureShot src="assets/sovi-pelit-helposti.png" />,
-  },
-  {
-    n: '04', side: 'right', kind: 'ui', title: 'Putket, merkit ja koosteet',
-    body: 'Pidä viikkoputki käynnissä, kerää kaikki 26 merkkiä ja katso kuun lopussa kooste peleistäsi, voitoistasi ja pelikavereistasi.',
-    media: <StreakMini />,
-  },
-  {
-    n: '05', side: 'left', kind: 'ui', title: 'Liigat',
-    body: 'Pelaa oman tasosi lohkossa koko kauden. Kun vastustaja vahvistaa tuloksen, sarjataulukko päivittyy itsestään.',
-    media: <LeagueMini />,
-  },
+const FLOATERS = [
+  { x: 14, y: 22, s: 64, d: 0 }, { x: 80, y: 17, s: 44, d: 1.2 }, { x: 8, y: 70, s: 40, d: 2.1 },
+  { x: 88, y: 78, s: 72, d: .6 }, { x: 62, y: 84, s: 34, d: 1.7 }, { x: 34, y: 12, s: 28, d: 2.6 },
 ];
 
-function Features() {
+function WaitHero({ count }) {
   return (
-    <section className="features" id="ominaisuudet">
-      <div className="features-header">
-        <h2 className="sec-title">Vähemmän viestittelyä, enemmän pelejä.</h2>
+    <section className="wl-hero" id="top">
+      <div className="wl-bg" aria-hidden="true" />
+      <header className="wl-top"><Wordmark size={26} /></header>
+      {FLOATERS.map((f, i) => (
+        <img key={i} className="wl-ball" src="assets/tennisball.png" alt="" aria-hidden="true"
+          style={{ left: `${f.x}%`, top: `${f.y}%`, width: f.s, height: f.s, animationDelay: `${f.d}s` }} />
+      ))}
+      <div className="wl-center">
+        <h1 className="wl-title">Pelataanko?</h1>
+        <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran.</p>
+        <JoinPill />
+        {count != null && <p className="wl-count">{count} pelaajaa jo listalla</p>}
       </div>
-      <div className="feat-zig">
-        {FEATURES.map((f) => (
-          <article key={f.n} className={`feat-card feat-${f.side} feat-kind-${f.kind}`}>
-            <div className="feat-media">{f.media}</div>
-            <div className="feat-body">
-              <span className="feat-num">{f.n}</span>
-              <h3>{f.title}</h3>
-              <p>{f.body}</p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-const LAUNCH_STEPS = [
-  { n: '1', title: 'Liity jonoon', text: 'Tee tili ja kerro tasosi, kotikenttäsi ja milloin pelaat. Vie pari minuuttia.' },
-  { n: '2', title: 'Kutsu kaverit', text: 'Mitä enemmän pelaajia avauspäivänä, sitä helpommin löydät oman tasoisesi pelikaverin.' },
-  { n: '3', title: 'Pelaa 7.1. alkaen', text: 'Saat sähköpostin, kun Krossi aukeaa. Profiilisi on valmis, joten sopivat pelaajat näkyvät heti.' },
-];
-
-function Launch({ count }) {
-  return (
-    <section className="trust trust-light" id="avaus">
-      <div className="trust-inner">
-        <span className="eyebrow eyebrow-light"><span className="ball-dot" /> Avaus torstaina 7.1.2027</span>
-        <h2>Ensin Helsinki.<br />Perustajat pelaavat ilmaiseksi.</h2>
-        <p>Krossi avataan kaupunki kerrallaan, jotta jokainen löytää peliseuraa heti ensimmäisellä viikolla. Kaikki ennen avausta jonoon liittyneet ovat perustajajäseniä ja käyttävät Krossia ilmaiseksi.</p>
-        <ol className="launch-steps">
-          {LAUNCH_STEPS.map((step) => (
-            <li key={step.n}><span className="launch-step-n">{step.n}</span><div><b>{step.title}</b><span>{step.text}</span></div></li>
-          ))}
-        </ol>
-        <WaitCounter count={count} />
-        <a href="/pelaa" className="btn-lime btn-lg">Liity jonoon</a>
-      </div>
-    </section>
-  );
-}
-
-function Clubs() {
-  return (
-    <section className="clubs" id="halleille">
-      <div className="clubs-card">
-        <div className="clubs-text">
-          <h2>Hallille, seuralle tai{' '}<br />valmentajalle?</h2>
-          <p>Krossi voi auttaa kokoamaan paikalliset pelaajat, tapahtumat ja ilmoitukset yhteen selkeään kanavaan.</p>
-          <a href="mailto:eelispuro@gmail.com" className="btn-outline btn-lg">Ota yhteyttä</a>
-        </div>
-        <div className="clubs-deco" aria-hidden="true"><img src={BALL} alt="" /></div>
-      </div>
-    </section>
-  );
-}
-
-function ClosingCTA() {
-  return (
-    <section className="closing" id="kentalle">
-      <div className="closing-photo">
-        <div className="closing-inner">
-          <h2>Nähdään kentällä 7.1.!</h2>
-          <p>Löydä. Valitse. Sovi. Pelaa.</p>
-          <a href="/pelaa" className="btn-lime btn-lg">Liity jonoon</a>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="footer">
-      <div className="footer-inner">
-        <Wordmark size={26} />
-        <p className="footer-tag">Löydä uusia tenniskavereita.</p>
-        <div className="footer-links">
-          <a href="mailto:eelispuro@gmail.com">eelispuro@gmail.com</a>
-          <span>Suomi</span>
-          <a href="#" onClick={e => { e.preventDefault(); window.krossiOpenCookieSettings && window.krossiOpenCookieSettings(); }}>Evästeasetukset</a>
-        </div>
-        <div className="footer-base">© 2026 Krossi – Tennistä lähellä sinua</div>
-      </div>
-    </footer>
-  );
-}
-
-// ── Tinder-style launch page (2026-12-04) ─────────────────
-// One full-screen photo, one big line, one button. Then three short steps, the founder offer and a
-// small footer. Everything points to /pelaa (sign up = place in the queue).
-const STEPS = [
-  { n: '1', title: 'Kerro tasosi', text: 'Taso, kotikenttä ja milloin ehdit pelata. Vie pari minuuttia.' },
-  { n: '2', title: 'Löydä oma tasoisesi', text: 'Krossi näyttää pelaajat, joiden kanssa peli on tasainen ja hauska.' },
-  { n: '3', title: 'Sovi peli', text: 'Pelataanko? Aika ja paikka muutamalla napautuksella, loput chatissa.' },
-];
-
-function TopBar() {
-  return (
-    <header className="tl-top">
-      <a href="#top" className="tl-logo"><Wordmark size={26} /></a>
-      <a href="/pelaa" className="tl-login">Kirjaudu</a>
-    </header>
-  );
-}
-
-function BigHero({ count }) {
-  return (
-    <section className="tl-hero" id="top">
-      <div className="tl-hero-shade" />
-      <TopBar />
-      <div className="tl-hero-body">
-        <span className="tl-kicker">Helsinki, avaus to 7.1.2027</span>
-        <h1 className="tl-title">Pelataanko?</h1>
-        <p className="tl-sub">Löydä oman tasoisesi tennisseura. Perustajajäsenet pelaavat ilmaiseksi.</p>
-        <a href="/pelaa" className="tl-cta">Liity jonoon</a>
-        {count != null && (
-          <div className="tl-count">
-            <div className="tl-count-bar"><span style={{ width: `${Math.max(3, Math.min(100, Math.round((count / WAITLIST_GOAL) * 100)))}%` }} /></div>
-            <span><b>{count}</b> / {WAITLIST_GOAL} helsinkiläistä jonossa</span>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function HowItWorks() {
-  return (
-    <section className="tl-steps">
-      <h2 className="tl-h2">Vähemmän viestittelyä,<br />enemmän pelejä.</h2>
-      <ol className="tl-step-list">
-        {STEPS.map((st) => (
-          <li key={st.n}><span className="tl-step-n">{st.n}</span><h3>{st.title}</h3><p>{st.text}</p></li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function Founders({ count }) {
-  return (
-    <section className="tl-founders">
-      <h2 className="tl-h2">Ensin Helsinki.</h2>
-      <p>Krossi avataan kaupunki kerrallaan, jotta jokainen löytää peliseuraa heti ensimmäisellä viikolla. Kaikki ennen 7.1. jonoon liittyneet ovat perustajajäseniä ja pelaavat ilmaiseksi.</p>
-      <a href="/pelaa" className="tl-cta tl-cta-dark">Liity jonoon</a>
-      {count != null && <span className="tl-founders-count">{count} / {WAITLIST_GOAL} mukana</span>}
     </section>
   );
 }
@@ -520,9 +356,7 @@ function App() {
   const count = useWaitlistCount();
   return (
     <div className="tl-root">
-      <BigHero count={count} />
-      <HowItWorks />
-      <Founders count={count} />
+      <WaitHero count={count} />
       <SmallFooter />
     </div>
   );

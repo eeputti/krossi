@@ -5,13 +5,9 @@ import { useState } from 'react';
 import { api } from '../../api/index.js';
 import { useAsync } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
-import { LAUNCH_AT, LAUNCH_CITY, LAUNCH_LABEL, WAITLIST_GOAL } from '../../lib/constants.js';
+import { LAUNCH_CITY, WAITLIST_GOAL } from '../../lib/constants.js';
 import { Button, Icon, ProgressBar, TennisBall, useToast } from '../../ui/index.js';
 import { InviteSheet } from '../shared/InviteSheet.jsx';
-
-function daysLeft(now = Date.now()) {
-  return Math.max(0, Math.ceil((Date.parse(LAUNCH_AT) - now) / 86400000));
-}
 
 export function WaitlistScreen() {
   const { profile } = useSession();
@@ -23,7 +19,6 @@ export function WaitlistScreen() {
   const s = status.data;
   const inLaunchCity = (profile?.areas || []).includes(LAUNCH_CITY);
   const count = s ? (inLaunchCity ? s.inCity : s.total) : null;
-  const days = daysLeft();
 
   const signOut = async () => {
     setSigningOut(true);
@@ -38,11 +33,7 @@ export function WaitlistScreen() {
         <div className="wl-hero">
           <span className="wl-eyebrow">{firstName ? `${firstName}, olet jonossa` : 'Olet jonossa'}</span>
           {s?.myNumber ? <div className="wl-number">#{s.myNumber}</div> : <div className="wl-number wl-number-wait" aria-hidden="true">#</div>}
-          <p className="wl-lead">
-            Krossi aukeaa {LAUNCH_LABEL}
-            {days > 0 ? <> eli <strong>{days === 1 ? 'huomenna' : `${days} päivän päästä`}</strong>.</> : '.'}
-            {' '}Saat sähköpostin, kun pääset pelaamaan.
-          </p>
+          <p className="wl-lead">Krossi aukeaa pian. Saat sähköpostin, kun pääset pelaamaan.</p>
         </div>
 
         <div className="wl-card">
@@ -56,7 +47,6 @@ export function WaitlistScreen() {
         </div>
 
         <ul className="wl-points">
-          <li><Icon name="check" size={16} /><span><strong>Perustajajäsen:</strong> pelaat Krossissa ilmaiseksi.</span></li>
           <li><Icon name="check" size={16} /><span>Profiilisi on valmis, joten avauspäivänä näet heti sopivat pelaajat.</span></li>
           <li><Icon name="check" size={16} /><span>Pelaajat oman tasosi mukaan, pelit sovittu muutamalla napautuksella.</span></li>
         </ul>
