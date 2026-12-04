@@ -319,6 +319,22 @@ const FLOATERS = [
   { x: 88, y: 78, s: 72, d: .6 }, { x: 62, y: 84, s: 34, d: 1.7 }, { x: 34, y: 12, s: 28, d: 2.6 },
 ];
 
+// Pallotuubiarvonta: the prize itself (a 4-ball tube) so people see what they can win.
+function PrizeCard() {
+  return (
+    <a className="wl-prize" href="/arvonta">
+      <span className="wl-prize-pic" aria-hidden="true">
+        <img className="wl-prize-tube" src="assets/pallotuubi.webp" alt="" width="119" height="440" />
+        <img className="wl-prize-ball" src="assets/pallo-tuubista.webp" alt="" width="259" height="260" />
+      </span>
+      <span className="wl-prize-text">
+        <strong>Voita pallotuubi!</strong>
+        <span>Kutsu kaveri mukaan, niin olet arvonnassa. Tuubissa 4 palloa, 10 tuubia jaossa!</span>
+      </span>
+    </a>
+  );
+}
+
 function WaitHero({ count }) {
   return (
     <section className="wl-hero" id="top">
@@ -330,7 +346,7 @@ function WaitHero({ count }) {
       <div className="wl-center">
         <h1 className="wl-title">Pelataanko?</h1>
         <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
-        <p className="wl-prize">🎾 Kutsu kavereita ja voita pallotuubi! Arvomme 10 tuubia.</p>
+        <PrizeCard />
         <JoinPill />
         {count != null && <p className="wl-count">{count} pelaajaa jo listalla</p>}
       </div>
