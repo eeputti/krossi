@@ -609,6 +609,11 @@ window.krossiLoadPixel = function () {
   .wl-share { border: 1.5px solid #121212; background: transparent; color: #121212; font: inherit; font-weight: 700; font-size: 16px; padding: 12px 26px; border-radius: 999px; cursor: pointer; }
   .wl-share:hover { background: #121212; color: #fff; }
   .wl-count { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: #6A6A6A; }
+  .wl-more { min-height: 0; }
+  .wl-end { padding: clamp(72px, 10vw, 120px) 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; background: #F7F7F7; }
+  .wl-end h2 { margin: 0; font-size: clamp(34px, 5.5vw, 56px); line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; color: #121212; }
+  .wl-end > p { margin: 0 0 10px; font-size: 18px; color: #555; }
+  .wl-end form .wl-note:not(.wl-error) { display: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>

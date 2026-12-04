@@ -337,6 +337,81 @@ function WaitHero({ count }) {
   );
 }
 
+const FEATURES = [
+  {
+    n: '01', side: 'left', kind: 'shot', title: 'Löydä pelikavereita',
+    body: 'Selaa lähialueen pelaajia ja löydä oman tasoisesi peliseura. Pelaa nyt -merkki kertoo, kuka lähtisi kentälle heti.',
+    media: <FeatureShot src="assets/loyda-pelikavereita.png" sticker="Pelaa nyt" stickerIcon="bolt" />,
+  },
+  {
+    n: '02', side: 'right', kind: 'ui', title: 'Pelataanko?',
+    body: 'Peli sovittu kolmella napautuksella: mitä, milloin ja missä. Lisätiedot lisäät, jos haluat — ja linkin jaat suoraan WhatsAppiin.',
+    media: <CreateGameMini />,
+  },
+  {
+    n: '03', side: 'left', kind: 'shot', title: 'Pelikaverit ja viestit',
+    body: 'Pelikaverit pysyvät tallessa ja juttu luistaa suoraan Krossissa. Lähetä pelipyyntö ja sopikaa loput chatissa.',
+    media: <FeatureShot src="assets/sovi-pelit-helposti.png" />,
+  },
+  {
+    n: '04', side: 'right', kind: 'ui', title: 'Putket, merkit ja koosteet',
+    body: 'Pidä viikkoputki käynnissä, kerää kaikki 26 merkkiä ja katso kuun lopussa kooste peleistäsi, voitoistasi ja pelikavereistasi.',
+    media: <StreakMini />,
+  },
+  {
+    n: '05', side: 'left', kind: 'ui', title: 'Liigat',
+    body: 'Pelaa oman tasosi lohkossa koko kauden. Kun vastustaja vahvistaa tuloksen, sarjataulukko päivittyy itsestään.',
+    media: <LeagueMini />,
+  },
+];
+
+function Features() {
+  return (
+    <section className="features" id="ominaisuudet">
+      <div className="features-header">
+        <h2 className="sec-title">Vähemmän viestittelyä, enemmän pelejä.</h2>
+      </div>
+      <div className="feat-zig">
+        {FEATURES.map((f) => (
+          <article key={f.n} className={`feat-card feat-${f.side} feat-kind-${f.kind}`}>
+            <div className="feat-media">{f.media}</div>
+            <div className="feat-body">
+              <span className="feat-num">{f.n}</span>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Clubs() {
+  return (
+    <section className="clubs" id="halleille">
+      <div className="clubs-card">
+        <div className="clubs-text">
+          <h2>Hallille, seuralle tai{' '}<br />valmentajalle?</h2>
+          <p>Krossi voi auttaa kokoamaan paikalliset pelaajat, tapahtumat ja ilmoitukset yhteen selkeään kanavaan.</p>
+          <a href="mailto:eelispuro@gmail.com" className="btn-outline btn-lg">Ota yhteyttä</a>
+        </div>
+        <div className="clubs-deco" aria-hidden="true"><img src={BALL} alt="" /></div>
+      </div>
+    </section>
+  );
+}
+
+function JoinEnd() {
+  return (
+    <section className="wl-end" id="liity">
+      <h2>Liity odotuslistalle</h2>
+      <p>Kerromme sähköpostilla, kun pääset pelaamaan.</p>
+      <JoinPill />
+    </section>
+  );
+}
+
 function SmallFooter() {
   return (
     <footer className="tl-foot">
@@ -356,6 +431,11 @@ function App() {
   return (
     <div className="tl-root">
       <WaitHero count={count} />
+      <div className="krossi-root wl-more" style={{ '--paper': '#FFFFFF', '--hscale': 1 }}>
+        <Features />
+        <Clubs />
+      </div>
+      <JoinEnd />
       <SmallFooter />
     </div>
   );
