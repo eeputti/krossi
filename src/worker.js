@@ -11,6 +11,9 @@
 
 const KOUTSI_HOST = 'koutsi.krossi.app';
 const DEMO_HOST = 'demo.koutsi.krossi.app';
+// demo.krossi.app = Krossi's launch demo: the same demo bundle as krossi.app/demo, which sees the
+// host and shows only finding tennis company in Helsinki. Everything outside /demo goes to /demo.
+const KROSSI_DEMO_HOST = 'demo.krossi.app';
 
 // Same values as krossi/web/src/lib/constants.js (the publishable key is meant to be
 // public). Copied rather than imported so a change in the web app's source tree can
@@ -332,6 +335,12 @@ async function handle(request, env) {
     return new Response(buildSitemap(hostname), { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   }
 
+  if (hostname === KROSSI_DEMO_HOST && !matchesPath(pathname, '/demo', 3)) {
+    const target = new URL(request.url);
+    target.pathname = '/demo';
+    return Response.redirect(target.toString(), 302);
+  }
+
   if (isKoutsiHost(hostname)) {
     const switched = await serveNewKoutsiSwitch(request, env);
     if (switched) return switched;
@@ -354,7 +363,8 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     const response = await handle(request, env);
-    if (new URL(request.url).hostname !== DEMO_HOST) return response;
+    const { hostname } = new URL(request.url);
+    if (hostname !== DEMO_HOST && hostname !== KROSSI_DEMO_HOST) return response;
     // The demo is opened by its address only, never found by search: noindex on everything it
     // serves (Cloudflare's managed robots.txt puts an "Allow: /" before ours, which would win).
     const headers = new Headers(response.headers);

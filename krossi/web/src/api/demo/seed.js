@@ -784,7 +784,66 @@ function randomResult(rng, a, b, now) {
 
 // ── The whole world ──────────────────────────────────────────────────────────
 
-export function createSeed(now) {
+// ── The launch demo's world: the same people and history, moved to Helsinki ──────
+//
+// demo.krossi.app shows the app as it opens to players in Helsinki. Rather than a second seed,
+// the finished Lahti world is relocated: home halls, the outdoor courts, city names and the few
+// sentences that name a place. Everything else (dates, ids, results) stays as it is.
+
+const HELSINKI_PLACES = {
+  'Janus Areena': indoor('Talin Tenniskeskus'),
+  'Kispi Areena': indoor('Smash Center'),
+  'Kisapuiston tenniskentät': {
+    name: 'Otaniemen tenniskentät', city: 'Helsinki', lat: 60.18705, lng: 24.83030,
+    locationType: 'ulkotennis', courtSurface: 'massa',
+  },
+};
+
+const HELSINKI_WORDS = [
+  ['Opiskelen Lahdessa', 'Opiskelen Otaniemessä'],
+  ['Janus Areena', 'Talin Tenniskeskus'], // chat cards keep the place name as text (meta.location)
+  ['Kispi Areena', 'Smash Center'],
+  ['Lahden hallisarja', 'Helsingin hallisarja'],
+  ['Kispi-areena tai Janus-areena', 'Talin tenniskeskus tai Smash Center'],
+  ['Lahdesta', 'Helsingistä'],
+  ['Lahdessa', 'Helsingissä'],
+  ['Januksessa', 'Talissa'],
+  ['Janukseen', 'Taliin'],
+  ['Kispissä', 'Smashissa'],
+  ['Kispiin', 'Smashiin'],
+];
+
+function toHelsinki(text) {
+  if (text === 'Lahti') return 'Helsinki';
+  return HELSINKI_WORDS.reduce((t, [from, to]) => t.split(from).join(to), text);
+}
+
+function relocate(value) {
+  if (typeof value === 'string') return toHelsinki(value);
+  if (Array.isArray(value)) return value.map(relocate);
+  if (value instanceof Map) return new Map([...value].map(([k, v]) => [k, relocate(v)]));
+  if (value instanceof Set) return new Set([...value].map(relocate));
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = relocate(v);
+    const place = HELSINKI_PLACES[value.name];
+    if (typeof value.name === 'string' && place) return { ...out, ...place };
+    const at = HELSINKI_PLACES[value.locationName]; // a game keeps its place flattened (makeGame)
+    if (typeof value.locationName === 'string' && at) {
+      return { ...out, locationName: at.name, locationType: at.locationType, courtSurface: at.courtSurface, city: at.city, lat: at.lat, lng: at.lng };
+    }
+    return out;
+  }
+  return value;
+}
+
+/** The demo world. `world.city === 'Helsinki'` → the launch demo's world (see relocate above). */
+export function createSeed(now, world = {}) {
+  const seed = buildSeed(now);
+  return world.city === 'Helsinki' ? relocate(seed) : seed;
+}
+
+function buildSeed(now) {
   const rng = createRng(SEED);
   const profiles = new Map([ALEX, ...PEOPLE].map((def) => {
     const profile = buildProfile(def, now);

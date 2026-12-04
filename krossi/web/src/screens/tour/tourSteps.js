@@ -112,3 +112,65 @@ export const STEPS = [
     text: 'Profiilista voit katsoa opastuksen uudelleen milloin vain. Kokeile nyt rauhassa: demossa mikään ei tallennu.',
   },
 ];
+
+// The launch demo (demo.krossi.app): finding tennis company only — no booking, hall or billing steps.
+export const LAUNCH_TOUR_TOPICS = ['Koti', 'Peliseura', 'Pelit', 'Viestit', 'Merkit'];
+
+export const LAUNCH_STEPS = [
+  {
+    id: 'omat',
+    path: '/pelaa/koti',
+    target: '[data-tour="tab-koti"]',
+    radius: 16,
+    area: 'Koti',
+    icon: 'home',
+    title: 'Kaikki sinun yhdessä paikassa',
+    text: 'Kodissa odottavat pelikutsut, pelipyynnöt ja tulevat pelisi aikajärjestyksessä.',
+  },
+  {
+    id: 'peliseura',
+    path: '/pelaa/pelaajat',
+    target: '.ps-head',
+    area: 'Peliseura',
+    icon: 'users',
+    title: 'Sopivimmat pelaajat ensin',
+    text: 'Krossi järjestää kaupunkisi pelaajat sen mukaan, kuinka hyvin te sovitte yhteen: taso, peliajat ja pelityyli. Kerro ylhäältä, milloin pelaisit, niin muut löytävät sinut.',
+  },
+  {
+    id: 'pelit',
+    path: '/pelaa/pelit',
+    target: '.ps-views',
+    area: 'Pelit',
+    icon: 'calendar',
+    title: 'Liity peliin tai tee oma',
+    text: 'Avoimet pelit -näkymässä näet pelit lähelläsi. Liity mukaan yhdellä napautuksella, tai tee oma peli ja jaa linkki kavereille.',
+  },
+  {
+    id: 'viestit',
+    path: '/pelaa/viestit',
+    target: '[data-tour="tab-viestit"]',
+    radius: 16,
+    area: 'Viestit',
+    icon: 'chat',
+    title: 'Sopikaa Viesteissä',
+    text: 'Kun pyydät jotakuta pelaamaan, sovitte ajan ja paikan täällä.',
+  },
+  {
+    id: 'merkit',
+    path: '/pelaa/profiili',
+    target: '.profile-badges',
+    area: 'Merkit',
+    icon: 'trophy',
+    title: 'Merkit ja kuukauden kooste',
+    text: 'Pelaamalla saat merkkejä ja putkia, ja joka kuun alussa näet koosteen: montako peliä, kenen kanssa ja missä.',
+  },
+  {
+    id: 'profiili',
+    path: '/pelaa/profiili',
+    target: '[data-tour="tour-restart"]',
+    area: 'Profiili',
+    icon: 'play',
+    title: 'Opastus löytyy aina täältä',
+    text: 'Profiilista voit katsoa opastuksen uudelleen milloin vain. Kokeile nyt rauhassa: demossa mikään ei tallennu.',
+  },
+];

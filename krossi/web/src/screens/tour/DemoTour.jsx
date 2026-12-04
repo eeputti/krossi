@@ -19,7 +19,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useIsDesktop } from '../../app/hooks.js';
 import { navigate, useRoute } from '../../app/router.js';
 import { Button, Icon, IconButton, ListRow, TennisBall, confetti } from '../../ui/index.js';
-import { STEPS, TOUR_TOPICS } from './tourSteps.js';
+import { isLaunchDemo } from '../../api/index.js';
+import { LAUNCH_STEPS, LAUNCH_TOUR_TOPICS, STEPS, TOUR_TOPICS } from './tourSteps.js';
 import { SITE_STEPS, SITE_TOPICS } from './siteTourSteps.js';
 import { backFromPayment, cameFromSite, demoTour, inFrame, siteTour, startTour } from './tourState.js';
 
@@ -39,6 +40,20 @@ const DEMO = {
     text: 'Krossissa varaat kentän ja löydät peliseuraa. Näytämme askel kerrallaan, missä mikäkin on – myös henkilökunnan näkymän ja laskutuksen.',
     topics: TOUR_TOPICS,
     note: 'Noin minuutti. Opastuksen saa myöhemmin Profiilista.',
+  },
+};
+
+// demo.krossi.app: the app as it opens to players — finding tennis company, nothing about booking.
+const LAUNCH = {
+  store: demoTour,
+  steps: LAUNCH_STEPS,
+  celebrate: true,
+  welcome: {
+    art: <div className="tour-welcome-ball" aria-hidden="true"><TennisBall size={54} /></div>,
+    title: 'Tervetuloa Krossiin',
+    text: 'Krossissa löydät tennisseuraa: sopivat pelaajat, avoimet pelit ja viestit. Näytämme askel kerrallaan, missä mikäkin on.',
+    topics: LAUNCH_TOUR_TOPICS,
+    note: 'Alle minuutti. Opastuksen saa myöhemmin Profiilista.',
   },
 };
 
@@ -168,7 +183,7 @@ export function DemoTour() {
   const step = demoTour.useStep();
   useAutoStart(demoTour, cameFromSite());
   if (step == null) return null;
-  return <TourLayer tour={DEMO} step={step} />;
+  return <TourLayer tour={isLaunchDemo ? LAUNCH : DEMO} step={step} />;
 }
 
 /** The booking site's tour (krossi.app/varaa, demo only — its steps point at the staff's button). */

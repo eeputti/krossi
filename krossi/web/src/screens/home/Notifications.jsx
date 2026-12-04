@@ -3,7 +3,7 @@
 // waiting for "Pelasitteko?". The badge counts what came after the bell was last opened (kept per
 // player in this browser); every item opens what it is about.
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../../api/index.js';
+import { api, bookingShown } from '../../api/index.js';
 import { useAsync, useNow } from '../../app/hooks.js';
 import { usePaywall } from '../../app/paywall.jsx';
 import { navigate } from '../../app/router.js';
@@ -39,11 +39,12 @@ function writeSeen(uid, at) {
 
 /** The notification list for Omat: takes Omat's useAsync results (incl. results to confirm) so nothing is fetched twice. */
 export function useNotificationFeed({ open, mine, invites, requests, toConfirm, areas }) {
-  const { user } = useSession();
+  const { user, isAdmin } = useSession();
   const conversations = useAsync(() => api.messages.listConversations(), []);
   const outcomes = useAsync(() => api.games.pendingOutcomes(), []);
   // Court booking: friends' paid parts and sold bookings. A player who never booked gets nothing here.
-  const bookings = useAsync(() => api.booking.listMine().catch(() => null), []);
+  const showBookings = bookingShown(isAdmin);
+  const bookings = useAsync(() => (showBookings ? api.booking.listMine().catch(() => null) : Promise.resolve(null)), [showBookings]);
   // Results: answers to mine (the ones waiting for my answer come from Omat's own query).
   const results = useAsync(() => api.results.listMine(), []);
   const { reload: reloadConversations } = conversations;
