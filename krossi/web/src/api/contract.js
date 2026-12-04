@@ -874,6 +874,7 @@ export const API_CONTRACT = {
     'myCode',              // () -> string   short code; link = https://krossi.app/pelaa/kutsu/<code>
     'resolve',             // (code) -> { inviterName: string }|null   works without a session
     'claim',               // (code) -> void   called once after onboarding; ignores own/invalid codes
+    'waitlist',            // () -> { total, inCity, city, myNumber }   the launch queue: players so far, in my home city, my place
   ],
   payments: [
     'startCheckout',       // () -> void   redirects to Stripe's hosted Checkout (fallback)

@@ -7,6 +7,17 @@ export const APP_ORIGIN = 'https://krossi.app';
 export const PRICE_LABEL = '8,99 €';
 export const SUPPORT_EMAIL = 'eelispuro@gmail.com';
 
+// Launch (2026-12-04): Krossi is free and only finds tennis company — no court booking, no paywall.
+// Until LAUNCH_AT the app is locked: a finished profile is a place in the queue (WaitlistScreen),
+// admins and the demo get in. Court booking stays in the code for later (BOOKING_ON).
+export const LAUNCH_AT = '2027-01-07T07:00:00+02:00';
+export const LAUNCH_LABEL = 'torstaina 7.1.2027';
+export const LAUNCH_CITY = 'Helsinki';
+export const WAITLIST_GOAL = 100;
+export const PAYWALL_ON = false;
+export const BOOKING_ON = false;
+export const isLaunched = (now = Date.now()) => now >= Date.parse(LAUNCH_AT);
+
 export const CITIES = ['Lahti', 'Turku', 'Helsinki', 'Tampere', 'Oulu', 'Jyväskylä', 'Pori', 'Kuopio', 'Rovaniemi', 'Mikkeli'];
 
 // Kaupunkien keskipisteet: kartan oletuskeskitys ja etäisyyksien varakoordinaatti.

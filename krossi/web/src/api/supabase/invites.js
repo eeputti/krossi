@@ -41,3 +41,17 @@ export async function claim(code) {
   }
   if (error) throw toApiError(error, 'Kutsun kirjaus epäonnistui.');
 }
+
+/** The launch queue (WaitlistScreen): krossi_waitlist_status counts Krossi players, no names. */
+export async function waitlist() {
+  await requireUid();
+  const { data, error } = await db().rpc('krossi_waitlist_status');
+  if (error) throw toApiError(error, 'Jonon tilannetta ei saatu ladattua.');
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    total: Number(row?.total || 0),
+    inCity: Number(row?.in_city || 0),
+    city: row?.city || '',
+    myNumber: row?.my_number == null ? null : Number(row.my_number),
+  };
+}

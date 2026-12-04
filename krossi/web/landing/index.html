@@ -23,14 +23,14 @@ window.krossiLoadPixel = function () {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Krossi — Löydä uusia pelikavereita</title>
-<meta name="description" content="Löydä oman tasoisesi tennispelikaverit ja sovi peli muutamalla napautuksella. Krossi toimii suoraan selaimessa ja iPhonessa – kokeile demoa ilman tiliä." />
+<meta name="description" content="Löydä oman tasoisesi tennisseuraa Helsingistä. Krossi aukeaa 7.1.2027 – liity jonoon, perustajajäsenet pelaavat ilmaiseksi." />
 <link rel="canonical" href="https://krossi.app/" />
 
 <!-- Open Graph -->
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://krossi.app/" />
 <meta property="og:title" content="Krossi — Löydä uusia pelikavereita" />
-<meta property="og:description" content="Löydä oman tasoisesi tennispelikaverit ja sovi peli muutamalla napautuksella. Krossi toimii suoraan selaimessa ja iPhonessa – kokeile demoa ilman tiliä." />
+<meta property="og:description" content="Löydä oman tasoisesi tennisseuraa Helsingistä. Krossi aukeaa 7.1.2027 – liity jonoon, perustajajäsenet pelaavat ilmaiseksi." />
 <meta property="og:image" content="https://krossi.app/assets/og-image.jpg" />
 <meta property="og:locale" content="fi_FI" />
 <meta property="og:site_name" content="Krossi" />
@@ -531,6 +531,20 @@ window.krossiLoadPixel = function () {
   @media (prefers-reduced-motion: reduce) {
     .btn-lime, .btn-outline, .btn-dark, .btn-ghost, .upcoming-card, .demo-window, .store-badge { transition: none; }
   }
+
+  /* Launch queue (2026-12-04): counter under the hero CTA and in the Avaus section. */
+  .wait-counter { width: 100%; max-width: 360px; margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .wait-counter-top { display: flex; align-items: baseline; gap: 6px; font-size: 15px; color: var(--muted, #6A6A6A); }
+  .wait-counter-top strong { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink, #121212); font-variant-numeric: tabular-nums; }
+  .wait-counter-bar { height: 8px; border-radius: 999px; background: #E8E8E8; overflow: hidden; }
+  .wait-counter-bar span { display: block; height: 100%; border-radius: 999px; background: var(--ink, #121212); }
+  .trust .wait-counter { margin-top: 0; }
+  .launch-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; width: 100%; max-width: 520px; text-align: left; }
+  .launch-steps li { display: flex; gap: 14px; align-items: flex-start; }
+  .launch-steps li div { display: flex; flex-direction: column; gap: 2px; }
+  .launch-steps b { font-size: 17px; font-weight: 750; }
+  .launch-steps li div span { font-size: 15px; line-height: 1.5; color: var(--muted, #6A6A6A); }
+  .launch-step-n { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--lime); color: #121212; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 </style>
 </head>
 <body>
