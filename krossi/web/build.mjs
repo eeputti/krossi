@@ -26,7 +26,12 @@ const shared = {
   jsx: 'automatic',
   loader: { '.js': 'jsx', '.svg': 'text' },
   legalComments: 'none',
-  define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"' },
+  define: {
+    'process.env.NODE_ENV': watch ? '"development"' : '"production"',
+    // Local test backend only (supabase start in ~/Krossi-testi). Unset = production.
+    'process.env.KROSSI_SUPABASE_URL': JSON.stringify(process.env.KROSSI_SUPABASE_URL || ''),
+    'process.env.KROSSI_SUPABASE_ANON_KEY': JSON.stringify(process.env.KROSSI_SUPABASE_ANON_KEY || ''),
+  },
   logLevel: 'warning',
 };
 

@@ -1,8 +1,10 @@
 // constants.js — domain vocabulary shared by the data layer, the demo and the screens.
 // Values are the strings stored in the database; labels are what the UI shows.
 
-export const SUPABASE_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
+// The build can point a dev bundle at a local Supabase (KROSSI_SUPABASE_URL / _ANON_KEY);
+// production builds leave both empty and use the real project.
+export const SUPABASE_URL = process.env.KROSSI_SUPABASE_URL || 'https://hhybjpgrvlbazbqiaaao.supabase.co';
+export const SUPABASE_ANON_KEY = process.env.KROSSI_SUPABASE_ANON_KEY || 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
 export const APP_ORIGIN = 'https://krossi.app';
 export const PRICE_LABEL = '8,99 €';
 export const SUPPORT_EMAIL = 'eelispuro@gmail.com';
