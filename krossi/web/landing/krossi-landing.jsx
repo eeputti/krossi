@@ -34,6 +34,7 @@ const LAND_ICONS = {
   calendar: { stroke: 'M4 6.5h16v13H4zM4 10.5h16M8.5 4v4M15.5 4v4' },
   users: { stroke: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.7 2.6 3 5.2' },
   lock: { stroke: 'M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3' },
+  pin: { stroke: 'M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z' },
   chat: { stroke: 'M4 5.5h16v10.5H9.5L5 19.5V16H4z' },
 };
 function LandIcon({ name, size = 16, className }) {
@@ -121,9 +122,9 @@ function FeatureShot({ src, sticker, stickerIcon, stickerTone = 'lime' }) {
 }
 
 const CREATE_ROWS = [
-  { label: 'Mitä', chips: ['Kaksinpeli', 'Nelinpeli', 'Pallottelu'], on: 0 },
-  { label: 'Milloin', chips: ['Tänään', 'Huomenna', 'La'], on: 1 },
-  { label: 'Missä', chips: ['Sisällä', 'Ulkona', 'Missä vain'], on: 0 },
+  { label: 'Mitä', icon: 'ball', chips: ['Kaksinpeli', 'Nelinpeli', 'Pallottelu'], on: 0 },
+  { label: 'Milloin', icon: 'calendar', chips: ['Tänään', 'Huomenna', 'La'], on: 1 },
+  { label: 'Missä', icon: 'pin', chips: ['Sisällä', 'Ulkona', 'Missä vain'], on: 0 },
 ];
 
 function CreateGameMini() {
@@ -136,7 +137,7 @@ function CreateGameMini() {
         </div>
         {CREATE_ROWS.map((row, r) => (
           <div key={row.label} className="mini-create-row">
-            <span className="mini-label">{row.label}</span>
+            <span className="mini-label mini-label-icon"><span className="mini-label-ic"><LandIcon name={row.icon} size={14} /></span>{row.label}</span>
             <div className="mini-chips">
               {row.chips.map((c, i) => (
                 <span key={c} className={`mini-chip${i === row.on ? ' is-on' : ''}`} style={{ '--d': `${r * 0.35 + 0.3}s` }}>
@@ -147,7 +148,6 @@ function CreateGameMini() {
           </div>
         ))}
         <div className="mini-more"><LandIcon name="plus" size={13} /><span>Lisätiedot</span><em>Pinta, taso, hinta…</em></div>
-        <span className="mini-share"><WhatsAppGlyph size={16} />Jaa linkki WhatsAppiin</span>
       </div>
       <span className="fm-sticker fm-sticker-lime fm-sticker-tr">3 napautusta</span>
     </div>
@@ -211,7 +211,7 @@ function LeagueMini() {
       <div className="mini-card mini-league">
         <div className="mini-league-head">
           <div>
-            <span className="mini-league-title">Lahti, keskitaso</span>
+            <span className="mini-league-title">Helsinki, keskitaso</span>
             <span className="mini-league-sub">Syyskausi 2026</span>
           </div>
           <span className="mini-league-group">Lohko A</span>
@@ -340,27 +340,27 @@ function WaitHero({ count }) {
 const FEATURES = [
   {
     n: '01', side: 'left', kind: 'shot', title: 'Löydä pelikavereita',
-    body: 'Selaa lähialueen pelaajia ja löydä oman tasoisesi peliseura. Pelaa nyt -merkki kertoo, kuka lähtisi kentälle heti.',
+    body: 'Löydä oman tasoisesi peliseura läheltä.',
     media: <FeatureShot src="assets/loyda-pelikavereita.png" sticker="Pelaa nyt" stickerIcon="bolt" />,
   },
   {
     n: '02', side: 'right', kind: 'ui', title: 'Pelataanko?',
-    body: 'Peli sovittu kolmella napautuksella: mitä, milloin ja missä. Lisätiedot lisäät, jos haluat — ja linkin jaat suoraan WhatsAppiin.',
+    body: 'Mitä, milloin ja missä. Peli sovittu kolmella napautuksella.',
     media: <CreateGameMini />,
   },
   {
     n: '03', side: 'left', kind: 'shot', title: 'Pelikaverit ja viestit',
-    body: 'Pelikaverit pysyvät tallessa ja juttu luistaa suoraan Krossissa. Lähetä pelipyyntö ja sopikaa loput chatissa.',
+    body: 'Lähetä pelipyyntö ja sopikaa loput chatissa.',
     media: <FeatureShot src="assets/sovi-pelit-helposti.png" />,
   },
   {
     n: '04', side: 'right', kind: 'ui', title: 'Putket, merkit ja koosteet',
-    body: 'Pidä viikkoputki käynnissä, kerää kaikki 26 merkkiä ja katso kuun lopussa kooste peleistäsi, voitoistasi ja pelikavereistasi.',
+    body: 'Pidä viikkoputki käynnissä ja kerää merkkejä.',
     media: <StreakMini />,
   },
   {
     n: '05', side: 'left', kind: 'ui', title: 'Liigat',
-    body: 'Pelaa oman tasosi lohkossa koko kauden. Kun vastustaja vahvistaa tuloksen, sarjataulukko päivittyy itsestään.',
+    body: 'Pelaa oman tasosi lohkossa koko kauden.',
     media: <LeagueMini />,
   },
 ];
@@ -404,7 +404,7 @@ function Clubs() {
 
 function JoinEnd() {
   return (
-    <section className="wl-end" id="liity">
+    <section className="wl-end closing-photo" id="liity">
       <h2>Liity odotuslistalle</h2>
       <p>Kerromme sähköpostilla, kun pääset pelaamaan.</p>
       <JoinPill />

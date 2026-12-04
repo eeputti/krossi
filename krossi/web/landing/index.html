@@ -610,10 +610,17 @@ window.krossiLoadPixel = function () {
   .wl-share:hover { background: #121212; color: #fff; }
   .wl-count { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: #6A6A6A; }
   .wl-more { min-height: 0; }
-  .wl-end { padding: clamp(72px, 10vw, 120px) 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; background: #F7F7F7; }
+  .wl-end { padding: clamp(80px, 12vw, 140px) 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
   .wl-end h2 { margin: 0; font-size: clamp(34px, 5.5vw, 56px); line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; color: #121212; }
   .wl-end > p { margin: 0 0 10px; font-size: 18px; color: #555; }
   .wl-end form .wl-note:not(.wl-error) { display: none; }
+  .mini-label-icon { display: flex; align-items: center; gap: 7px; }
+  .mini-label-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #121212; display: inline-flex; align-items: center; justify-content: center; }
+  @media (max-width: 779px) { .feat-card .feat-body { order: -1; } }
+  .wl-end.closing-photo { background: url('assets/clay-court-left.jpg') center / cover no-repeat; color: #fff; aspect-ratio: auto; padding: clamp(80px, 12vw, 140px) 16px; }
+  .wl-end.closing-photo h2, .wl-end.closing-photo > p { color: #fff; text-shadow: 0 2px 14px rgba(20,6,2,0.45); }
+  .wl-end .wl-note { color: #fff; }
+  .wl-end .wl-share { border-color: #fff; color: #fff; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
