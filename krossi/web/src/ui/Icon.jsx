@@ -81,6 +81,19 @@ const P = {
   play: <path d="M7 4v16l13-8z" />,
   grid: <><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" /></>,
   'log-in': <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />,
+  // Tennis set (brändikirja 4.12.2026).
+  net: <><path d="M3 7v14M21 7v14M3 8h18" /><path d="M3 8v7h18V8M7.5 8v7M12 8v7M16.5 8v7M3 11.5h18" strokeWidth="1.4" /></>,
+  'ball-can': <><rect x="6" y="5.5" width="12" height="16" rx="2" /><path d="M5 2.5h14v3H5z" /><circle cx="12" cy="13.5" r="3.2" /></>,
+  level: <path d="M5 20v-4M12 20v-9M19 20V5" />,
+  singles: <><rect x="3" y="3.5" width="18" height="17" rx="1.5" /><path d="M3 12h18" /><circle cx="12" cy="7.6" r="1.7" fill="currentColor" stroke="none" /><circle cx="12" cy="16.4" r="1.7" fill="currentColor" stroke="none" /></>,
+  doubles: <><rect x="3" y="3.5" width="18" height="17" rx="1.5" /><path d="M3 12h18" /><circle cx="8.2" cy="7.6" r="1.7" fill="currentColor" stroke="none" /><circle cx="15.8" cy="7.6" r="1.7" fill="currentColor" stroke="none" /><circle cx="8.2" cy="16.4" r="1.7" fill="currentColor" stroke="none" /><circle cx="15.8" cy="16.4" r="1.7" fill="currentColor" stroke="none" /></>,
+  indoor: <><path d="M2.5 11.5a9.5 7 0 0 1 19 0V21h-19z" /><path d="M6.5 21v-6h11v6M12 15v6" /></>,
+  outdoor: <><path d="M4 21 7 12h10l3 9zM5.5 16.5h13M12 12v9" /><circle cx="18" cy="5" r="2.2" /><path d="M18 1v.6M22 5h-.6M14.6 5H14M20.8 2.2l-.4.4" /></>,
+  score: <><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M12 5v14M6.5 10.5 8 9.5v5.5M15 10a1.6 1.6 0 0 1 3 .6c0 1.4-3 2.4-3 4.4h3" /></>,
+  rackets: <><ellipse cx="8.5" cy="8" rx="4" ry="5" transform="rotate(-40 8.5 8)" /><ellipse cx="15.5" cy="8" rx="4" ry="5" transform="rotate(40 15.5 8)" /><path d="M11.3 11.6 19.5 21M12.7 11.6 4.5 21" /></>,
+  ticket: <><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4z" /><path d="M15 6v2.5M15 10.8v2.4M15 15.5V18" /></>,
+  switch: <><rect x="2" y="6.5" width="20" height="11" rx="5.5" /><circle cx="16.5" cy="12" r="3.3" fill="currentColor" stroke="none" /></>,
+  queue: <><circle cx="5" cy="8" r="2.3" /><circle cx="12" cy="8" r="2.3" /><circle cx="19" cy="8" r="2.3" /><path d="M1.5 18a3.5 3.5 0 0 1 7 0M8.5 18a3.5 3.5 0 0 1 7 0M15.5 18a3.5 3.5 0 0 1 7 0" /></>,
   google: null,
 
   // Filled twins of the navigation icons, shown for the active tab (outline = inactive).

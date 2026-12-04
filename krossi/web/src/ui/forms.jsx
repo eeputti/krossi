@@ -1,6 +1,7 @@
 // forms.jsx — inputs, toggles, chip pickers and segmented controls.
 import { forwardRef, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
+import { BALL_OUTLINE, BALL_SEAMS } from './ballArt.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -48,8 +49,9 @@ export function Select({ options, placeholder, className, ...rest }) {
   );
 }
 
-/** Switch — bare on/off switch. */
+/** Switch — bare on/off switch. The thumb is a Krossi tennis ball that rolls across when it turns on. */
 export function Switch({ checked, onChange, disabled, label, size = 'md', id }) {
+  const clip = `sw${useId().replace(/:/g, '')}`;
   return (
     <button
       id={id}
@@ -61,7 +63,13 @@ export function Switch({ checked, onChange, disabled, label, size = 'md', id }) 
       className={cx('switch', `switch-${size}`, checked && 'is-on')}
       onClick={() => onChange?.(!checked)}
     >
-      <span className="switch-thumb" />
+      <span className="switch-thumb">
+        <svg className="switch-ball" viewBox="0 0 100 100" aria-hidden="true">
+          <defs><clipPath id={clip}><path d={BALL_OUTLINE} /></clipPath></defs>
+          <path d={BALL_OUTLINE} fill="currentColor" />
+          <path d={BALL_SEAMS} fill="#fff" fillOpacity="0.62" clipPath={`url(#${clip})`} />
+        </svg>
+      </span>
     </button>
   );
 }

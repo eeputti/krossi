@@ -183,22 +183,28 @@
 .select { padding-right: 40px; cursor: pointer; }
 .select-chevron { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 
+/* Switch — a tennis ball on a track. Off: a pale, sleeping ball on grey. On: the lime ball rolls across
+   onto a black track (it turns as far as a real ball would roll). */
 .switch {
-  position: relative; width: 50px; height: 30px; border-radius: 999px; background: var(--line-strong); flex-shrink: 0;
+  position: relative; width: 50px; height: 30px; border-radius: 999px; background: var(--sand-2); flex-shrink: 0;
   transition: background-color var(--dur-2) var(--ease-out);
 }
 .switch-sm { width: 42px; height: 26px; }
 .switch-thumb {
-  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22); transition: transform var(--dur-2) var(--ease-spring);
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  color: #C8CBB0; box-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 360ms var(--ease-spring), color var(--dur-2) var(--ease-out);
 }
+.switch-ball { display: block; width: 100%; height: 100%; }
 .switch-sm .switch-thumb { width: 20px; height: 20px; }
 .switch.is-on { background: var(--green-800); }
-.switch.is-on .switch-thumb { transform: translateX(20px); }
-.switch-sm.is-on .switch-thumb { transform: translateX(16px); }
+.switch.is-on .switch-thumb { color: var(--lime); transform: translateX(20px) rotate(96deg); }
+.switch-sm.is-on .switch-thumb { transform: translateX(16px) rotate(92deg); }
 .on-dark .switch { background: rgba(255, 255, 255, 0.22); }
-.on-dark .switch.is-on { background: var(--lime); }
-.on-dark .switch.is-on .switch-thumb { background: var(--green-800); }
+.on-dark .switch .switch-thumb { color: rgba(255, 255, 255, 0.55); }
+.on-dark .switch.is-on { background: #fff; }
+.on-dark .switch.is-on .switch-thumb { color: var(--lime); }
+@media (prefers-reduced-motion: reduce) { .switch-thumb { transition: none; } }
 .switch:disabled { opacity: 0.5; }
 
 .toggle-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }

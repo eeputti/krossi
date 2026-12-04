@@ -10,7 +10,7 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
 }/*EDITMODE-END*/;
 
 const BG_TONES = { warm: '#F7F5EF', soft: '#EFEDE7', white: '#FFFFFF' };
-const BALL = 'assets/ball-tight.png';
+const BALL = 'assets/krossi-ball.png';
 const APP_STORE_URL = 'https://apps.apple.com/fi/app/krossi/id6771824274';
 
 // ── small pieces ────────────────────────────────────────
