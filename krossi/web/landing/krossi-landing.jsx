@@ -280,20 +280,17 @@ function JoinPill() {
       setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
     }
   };
-  const share = async () => {
-    const data = { title: 'Krossi', text: 'Liity Krossin odotuslistalle, löydetään peliseuraa!', url: 'https://krossi.app/' };
-    try {
-      if (navigator.share) await navigator.share(data);
-      else { await navigator.clipboard.writeText(data.url); setState((s) => ({ ...s, copied: true })); }
-    } catch { /* closed the share sheet */ }
-  };
+  // Kutsu kaveri opens WhatsApp with a ready message (wa.me works on phones and on WhatsApp Web)
+  const inviteHref = 'https://wa.me/?text=' + encodeURIComponent('Liity Krossiin, löydetään tennisseuraa! https://krossi.app/');
 
   if (state.status === 'done') {
     return (
       <div className="wl-done">
-        <div className="wl-pill wl-pill-done"><span>Olet listalla{state.place ? <>, numero <b>{state.place}</b></> : ''}! 🎾</span></div>
-        <p className="wl-note">Kerromme sähköpostilla, kun pääset pelaamaan. Mitä useampi kaverisi liittyy, sitä nopeammin Krossi aukeaa.</p>
-        <button type="button" className="wl-share" onClick={share}>{state.copied ? 'Linkki kopioitu' : 'Kutsu kaveri'}</button>
+        <div className="wl-pill wl-pill-done"><span>Kiitos, olet listalla! 🎾</span></div>
+        <p className="wl-note">Ilmoitamme, kun tarpeeksi pelaajia on kasassa!</p>
+        <p className="wl-invite-title">Kutsu kaverisi pelaamaan?</p>
+        <a className="wl-share" href={inviteHref} target="_blank" rel="noopener">Kutsu kaveri</a>
+        <p className="wl-note">Mitä useampi liittyy, sitä nopeammin Krossi aukeaa.</p>
       </div>
     );
   }
