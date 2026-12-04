@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
-const dist = join(here, 'dist');
+const dist = process.env.KROSSI_OUT || join(here, 'dist');
 const port = Number(process.env.PORT || 4400);
 
 const watcher = spawn(process.execPath, [join(here, 'build.mjs'), '--watch'], { stdio: 'inherit' });
@@ -50,7 +50,7 @@ createServer(async (req, res) => {
   let pathname;
   try { pathname = normalize(decodeURIComponent(req.url.split('?')[0])); } catch { pathname = normalize(req.url.split('?')[0]); }
   const file = resolve(pathname);
-  if (!file || !file.startsWith(repo)) { res.writeHead(404).end('Not found'); return; }
+  if (!file || !(file.startsWith(repo) || file.startsWith(dist))) { res.writeHead(404).end('Not found'); return; }
   try {
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
