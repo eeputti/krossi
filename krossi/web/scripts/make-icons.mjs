@@ -2,23 +2,24 @@
 //
 //   node krossi/web/scripts/make-icons.mjs
 //
-// Writes krossi/web/static/{icon-180,icon-192,icon-512,icon-512-maskable,og-image}.png.
+// Writes krossi/web/static/{icon-180,icon-192,icon-512,icon-512-maskable,og-image,favicon,ball}.png
+// and assets/krossi-ball.png (the landing page ball; assets/ball-tight.png stays Koutsi's).
 // Re-run only when the brand artwork changes; the PNGs are committed.
 
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { ballSvg } from '../src/ui/ballArt.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = join(here, '..');
 const repo = join(web, '..', '..');
 const out = join(web, 'static');
 
-// The brand ball: lime with the two white seams of the app icon, drawn as SVG so it has a
-// transparent background at any size.
-const ballSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#E4F25A"/><stop offset=".7" stop-color="#CFE414"/><stop offset="1" stop-color="#B9CC0E"/></radialGradient><clipPath id="c"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="46" fill="url(#g)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"><path d="M10 30c18-6 40-4 56 8s22 22 28 32"/><path d="M30 80c14 7 34 6 50-6"/></g></svg>`;
-const ball = `data:image/svg+xml;base64,${Buffer.from(ballSvg).toString('base64')}`;
+// The brand ball (src/ui/ballArt.js), as SVG so it has a transparent background at any size.
+const ballMarkup = ballSvg();
+const ball = `data:image/svg+xml;base64,${Buffer.from(ballMarkup).toString('base64')}`;
 const court = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" fill="none" stroke="white" stroke-width="3"><rect x="10" y="10" width="340" height="460" rx="2"/><path d="M52 10v460M308 10v460M52 132h256M52 348h256M180 132v216"/><path d="M0 240h360" stroke-dasharray="3 7"/></svg>`;
 
 const iconHtml = (size, pad) => `<!doctype html><html><body style="margin:0">
@@ -40,20 +41,24 @@ const ogHtml = `<!doctype html><html><body style="margin:0;font-family:-apple-sy
 
 const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(Boolean).find((p) => existsSync(p));
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
-const shoot = async (html, w, h, file) => {
+const shoot = async (html, w, h, file, { transparent = false, dir = out } = {}) => {
   const page = await browser.newPage();
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   await page.setContent(html, { waitUntil: 'load' });
-  await page.screenshot({ path: join(out, file), clip: { x: 0, y: 0, width: w, height: h } });
+  await page.screenshot({ path: join(dir, file), clip: { x: 0, y: 0, width: w, height: h }, omitBackground: transparent });
   await page.close();
-  console.log(`krossi/web/static/${file}`);
+  console.log(join(dir, file).replace(repo + '/', ''));
 };
+const ballOnly = (size) => `<!doctype html><html><body style="margin:0;background:transparent"><img src="${ball}" style="display:block;width:${size}px;height:${size}px"></body></html>`;
 try {
   await shoot(iconHtml(180, 0.17), 180, 180, 'icon-180.png');
   await shoot(iconHtml(192, 0.17), 192, 192, 'icon-192.png');
   await shoot(iconHtml(512, 0.17), 512, 512, 'icon-512.png');
   await shoot(iconHtml(512, 0.26), 512, 512, 'icon-512-maskable.png');
   await shoot(ogHtml, 1200, 630, 'og-image.png');
+  await shoot(iconHtml(64, 0.1), 64, 64, 'favicon.png');
+  await shoot(ballOnly(160), 160, 160, 'ball.png', { transparent: true });
+  await shoot(ballOnly(800), 800, 800, 'krossi-ball.png', { transparent: true, dir: join(repo, 'assets') });
 } finally {
   await browser.close();
 }

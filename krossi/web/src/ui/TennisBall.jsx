@@ -1,10 +1,11 @@
 // TennisBall — the one Krossi tennis ball, used everywhere a ball is drawn (splash, loading,
 // wordmark, recaps…). Same artwork as the app icon and the link-preview image
-// (scripts/make-icons.mjs): lime felt with a soft highlight and the two white seams.
+// (scripts/make-icons.mjs): flat lime felt, a hand-cut outline and two pale seams (ballArt.js).
 //
 //   <TennisBall size={40} />
 //   <TennisBall size={56} motion="bounce" />   'bounce' | 'spin' | 'float' | null
 import { useId } from 'react';
+import { BALL_LIME, BALL_OUTLINE, BALL_SEAM, BALL_SEAMS } from './ballArt.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -19,19 +20,9 @@ export function TennisBall({ size = 32, motion = null, shadow = false, className
       aria-hidden={title ? undefined : 'true'}
     >
       <svg className="tball-svg" width={size} height={size} viewBox="0 0 100 100">
-        <defs>
-          <radialGradient id={`g${id}`} cx="35%" cy="30%" r="75%">
-            <stop offset="0" stopColor="#E4F25A" />
-            <stop offset=".7" stopColor="#CFE414" />
-            <stop offset="1" stopColor="#B9CC0E" />
-          </radialGradient>
-          <clipPath id={`c${id}`}><circle cx="50" cy="50" r="46" /></clipPath>
-        </defs>
-        <circle cx="50" cy="50" r="46" fill={`url(#g${id})`} />
-        <g clipPath={`url(#c${id})`} fill="none" stroke="#fff" strokeWidth="6.5" strokeLinecap="round">
-          <path d="M10 30c18-6 40-4 56 8s22 22 28 32" />
-          <path d="M30 80c14 7 34 6 50-6" />
-        </g>
+        <defs><clipPath id={`c${id}`}><path d={BALL_OUTLINE} /></clipPath></defs>
+        <path d={BALL_OUTLINE} fill={BALL_LIME} />
+        <path d={BALL_SEAMS} fill={BALL_SEAM} clipPath={`url(#c${id})`} />
       </svg>
       {shadow && <span className="tball-shadow" />}
     </span>
