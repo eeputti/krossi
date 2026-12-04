@@ -291,9 +291,12 @@ function JoinPill() {
       <div className="wl-done">
         <div className="wl-pill wl-pill-done"><span>Kiitos, olet listalla! 🎾</span></div>
         <p className="wl-note">Krossi aukeaa Helsingissä 7.1. Lähetämme sinulle silloin sähköpostia.</p>
-        <p className="wl-invite-title">Kutsu kaverisi pelaamaan?</p>
-        <a className="wl-share" href={inviteHref} target="_blank" rel="noopener">Kutsu kaveri</a>
-        <p className="wl-note">Jokainen linkilläsi liittynyt kaveri on yksi arpa, kun arvomme 10 pallotuubia. <a href="/arvonta">Säännöt</a></p>
+        <PrizeCard title="Kutsu kaveri, voita pallotuubi!" text="Jokainen linkilläsi liittynyt kaveri on yksi arpa. 10 tuubia jaossa!">
+          <span className="wl-prize-actions">
+            <a className="wl-share" href={inviteHref} target="_blank" rel="noopener">Kutsu kaveri</a>
+            <a className="wl-prize-rules" href="/arvonta">Säännöt</a>
+          </span>
+        </PrizeCard>
       </div>
     );
   }
@@ -320,19 +323,22 @@ const FLOATERS = [
 ];
 
 // Pallotuubiarvonta: the prize itself (a 4-ball tube) so people see what they can win.
-function PrizeCard() {
-  return (
-    <a className="wl-prize" href="/arvonta">
+function PrizeCard({ title = 'Voita pallotuubi!', text = 'Kutsu kaveri, niin olet arvonnassa. 10 tuubia jaossa!', children }) {
+  const inner = (
+    <>
       <span className="wl-prize-pic" aria-hidden="true">
         <img className="wl-prize-tube" src="assets/pallotuubi.webp" alt="" width="119" height="440" />
         <img className="wl-prize-ball" src="assets/pallo-tuubista.webp" alt="" width="259" height="260" />
       </span>
       <span className="wl-prize-text">
-        <strong>Voita pallotuubi!</strong>
-        <span>Kutsu kaveri mukaan, niin olet arvonnassa. Tuubissa 4 palloa, 10 tuubia jaossa!</span>
+        <strong>{title}</strong>
+        <span>{text}</span>
+        {children}
       </span>
-    </a>
+    </>
   );
+  // With buttons inside (thank-you view) the card is a plain box; otherwise the whole card opens the rules.
+  return children ? <div className="wl-prize">{inner}</div> : <a className="wl-prize" href="/arvonta">{inner}</a>;
 }
 
 function WaitHero({ count }) {
