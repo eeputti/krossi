@@ -73,7 +73,7 @@ const inviteMailto = (code: string) =>
 const MAILS: Record<Kind, { subject: string; preheader: string; title: string; image: boolean; before: string[]; invite: string[]; after: string[] }> = {
   welcome: {
     subject: "Ui juma, olet Krossin perustajajäsen! 🎾",
-    preheader: "Krossi aukeaa Helsingissä 7.1. Kutsu kaveri ja voita pallotuubi!",
+    preheader: "Krossi aukeaa Helsingissä 7.1. Kutsu kaveri ja voita kymppikortti halliin!",
     title: "Ui juma!",
     image: true,
     before: [
@@ -82,7 +82,7 @@ const MAILS: Record<Kind, { subject: string; preheader: string; title: string; i
     ],
     invite: [
       "Kutsu kaveri mukaan, niin kaverikin saa ilmaisen Krossin. Kaikki voittaa, wuu!",
-      "Ja arvomme 10 pallotuubia! Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa. Mitä enemmän kutsut, sitä paremmat mahdollisuudet :-)",
+      "Ja arvomme kymppikortin sun valitsemaan halliin sekä 10 pallotuubia! Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa. Mitä enemmän kutsut, sitä paremmat mahdollisuudet :-)",
     ],
     after: [
       "Palataan asiaan!",
@@ -98,7 +98,7 @@ const MAILS: Record<Kind, { subject: string; preheader: string; title: string; i
       "Krossi aukeaa Helsingissä 7.1. Kutsu kaverisi mukaan, niin Krossi ei aukea tyhjänä. Kerätään porukka kasaan, niin saadaan kunnon pelit heti alkuun!",
     ],
     invite: [
-      "Jokainen, joka liittyy sun linkillä, saa myös Krossin ilmaiseksi ja on sulle yksi arpa pallotuubiarvontaan. Arvomme 10 tuubia 7.1. :-)",
+      "Jokainen, joka liittyy sun linkillä, saa myös Krossin ilmaiseksi ja on sulle yksi arpa arvontaan. Arvomme 7.1. kymppikortin halliin ja 10 pallotuubia :-)",
     ],
     after: [
       "Hyviä pelejä!",
