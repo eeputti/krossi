@@ -264,6 +264,7 @@ function Nav() {
 // The launch queue: Krossi opens in Helsinki on 7.1.2027 (krossi/web/src/lib/constants.js LAUNCH_AT).
 // The counter is krossi_waitlist_count() — numbers only, callable without an account.
 const WAITLIST_GOAL = 100;
+const SHOW_COUNT_FROM = 20; // a public "1 / 100" looks empty: the counter appears once the queue has some people
 const COUNT_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_waitlist_count';
 const ANON_KEY = 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
 
@@ -273,7 +274,7 @@ function useWaitlistCount() {
     let alive = true;
     fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ city_input: 'Helsinki' }) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n)) setCount(n); })
+      .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n) && n >= SHOW_COUNT_FROM) setCount(n); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -438,40 +439,91 @@ function Footer() {
   );
 }
 
-// ── root ────────────────────────────────────────────────
-function App() {
-  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
-  const count = useWaitlistCount();
-  const rootStyle = {
-    '--lime': t.accent,
-    '--paper': BG_TONES[t.bgTone] || BG_TONES.warm,
-    '--hscale': t.headlineScale,
-  };
-  return (
-    <div className="krossi-root" id="top" data-court={t.courtLines ? 'on' : 'off'} style={rootStyle}>
-      <CoachBanner />
-      <Nav />
-      <Hero t={t} count={count} />
-      <Features />
-      <Launch count={count} />
-      <Clubs />
-      <ClosingCTA />
-      <Footer />
+// ── Tinder-style launch page (2026-12-04) ─────────────────
+// One full-screen photo, one big line, one button. Then three short steps, the founder offer and a
+// small footer. Everything points to /pelaa (sign up = place in the queue).
+const STEPS = [
+  { n: '1', title: 'Kerro tasosi', text: 'Taso, kotikenttä ja milloin ehdit pelata. Vie pari minuuttia.' },
+  { n: '2', title: 'Löydä oma tasoisesi', text: 'Krossi näyttää pelaajat, joiden kanssa peli on tasainen ja hauska.' },
+  { n: '3', title: 'Sovi peli', text: 'Pelataanko? Aika ja paikka muutamalla napautuksella, loput chatissa.' },
+];
 
-      <TweaksPanel>
-        <TweakSection label="Brändi" />
-        <TweakColor label="Aksenttiväri" value={t.accent}
-          options={['#CFE414', '#C7FF1A', '#D7E84A', '#B6E000']}
-          onChange={(v) => setTweak('accent', v)} />
-        <TweakRadio label="Taustasävy" value={t.bgTone}
-          options={['warm', 'soft', 'white']}
-          onChange={(v) => setTweak('bgTone', v)} />
-        <TweakSection label="Hero" />
-        <TweakToggle label="Korosta sana" value={t.highlight}
-          onChange={(v) => setTweak('highlight', v)} />
-        <TweakSlider label="Otsikon koko" value={t.headlineScale} min={0.85} max={1.2} step={0.05}
-          onChange={(v) => setTweak('headlineScale', v)} />
-      </TweaksPanel>
+function TopBar() {
+  return (
+    <header className="tl-top">
+      <a href="#top" className="tl-logo"><Wordmark size={26} /></a>
+      <a href="/pelaa" className="tl-login">Kirjaudu</a>
+    </header>
+  );
+}
+
+function BigHero({ count }) {
+  return (
+    <section className="tl-hero" id="top">
+      <div className="tl-hero-shade" />
+      <TopBar />
+      <div className="tl-hero-body">
+        <span className="tl-kicker">Helsinki, avaus to 7.1.2027</span>
+        <h1 className="tl-title">Pelataanko?</h1>
+        <p className="tl-sub">Löydä oman tasoisesi tennisseura. Perustajajäsenet pelaavat ilmaiseksi.</p>
+        <a href="/pelaa" className="tl-cta">Liity jonoon</a>
+        {count != null && (
+          <div className="tl-count">
+            <div className="tl-count-bar"><span style={{ width: `${Math.max(3, Math.min(100, Math.round((count / WAITLIST_GOAL) * 100)))}%` }} /></div>
+            <span><b>{count}</b> / {WAITLIST_GOAL} helsinkiläistä jonossa</span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function HowItWorks() {
+  return (
+    <section className="tl-steps">
+      <h2 className="tl-h2">Vähemmän viestittelyä,<br />enemmän pelejä.</h2>
+      <ol className="tl-step-list">
+        {STEPS.map((st) => (
+          <li key={st.n}><span className="tl-step-n">{st.n}</span><h3>{st.title}</h3><p>{st.text}</p></li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Founders({ count }) {
+  return (
+    <section className="tl-founders">
+      <h2 className="tl-h2">Ensin Helsinki.</h2>
+      <p>Krossi avataan kaupunki kerrallaan, jotta jokainen löytää peliseuraa heti ensimmäisellä viikolla. Kaikki ennen 7.1. jonoon liittyneet ovat perustajajäseniä ja pelaavat ilmaiseksi.</p>
+      <a href="/pelaa" className="tl-cta tl-cta-dark">Liity jonoon</a>
+      {count != null && <span className="tl-founders-count">{count} / {WAITLIST_GOAL} mukana</span>}
+    </section>
+  );
+}
+
+function SmallFooter() {
+  return (
+    <footer className="tl-foot">
+      <Wordmark size={22} />
+      <nav>
+        <a href="https://koutsi.krossi.app">Valmentajille: Krossi Koutsi</a>
+        <a href="mailto:eelispuro@gmail.com">Ota yhteyttä</a>
+        <a href="#" onClick={e => { e.preventDefault(); window.krossiOpenCookieSettings && window.krossiOpenCookieSettings(); }}>Evästeasetukset</a>
+      </nav>
+      <span>© 2026 Krossi</span>
+    </footer>
+  );
+}
+
+function App() {
+  const count = useWaitlistCount();
+  return (
+    <div className="tl-root">
+      <BigHero count={count} />
+      <HowItWorks />
+      <Founders count={count} />
+      <SmallFooter />
     </div>
   );
 }
