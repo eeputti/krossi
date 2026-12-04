@@ -254,9 +254,11 @@ function useWaitlistCount() {
 
 // ── Odotuslista (2026-12-04) ────────────────────────────
 // One white screen, floating balls and one white pill — the e-mail field and an
-// arrow, like a message being sent. No sign-in yet: krossi_join_waitlist stores the address and
-// returns the place in the queue. No launch date and no price talk on the page.
-const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist';
+// arrow, like a message being sent. No sign-in yet: krossi_join_waitlist_code stores the address
+// and returns { place, code }; the code makes "Kutsu kaveri" a personal link (?ref=<code>) so
+// friends who join count as lots in the pallotuubiarvonta (/arvonta). Launch: Helsinki 7.1.
+// No cookie banner here: joining = consent to the e-mails + the draw (/tietosuoja, /arvonta).
+const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist_code';
 const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function refFromUrl() {
@@ -273,24 +275,25 @@ function JoinPill() {
     setState({ status: 'sending' });
     try {
       const r = await fetch(JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email_input: email.trim(), ref_input: refFromUrl() }) });
-      const n = r.ok ? await r.json() : null;
-      if (typeof n !== 'number') throw new Error('join failed');
-      setState({ status: 'done', place: n });
+      const res = r.ok ? await r.json() : null;
+      if (!res || typeof res.place !== 'number') throw new Error('join failed');
+      setState({ status: 'done', place: res.place, code: res.code || null });
     } catch {
       setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
     }
   };
   // Kutsu kaveri opens WhatsApp with a ready message (wa.me works on phones and on WhatsApp Web)
-  const inviteHref = 'https://wa.me/?text=' + encodeURIComponent('Liity Krossiin, löydetään tennisseuraa! https://krossi.app/');
+  const inviteLink = 'https://krossi.app/' + (state.code ? `?ref=${encodeURIComponent(state.code)}` : '');
+  const inviteHref = 'https://wa.me/?text=' + encodeURIComponent(`Liity Krossiin, löydetään tennisseuraa! ${inviteLink}`);
 
   if (state.status === 'done') {
     return (
       <div className="wl-done">
         <div className="wl-pill wl-pill-done"><span>Kiitos, olet listalla! 🎾</span></div>
-        <p className="wl-note">Ilmoitamme, kun tarpeeksi pelaajia on kasassa!</p>
+        <p className="wl-note">Krossi aukeaa Helsingissä 7.1. Lähetämme sinulle silloin sähköpostia.</p>
         <p className="wl-invite-title">Kutsu kaverisi pelaamaan?</p>
         <a className="wl-share" href={inviteHref} target="_blank" rel="noopener">Kutsu kaveri</a>
-        <p className="wl-note">Mitä useampi liittyy, sitä nopeammin Krossi aukeaa.</p>
+        <p className="wl-note">Jokainen linkilläsi liittynyt kaveri on yksi arpa, kun arvomme 10 pallotuubia. <a href="/arvonta">Säännöt</a></p>
       </div>
     );
   }
@@ -306,7 +309,7 @@ function JoinPill() {
       </label>
       {state.status === 'error'
         ? <p className="wl-note wl-error" role="alert">{state.message}</p>
-        : <p className="wl-note">Liity odotuslistalle. Kerromme, kun pääset pelaamaan.</p>}
+        : <p className="wl-note wl-legal">Liittymällä hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>. Lähetämme sinulle sähköpostia, kun Krossi aukeaa.</p>}
     </form>
   );
 }
@@ -326,7 +329,8 @@ function WaitHero({ count }) {
       ))}
       <div className="wl-center">
         <h1 className="wl-title">Pelataanko?</h1>
-        <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran.</p>
+        <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
+        <p className="wl-prize">🎾 Kutsu kavereita ja voita pallotuubi! Arvomme 10 tuubia.</p>
         <JoinPill />
         {count != null && <p className="wl-count">{count} pelaajaa jo listalla</p>}
       </div>
@@ -403,7 +407,7 @@ function JoinEnd() {
   return (
     <section className="wl-end closing-photo" id="liity">
       <h2>Liity odotuslistalle</h2>
-      <p>Kerromme sähköpostilla, kun pääset pelaamaan.</p>
+      <p>Krossi aukeaa Helsingissä 7.1. Kutsu kavereita ja voita pallotuubi!</p>
       <JoinPill />
     </section>
   );

@@ -616,7 +616,10 @@ window.krossiLoadPixel = function () {
   .wl-end { padding: clamp(80px, 12vw, 140px) 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
   .wl-end h2 { margin: 0; font-size: clamp(34px, 5.5vw, 56px); line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; color: #121212; }
   .wl-end > p { margin: 0 0 10px; font-size: 18px; color: #555; }
-  .wl-end form .wl-note:not(.wl-error) { display: none; }
+  .wl-end form .wl-note:not(.wl-error):not(.wl-legal) { display: none; }
+  .wl-note a { color: inherit; font-weight: 700; }
+  .wl-legal { font-size: 13px; }
+  .wl-prize { margin: 0 0 6px; display: inline-block; background: var(--lime); color: #121212; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px; }
   .mini-label-icon { display: flex; align-items: center; gap: 7px; }
   .mini-label-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #121212; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 779px) { .feat-card .feat-body { order: -1; } }
