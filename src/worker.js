@@ -106,7 +106,7 @@ function resolveKoutsiAssetPath(hostname, pathname) {
 // link preview. Its routes are /varaa and /varaa/<venue>.
 function resolveKrossiAssetPath(pathname) {
   if (pathname === '/') return '/index.html';
-  // odotuslista: pallotuubiarvonnan säännöt + tietosuojaseloste (linked under the join form)
+  // odotuslista: arvonnan säännöt (kymppikortti + pallotuubit) + tietosuojaseloste (linked under the join form)
   if (pathname === '/arvonta' || pathname === '/arvonta/') return '/krossi-arvonta.html';
   if (pathname === '/tietosuoja' || pathname === '/tietosuoja/') return '/krossi-tietosuoja.html';
   if (matchesPath(pathname, '/pelaa', 3)) return '/app.html';

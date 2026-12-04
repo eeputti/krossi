@@ -256,7 +256,7 @@ function useWaitlistCount() {
 // One white screen, floating balls and one white pill — the e-mail field and an
 // arrow, like a message being sent. No sign-in yet: krossi_join_waitlist_code stores the address
 // and returns { place, code }; the code makes "Kutsu kaveri" a personal link (?ref=<code>) so
-// friends who join count as lots in the pallotuubiarvonta (/arvonta). Launch: Helsinki 7.1.
+// friends who join count as lots in the arvonta (kymppikortti + pallotuubit, /arvonta). Launch: Helsinki 7.1.
 // No cookie banner here: joining = consent to the e-mails + the draw (/tietosuoja, /arvonta).
 const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist_code';
 const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -291,7 +291,7 @@ function JoinPill() {
       <div className="wl-done">
         <div className="wl-pill wl-pill-done"><span>Kiitos, olet listalla! 🎾</span></div>
         <p className="wl-note">Krossi aukeaa Helsingissä 7.1. Lähetämme sinulle silloin sähköpostia.</p>
-        <PrizeCard title="Kutsu kaveri, voita pallotuubi!" text="Jokainen linkilläsi liittynyt kaveri on yksi arpa. 10 tuubia jaossa!">
+        <PrizeCard title="Kutsu kaveri, voita kymppikortti!" text="Jokainen linkilläsi liittynyt kaveri on yksi arpa. Pääpalkintona kymppikortti haluamaasi halliin, lisäksi 10 pallotuubia.">
           <span className="wl-prize-actions">
             <a className="wl-share" href={inviteHref} target="_blank" rel="noopener">Kutsu kaveri</a>
             <a className="wl-prize-rules" href="/arvonta">Säännöt</a>
@@ -322,8 +322,9 @@ const FLOATERS = [
   { x: 88, y: 78, s: 72, d: .6 }, { x: 62, y: 84, s: 34, d: 1.7 }, { x: 34, y: 12, s: 28, d: 2.6 },
 ];
 
-// Pallotuubiarvonta: the prize itself (a 4-ball tube) so people see what they can win.
-function PrizeCard({ title = 'Voita pallotuubi!', text = 'Kutsu kaveri, niin olet arvonnassa. 10 tuubia jaossa!', children }) {
+// Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
+// The picture stays the tube + ball so people see something real they can win.
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Kutsu kaveri, niin olet arvonnassa. Lisäksi 10 pallotuubia jaossa!', children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
@@ -429,7 +430,7 @@ function JoinEnd() {
   return (
     <section className="wl-end closing-photo" id="liity">
       <h2>Liity odotuslistalle</h2>
-      <p>Krossi aukeaa Helsingissä 7.1. Kutsu kavereita ja voita pallotuubi!</p>
+      <p>Krossi aukeaa Helsingissä 7.1. Kutsu kavereita ja voita kymppikortti halliin!</p>
       <JoinPill />
     </section>
   );
