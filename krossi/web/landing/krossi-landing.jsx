@@ -328,9 +328,9 @@ function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Kutsu kaveri
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
-        <GiftCard />
         <img className="wl-prize-tube" src="assets/pallotuubi.webp" alt="" width="119" height="440" />
         <img className="wl-prize-ball" src="assets/pallo-tuubista.webp" alt="" width="259" height="260" />
+        <GiftCard />
       </span>
       <span className="wl-prize-text">
         <strong>{title}</strong>
@@ -343,28 +343,31 @@ function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Kutsu kaveri
   return children ? <div className="wl-prize">{inner}</div> : <a className="wl-prize" href="/arvonta">{inner}</a>;
 }
 
-// Kymppikortti drawn as a white gift card with a gold ribbon + bow across the top-right corner.
+// Kymppikortti drawn as a white gift card wrapped in a gold ribbon (both ways) with a bow; same look as the Instagram ad.
 function GiftCard() {
+  const font = '-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif';
   return (
     <svg className="wl-prize-card" viewBox="0 0 100 64" width="100" height="64">
       <defs>
         <linearGradient id="wlGold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#B8860B" /><stop offset=".45" stopColor="#F7D774" /><stop offset=".7" stopColor="#D4A73A" /><stop offset="1" stopColor="#9C7212" />
         </linearGradient>
-        <clipPath id="wlCardClip"><rect width="100" height="64" rx="8" /></clipPath>
+        <clipPath id="wlCardClip"><rect width="100" height="64" rx="6" /></clipPath>
       </defs>
-      <rect width="100" height="64" rx="8" fill="#fff" />
+      <rect width="100" height="64" rx="6" fill="#fff" />
       <g clipPath="url(#wlCardClip)">
-        <path d="M54 0 L72 0 L100 28 L100 46 Z" fill="url(#wlGold)" />
+        <rect x="70" y="0" width="8" height="64" fill="url(#wlGold)" />
+        <rect x="0" y="18" width="100" height="8" fill="url(#wlGold)" />
       </g>
-      <g transform="translate(79 18) rotate(45) scale(1.35)">
-        <path d="M0 0 C-4 -10 -15 -12 -15 -5 C-15 1 -6 2 0 0 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
-        <path d="M0 0 C4 -10 15 -12 15 -5 C15 1 6 2 0 0 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
-        <path d="M-1 1 L-6 12 L-3 11 L-1 13 Z M1 1 L6 12 L3 11 L1 13 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".5" />
-        <ellipse cx="0" cy="0" rx="3.4" ry="3" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
+      <text x="8" y="12" fontFamily={font} fontWeight="700" fontSize="5.2" fill="#6A6A6A">10 × kenttävuoro</text>
+      <text x="8" y="44" fontFamily={font} fontWeight="800" fontSize="12" letterSpacing="-.3" fill="#121212">KYMPPI</text>
+      <text x="8" y="57" fontFamily={font} fontWeight="800" fontSize="12" letterSpacing="-.3" fill="#121212">KORTTI</text>
+      <g transform="translate(74 22)">
+        <path d="M0 0 C-5 -12 -18 -14 -18 -6 C-18 1 -7 2 0 0 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
+        <path d="M0 0 C5 -12 18 -14 18 -6 C18 1 7 2 0 0 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
+        <path d="M-1 1 L-8 15 L-4 14 L-2 16 Z M1 1 L8 15 L4 14 L2 16 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".5" />
+        <ellipse cx="0" cy="0" rx="4" ry="3.5" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
       </g>
-      <text x="27" y="42" fontFamily="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" fontWeight="800" fontSize="12.5" letterSpacing="-.3" fill="#121212">KYMPPI</text>
-      <text x="27" y="55" fontFamily="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" fontWeight="800" fontSize="12.5" letterSpacing="-.3" fill="#121212">KORTTI</text>
     </svg>
   );
 }
