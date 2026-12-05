@@ -36,6 +36,7 @@ const LAND_ICONS = {
   lock: { stroke: 'M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3' },
   pin: { stroke: 'M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z' },
   chat: { stroke: 'M4 5.5h16v10.5H9.5L5 19.5V16H4z' },
+  phone: { stroke: 'M6.6 3.5h3l1.5 4.2-2.1 1.4a11 11 0 0 0 5.9 5.9l1.4-2.1 4.2 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z' },
 };
 function LandIcon({ name, size = 16, className }) {
   const icon = LAND_ICONS[name];
@@ -477,6 +478,30 @@ function Clubs() {
   );
 }
 
+const PHONE_SHOWN = '050 326 0441';
+const PHONE_TEL = '+358503260441';
+
+function Maker() {
+  return (
+    <section className="maker" id="tekija">
+      <div className="maker-card">
+        <img className="maker-photo" src="assets/eelis-puro.webp" alt="Eelis Puro mailan kanssa" width="720" height="720" loading="lazy" />
+        <div className="maker-text">
+          <span className="maker-eyebrow">Kuka tätä tekee?</span>
+          <h2>Moi, olen Eelis!</h2>
+          <p>Pelasin junnuna tennistä ja pelaan edelleen. Opiskelen Aallossa, ja sama juttu toistuu koko ajan: kaveri peruu, eikä uutta pelikaveria löydy mistään. Siksi teen Krossia.</p>
+          <p className="maker-goal">Tavoite: <strong>100 tennispelaajaa Helsingistä</strong> listalle ennen avausta 7.1.</p>
+          <p>Jos tulee kysyttävää tai keksit jotain, missä voisin auttaa, soita tai laita viestiä. Vastaan ihan itse!</p>
+          <div className="maker-actions">
+            <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />{PHONE_SHOWN}</a>
+            <a className="btn-lime maker-join" href="#liity">Muista liittyä listalle</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function JoinEnd() {
   return (
     <section className="wl-end closing-photo" id="liity">
@@ -509,6 +534,7 @@ function App() {
       <div className="krossi-root wl-more" style={{ '--paper': '#FFFFFF', '--hscale': 1 }}>
         <Features />
         <Clubs />
+        <Maker />
       </div>
       <JoinEnd />
       <SmallFooter />
