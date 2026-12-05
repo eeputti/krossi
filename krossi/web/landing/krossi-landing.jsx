@@ -343,30 +343,51 @@ function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Kutsu kaveri
   return children ? <div className="wl-prize">{inner}</div> : <a className="wl-prize" href="/arvonta">{inner}</a>;
 }
 
-// Kymppikortti drawn as a white gift card wrapped in a gold ribbon (both ways) with a bow; same look as the Instagram ad.
+// Kymppikortti drawn as a white gift card wrapped in a satin gold ribbon (both ways) with a bow; same look as the Instagram ad.
 function GiftCard() {
   const font = '-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif';
   return (
     <svg className="wl-prize-card" viewBox="0 0 100 64" width="100" height="64">
       <defs>
-        <linearGradient id="wlGold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#B8860B" /><stop offset=".45" stopColor="#F7D774" /><stop offset=".7" stopColor="#D4A73A" /><stop offset="1" stopColor="#9C7212" />
-        </linearGradient>
-        <clipPath id="wlCardClip"><rect width="100" height="64" rx="6" /></clipPath>
+        <linearGradient id="wl-rbV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#B8860B"/><stop offset=".4" stopColor="#F7D774"/><stop offset=".6" stopColor="#E8B94A"/><stop offset="1" stopColor="#A97A12"/></linearGradient>
+  <linearGradient id="wl-rbH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B8860B"/><stop offset=".4" stopColor="#F7D774"/><stop offset=".6" stopColor="#E8B94A"/><stop offset="1" stopColor="#A97A12"/></linearGradient>
+  <linearGradient id="wl-bgLight" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stopColor="#FFE9A3"/><stop offset=".35" stopColor="#F2C94C"/><stop offset=".75" stopColor="#D4A12A"/><stop offset="1" stopColor="#A9780F"/>
+  </linearGradient>
+  <linearGradient id="wl-bgDark" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stopColor="#7A5408"/><stop offset=".6" stopColor="#A57A16"/><stop offset="1" stopColor="#C9962A"/>
+  </linearGradient>
+  <linearGradient id="wl-bgTail" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stopColor="#C08F22"/><stop offset=".5" stopColor="#F0C75A"/><stop offset="1" stopColor="#B8861A"/>
+  </linearGradient>
+  <radialGradient id="wl-bgKnot" cx=".4" cy=".35" r=".75">
+    <stop offset="0" stopColor="#FFF0B8"/><stop offset=".45" stopColor="#E9B940"/><stop offset="1" stopColor="#9C700F"/>
+  </radialGradient>
+  <filter id="wl-bgShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#5a3d00" floodOpacity=".35"/></filter>
+        <clipPath id="wl-cardClip"><rect width="100" height="64" rx="6" /></clipPath>
       </defs>
       <rect width="100" height="64" rx="6" fill="#fff" />
-      <g clipPath="url(#wlCardClip)">
-        <rect x="70" y="0" width="8" height="64" fill="url(#wlGold)" />
-        <rect x="0" y="18" width="100" height="8" fill="url(#wlGold)" />
+      <g clipPath="url(#wl-cardClip)">
+        <rect x="70" y="0" width="8" height="64" fill="url(#wl-rbV)" />
+        <rect x="0" y="18" width="100" height="8" fill="url(#wl-rbH)" />
       </g>
-      <text x="8" y="12" fontFamily={font} fontWeight="700" fontSize="5.2" fill="#6A6A6A">10 × kenttävuoro</text>
       <text x="8" y="44" fontFamily={font} fontWeight="800" fontSize="12" letterSpacing="-.3" fill="#121212">KYMPPI</text>
       <text x="8" y="57" fontFamily={font} fontWeight="800" fontSize="12" letterSpacing="-.3" fill="#121212">KORTTI</text>
       <g transform="translate(74 22)">
-        <path d="M0 0 C-5 -12 -18 -14 -18 -6 C-18 1 -7 2 0 0 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
-        <path d="M0 0 C5 -12 18 -14 18 -6 C18 1 7 2 0 0 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
-        <path d="M-1 1 L-8 15 L-4 14 L-2 16 Z M1 1 L8 15 L4 14 L2 16 Z" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".5" />
-        <ellipse cx="0" cy="0" rx="4" ry="3.5" fill="url(#wlGold)" stroke="#9C7212" strokeWidth=".6" />
+        <g filter="url(#wl-bgShadow)">
+  <path d="M-1.5 2 C-4 7 -7 12 -11 18 L-7.2 16.6 L-5.6 20.4 C-3 14 -0.8 8 1 3 Z" fill="url(#wl-bgTail)"/>
+  <path d="M1.5 2 C4 7 7 12 11 18 L7.2 16.6 L5.6 20.4 C3 14 0.8 8 -1 3 Z" fill="url(#wl-bgTail)"/>
+  <path d="M-1 3 C-2.6 8 -4.4 13 -5.6 20.4 L-4.6 18 C-3.2 12.5 -1.6 8 0 3.5 Z M1 3 C2.6 8 4.4 13 5.6 20.4 L4.6 18 C3.2 12.5 1.6 8 0 3.5 Z" fill="#8a6008" opacity=".35"/>
+  <path d="M-2 0.5 C-6 -9 -14 -14.5 -19 -11.5 C-23 -9 -21 -1 -14 1.8 C-10 3.2 -5 2.6 -2 1.6 Z" fill="url(#wl-bgLight)"/>
+  <path d="M-3 0.6 C-7 -4.5 -12.5 -7 -15.5 -5.6 C-17.5 -4.6 -15.5 -1 -11 0.6 C-8 1.5 -5 1.3 -3 0.9 Z" fill="url(#wl-bgDark)"/>
+  <path d="M2 0.5 C6 -9 14 -14.5 19 -11.5 C23 -9 21 -1 14 1.8 C10 3.2 5 2.6 2 1.6 Z" fill="url(#wl-bgLight)"/>
+  <path d="M3 0.6 C7 -4.5 12.5 -7 15.5 -5.6 C17.5 -4.6 15.5 -1 11 0.6 C8 1.5 5 1.3 3 0.9 Z" fill="url(#wl-bgDark)"/>
+  <path d="M-5 -4.5 C-8.5 -9.5 -14 -12.6 -17.6 -10.6" fill="none" stroke="#FFF6D6" strokeWidth="1" strokeLinecap="round" opacity=".85"/>
+  <path d="M5 -4.5 C8.5 -9.5 14 -12.6 17.6 -10.6" fill="none" stroke="#FFF6D6" strokeWidth="1" strokeLinecap="round" opacity=".85"/>
+  <rect x="-3.6" y="-3.4" width="7.2" height="6.8" rx="2.4" fill="url(#wl-bgKnot)"/>
+  <path d="M-1.3 -2.6 L-1 2.6 M1.3 -2.6 L1 2.6" fill="none" stroke="#8a6008" strokeWidth=".35" opacity=".45" strokeLinecap="round"/>
+  <path d="M-2.2 -2.2 C-1 -2.9 1 -2.9 2.2 -2.2" fill="none" stroke="#FFF6D6" strokeWidth=".55" opacity=".8" strokeLinecap="round"/>
+</g>
       </g>
     </svg>
   );
