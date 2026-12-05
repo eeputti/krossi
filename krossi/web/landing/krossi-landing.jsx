@@ -279,6 +279,9 @@ function JoinPill() {
       const res = r.ok ? await r.json() : null;
       if (!res || typeof res.place !== 'number') throw new Error('join failed');
       setState({ status: 'done', place: res.place, code: res.code || null });
+      // Meta Pixel Lead (for Instagram ads): only when the pixel is loaded = the visitor accepted cookies.
+      // Nothing personal goes along, not even the e-mail address.
+      try { if (window._krossiPixelLoaded && typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'odotuslista' }); } catch {}
     } catch {
       setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
     }
