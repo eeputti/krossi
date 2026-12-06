@@ -552,6 +552,28 @@ window.krossiLoadPixel = function () {
   #krossi-cookie-reject { border-color: var(--line-strong) !important; border-radius: 999px !important; color: var(--ink) !important; }
   #krossi-cookie-accept { background: var(--dark) !important; border-radius: 999px !important; }
 
+  /* own first-visit cookie banner (2026-12-06): ball + Joo / Ei kiitos, both one tap on the first view */
+  #kc-banner { position: fixed; z-index: 10000; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: min(440px, calc(100vw - 24px)); box-sizing: border-box; background: #fff; color: #121212; border-radius: 24px;
+    padding: 20px 20px 18px; box-shadow: 0 24px 60px -18px rgba(0,0,0,.45); display: grid; grid-template-columns: 64px 1fr; gap: 14px 16px;
+    align-items: center; font-family: inherit; animation: kc-in .42s cubic-bezier(.2,1.3,.4,1) both; }
+  #kc-banner.kc-out { animation: kc-leave .26s ease-in both; }
+  .kc-ball { width: 64px; height: 64px; animation: kc-bounce .9s .25s cubic-bezier(.3,1.6,.5,1) both; }
+  .kc-text { display: flex; flex-direction: column; gap: 4px; }
+  .kc-text b { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .kc-text span { font-size: 14px; line-height: 1.45; color: #555; }
+  .kc-text a { color: #121212; font-weight: 700; }
+  .kc-btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kc-btns button { font: inherit; font-size: 16px; font-weight: 800; min-height: 50px; border-radius: 999px; cursor: pointer; }
+  .kc-yes { background: var(--lime, #CFE414); color: #121212; border: none; }
+  .kc-no { background: #fff; color: #121212; border: 1.5px solid #D6D6D6; }
+  .kc-yes:hover { filter: brightness(.96); }
+  .kc-no:hover { border-color: #121212; }
+  @keyframes kc-in { from { opacity: 0; transform: translate(-50%, 40px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes kc-leave { to { opacity: 0; transform: translate(-50%, 30px); } }
+  @keyframes kc-bounce { 0% { transform: translateY(-26px) rotate(-30deg); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #kc-banner, .kc-ball { animation: none; } }
+
   @media (prefers-reduced-motion: reduce) {
     .btn-lime, .btn-outline, .btn-dark, .btn-ghost, .upcoming-card, .demo-window, .store-badge { transition: none; }
   }
@@ -673,8 +695,44 @@ window.krossiLoadPixel = function () {
   <div id="root"></div>
   <script type="text/babel" src="lib/tweaks-panel.jsx"></script>
   <script type="text/babel" src="lib/krossi-landing.jsx"></script>
-  <!-- no banner popping up on its own here: Evästeasetukset in the footer opens it -->
+  <!-- the shared banner (lib/cookie-consent.js, also Koutsi) stays quiet here: this page shows its own
+       ball banner below on the first visit, same localStorage key, same krossiLoadPixel -->
   <script>window.krossiCookieNoAutoBanner = true;</script>
   <script src="lib/cookie-consent.js"></script>
+  <script>
+  (function () {
+    var KEY = 'krossi_cookie_consent';
+    function close(el) { el.classList.add('kc-out'); setTimeout(function () { el.remove(); }, 260); }
+    function show() {
+      var old = document.getElementById('kc-banner'); if (old) old.remove();
+      var el = document.createElement('div');
+      el.id = 'kc-banner';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', 'Evästeet');
+      el.innerHTML =
+        '<img class="kc-ball" src="assets/krossi-ball.png" alt="" width="64" height="64">' +
+        '<div class="kc-text"><b>Sallitko evästeet? 🎾</b>' +
+        '<span>Niillä näemme, mistä löysit Krossin, ja osaamme kertoa siitä muillekin tennispelaajille. ' +
+        '<a href="/tietosuoja">Lue lisää</a></span></div>' +
+        '<div class="kc-btns">' +
+        '<button type="button" class="kc-no">Ei kiitos</button>' +
+        '<button type="button" class="kc-yes">Joo, sallin</button>' +
+        '</div>';
+      document.body.appendChild(el);
+      el.querySelector('.kc-yes').onclick = function () {
+        try { localStorage.setItem(KEY, 'accepted'); } catch (e) {}
+        if (typeof window.krossiLoadPixel === 'function') window.krossiLoadPixel();
+        close(el);
+      };
+      el.querySelector('.kc-no').onclick = function () {
+        try { localStorage.setItem(KEY, 'rejected'); } catch (e) {}
+        close(el);
+      };
+    }
+    window.krossiOpenCookieSettings = show;
+    var c = null; try { c = localStorage.getItem(KEY); } catch (e) {}
+    if (c !== 'accepted' && c !== 'rejected') setTimeout(show, 600);
+  })();
+  </script>
 </body>
 </html>
