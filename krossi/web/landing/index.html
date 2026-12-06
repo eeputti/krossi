@@ -272,7 +272,10 @@ window.krossiLoadPixel = function () {
   /* ── maker (who builds Krossi) ── */
   .maker { max-width: 1120px; margin: 0 auto; padding: 0 22px clamp(48px,8vw,96px); }
   .maker-card { display: flex; align-items: center; gap: clamp(22px,5vw,64px); }
-  .maker-photo { width: clamp(220px,34vw,400px); height: auto; aspect-ratio: 1; flex-shrink: 0; display: block; }
+  .maker-ball { position: relative; width: clamp(170px,22vw,240px); aspect-ratio: 1; flex-shrink: 0; }
+  .maker-ball svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .maker-photo { position: absolute; inset: 13%; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 3px #F0F8BE; }
+  .maker-photo img { position: absolute; width: 171.4%; height: auto; max-width: none; left: -83.3%; top: -38%; display: block; }
   .maker-text { flex: 1; min-width: 0; max-width: 56ch; }
   .maker-eyebrow { display: inline-block; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 13px; padding: 5px 11px; border-radius: 999px; margin-bottom: 14px; }
   .maker-text h2 { margin: 0 0 14px; font-size: clamp(1.9rem,5vw,2.8rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.025em; color: var(--ink); }
@@ -285,7 +288,7 @@ window.krossiLoadPixel = function () {
   .maker-join { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 22px; border-radius: 999px; font-weight: 800; font-size: 1.02rem; text-decoration: none; }
   @media (max-width: 779px) {
     .maker-card { flex-direction: column; align-items: stretch; gap: 6px; }
-    .maker-photo { width: min(78%, 300px); margin: 0 auto; }
+    .maker-ball { width: 180px; margin: 0 auto 14px; }
     .maker-actions > a { flex: 1 1 100%; justify-content: center; }
   }
 
