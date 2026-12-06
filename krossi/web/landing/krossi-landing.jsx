@@ -499,6 +499,8 @@ function Maker() {
             <path d={MAKER_BALL_SEAMS} fill="#F0F8BE" clipPath="url(#maker-ball-clip)" />
           </svg>
           <div className="maker-photo"><img src="assets/eelis-puro.webp" alt="Eelis Puro" width="720" height="720" loading="lazy" /></div>
+          {/* the same picture again, cut to the arm and racket only, so the racket reaches out over the ball */}
+          <img className="maker-racket" src="assets/eelis-puro.webp" alt="" aria-hidden="true" width="720" height="720" loading="lazy" />
         </div>
         <div className="maker-text">
           <span className="maker-eyebrow">Kuka tätä tekee?</span>
