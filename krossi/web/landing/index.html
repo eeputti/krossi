@@ -272,11 +272,13 @@ window.krossiLoadPixel = function () {
   /* ── maker (who builds Krossi) ── */
   .maker { max-width: 1120px; margin: 0 auto; padding: 0 22px clamp(48px,8vw,96px); }
   .maker-card { display: flex; align-items: center; gap: clamp(22px,5vw,64px); }
-  .maker-ball { position: relative; width: clamp(190px,24vw,260px); aspect-ratio: 1; flex-shrink: 0; }
+  /* photo crop: a 470 px circle centred on the face at (540,345) of the 720 px picture; inner circle = 74 % of the ball.
+     .maker-racket = the same picture cut along the sleeve seam, so the arm and racket reach out over the ball */
+  .maker-ball { --w: clamp(190px,24vw,260px); position: relative; width: var(--w); aspect-ratio: 1; flex-shrink: 0; margin-left: calc(var(--w) * .27); }
   .maker-ball svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .maker-photo { position: absolute; inset: 13%; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 3px #F0F8BE; }
-  .maker-photo img { position: absolute; width: 144%; height: auto; max-width: none; left: -36%; top: -34%; display: block; }
-  .maker-racket { position: absolute; width: 106.56%; height: auto; max-width: none; left: -13.64%; top: -12.16%; display: block; pointer-events: none; clip-path: polygon(23.6% 0.0%, 45.8% 0.0%, 45.8% 34.7%, 59.7% 58.3%, 41.7% 86.1%, 27.8% 87.2%, 8.3% 97.2%, 5.6% 55.6%); }
+  .maker-photo img { position: absolute; width: 153.19%; height: auto; max-width: none; left: -64.89%; top: -23.4%; display: block; }
+  .maker-racket { position: absolute; width: 113.36%; height: auto; max-width: none; left: -35.02%; top: -4.32%; display: block; pointer-events: none; clip-path: polygon(23.6% 0.0%, 45.8% 0.0%, 45.8% 41.7%, 50.0% 52.8%, 53.5% 62.5%, 54.2% 69.4%, 52.8% 76.4%, 50.7% 81.2%, 47.9% 83.3%, 35.4% 85.0%, 27.8% 87.5%, 8.3% 97.2%, 5.6% 55.6%); }
   .maker-text { flex: 1; min-width: 0; max-width: 56ch; }
   .maker-eyebrow { display: inline-block; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 13px; padding: 5px 11px; border-radius: 999px; margin-bottom: 14px; }
   .maker-text h2 { margin: 0 0 14px; font-size: clamp(1.9rem,5vw,2.8rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.025em; color: var(--ink); }
@@ -289,7 +291,7 @@ window.krossiLoadPixel = function () {
   .maker-join { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 22px; border-radius: 999px; font-weight: 800; font-size: 1.02rem; text-decoration: none; }
   @media (max-width: 779px) {
     .maker-card { flex-direction: column; align-items: stretch; gap: 6px; }
-    .maker-ball { width: 210px; margin: 34px auto 14px; }
+    .maker-ball { --w: 210px; margin: 14px auto 14px; transform: translateX(calc(var(--w) * .13)); }
     .maker-actions > a { flex: 1 1 100%; justify-content: center; }
   }
 
