@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 64" width="1000" height="640">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#B8860B"/><stop offset=".45" stop-color="#F7D774"/><stop offset=".7" stop-color="#D4A73A"/><stop offset="1" stop-color="#9C7212"/>
+        </linearGradient>
+        <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        
+  <linearGradient id="rbV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8860B"/><stop offset=".4" stop-color="#F7D774"/><stop offset=".6" stop-color="#E8B94A"/><stop offset="1" stop-color="#A97A12"/></linearGradient>
+  <linearGradient id="rbH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8860B"/><stop offset=".4" stop-color="#F7D774"/><stop offset=".6" stop-color="#E8B94A"/><stop offset="1" stop-color="#A97A12"/></linearGradient>
+  <linearGradient id="bgLight" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFE9A3"/><stop offset=".35" stop-color="#F2C94C"/><stop offset=".75" stop-color="#D4A12A"/><stop offset="1" stop-color="#A9780F"/>
+  </linearGradient>
+  <linearGradient id="bgDark" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7A5408"/><stop offset=".6" stop-color="#A57A16"/><stop offset="1" stop-color="#C9962A"/>
+  </linearGradient>
+  <linearGradient id="bgTail" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#C08F22"/><stop offset=".5" stop-color="#F0C75A"/><stop offset="1" stop-color="#B8861A"/>
+  </linearGradient>
+  <radialGradient id="bgKnot" cx=".4" cy=".35" r=".75">
+    <stop offset="0" stop-color="#FFF0B8"/><stop offset=".45" stop-color="#E9B940"/><stop offset="1" stop-color="#9C700F"/>
+  </radialGradient>
+  <filter id="bgShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#5a3d00" flood-opacity=".35"/></filter>
+
+        <clipPath id="clip"><rect width="100" height="64" rx="6"/></clipPath>
+      </defs>
+      <rect width="100" height="64" rx="6" fill="#fff"/>
+      <g clip-path="url(#clip)">
+        <rect x="70" y="0" width="8" height="64" fill="url(#rbV)"/>
+        <rect x="0" y="18" width="100" height="8" fill="url(#rbH)"/>
+        
+      </g>
+      <text x="8" y="44" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-weight="800" font-size="11.5" letter-spacing="-.3" fill="#121212">KYMPPI</text>
+      <text x="8" y="56" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-weight="800" font-size="11.5" letter-spacing="-.3" fill="#121212">KORTTI</text>
+      <g id="bow" transform="translate(74 22)">
+        <g id="bowIn">
+<g filter="url(#bgShadow)">
+  <path d="M-1.5 2 C-4 7 -7 12 -11 18 L-7.2 16.6 L-5.6 20.4 C-3 14 -0.8 8 1 3 Z" fill="url(#bgTail)"/>
+  <path d="M1.5 2 C4 7 7 12 11 18 L7.2 16.6 L5.6 20.4 C3 14 0.8 8 -1 3 Z" fill="url(#bgTail)"/>
+  <path d="M-1 3 C-2.6 8 -4.4 13 -5.6 20.4 L-4.6 18 C-3.2 12.5 -1.6 8 0 3.5 Z M1 3 C2.6 8 4.4 13 5.6 20.4 L4.6 18 C3.2 12.5 1.6 8 0 3.5 Z" fill="#8a6008" opacity=".35"/>
+  <path d="M-2 0.5 C-6 -9 -14 -14.5 -19 -11.5 C-23 -9 -21 -1 -14 1.8 C-10 3.2 -5 2.6 -2 1.6 Z" fill="url(#bgLight)"/>
+  <path d="M-3 0.6 C-7 -4.5 -12.5 -7 -15.5 -5.6 C-17.5 -4.6 -15.5 -1 -11 0.6 C-8 1.5 -5 1.3 -3 0.9 Z" fill="url(#bgDark)"/>
+  <path d="M2 0.5 C6 -9 14 -14.5 19 -11.5 C23 -9 21 -1 14 1.8 C10 3.2 5 2.6 2 1.6 Z" fill="url(#bgLight)"/>
+  <path d="M3 0.6 C7 -4.5 12.5 -7 15.5 -5.6 C17.5 -4.6 15.5 -1 11 0.6 C8 1.5 5 1.3 3 0.9 Z" fill="url(#bgDark)"/>
+  <path d="M-5 -4.5 C-8.5 -9.5 -14 -12.6 -17.6 -10.6" fill="none" stroke="#FFF6D6" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+  <path d="M5 -4.5 C8.5 -9.5 14 -12.6 17.6 -10.6" fill="none" stroke="#FFF6D6" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+  <rect x="-3.6" y="-3.4" width="7.2" height="6.8" rx="2.4" fill="url(#bgKnot)"/>
+  <path d="M-1.3 -2.6 L-1 2.6 M1.3 -2.6 L1 2.6" fill="none" stroke="#8a6008" stroke-width=".35" opacity=".45" stroke-linecap="round"/>
+  <path d="M-2.2 -2.2 C-1 -2.9 1 -2.9 2.2 -2.2" fill="none" stroke="#FFF6D6" stroke-width=".55" opacity=".8" stroke-linecap="round"/>
+</g>
+        </g>
+      </g>
+    </svg>
