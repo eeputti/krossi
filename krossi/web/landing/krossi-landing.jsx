@@ -453,7 +453,7 @@ function JoinPill({ slot = 0 }) {
       </label>
       {state.status === 'error'
         ? <p className="wl-note wl-error" role="alert">{state.message}</p>
-        : <p className="wl-note wl-legal"><b>Luo profiili, niin olet mukana arvonnassa.</b> Jatkamalla hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>.</p>}
+        : <p className="wl-note wl-legal">Jatkamalla hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>.</p>}
     </form>
   );
 }
@@ -465,7 +465,7 @@ const FLOATERS = [
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
 // The picture stays the tube + ball so people see something real they can win.
-function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Arvotaan, kun meitä on 100. Luo profiili, niin olet mukana arvonnassa. Jokainen kaveri, joka tekee profiilin linkilläsi, on sinulle uusi arpa.<br />10 pallotuubia jaossa joka tapauksessa!</>, children }) {
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Luo profiili, niin olet mukana arvonnassa. Kutsu kavereita, niin saat lisäarpoja!</>, children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
@@ -476,6 +476,7 @@ function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Arvotaan, k
       <span className="wl-prize-text">
         <strong>{title}</strong>
         <span>{text}</span>
+        <em className="wl-prize-plus">+ 10 pallotuubia</em>
         {children}
       </span>
     </>
@@ -619,7 +620,7 @@ function Clubs() {
         <div className="clubs-text">
           <h2>Hallille, seuralle tai{' '}<br />valmentajalle?</h2>
           <p>Krossi voi auttaa kokoamaan paikalliset pelaajat, tapahtumat ja ilmoitukset yhteen selkeään kanavaan.</p>
-          <a href="mailto:eelispuro@gmail.com" className="btn-outline btn-lg">Ota yhteyttä</a>
+          <a href="https://koutsi.krossi.app/yhteys" className="btn-outline btn-lg">Ota yhteyttä</a>
         </div>
         <div className="clubs-deco" aria-hidden="true"><img src={BALL} alt="" /></div>
       </div>
@@ -676,8 +677,8 @@ function JoinEnd() {
   }
   return (
     <section className="wl-end closing-photo" id="liity">
-      <h2>Luo profiilisi</h2>
-      <p>Krossi aukeaa Helsingissä 7.1. Valmis profiili on arpa: kun meitä on 100, arvomme kymppikortin halliin!</p>
+      <h2>Luo profiili</h2>
+      <p>Liity arvontaan! Krossi aukeaa 7.1.</p>
       <JoinPill slot={1} />
     </section>
   );
@@ -689,7 +690,7 @@ function SmallFooter() {
       <Wordmark size={22} />
       <nav>
         <a href="https://koutsi.krossi.app">Valmentajille: Krossi Koutsi</a>
-        <a href="mailto:eelispuro@gmail.com">Ota yhteyttä</a>
+        <a href="https://koutsi.krossi.app/yhteys">Ota yhteyttä</a>
         <a href="#" onClick={e => { e.preventDefault(); window.krossiOpenCookieSettings && window.krossiOpenCookieSettings(); }}>Evästeasetukset</a>
       </nav>
       <span>© 2026 Krossi</span>
