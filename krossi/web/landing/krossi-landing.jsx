@@ -268,6 +268,7 @@ function GoalMeter() {
       <p className="wl-count">
         <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Listalla on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa listalla. Kun meitä on 100, arvomme kymppikortin!'}
       </p>
+      <p className="wl-count wl-count-sure">Ja 10 pallotuubia arvotaan joka tapauksessa!</p>
     </div>
   );
 }
