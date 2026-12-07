@@ -53,22 +53,3 @@ export function AuthLayout({ hero, pitch = false, children }) {
     </div>
   );
 }
-
-/** The small way-out links under the form. */
-export function AuthLinks() {
-  return (
-    <nav className="auth-links" aria-label="Muut vaihtoehdot">
-      <a className="auth-demo-link" href="/demo">
-        <span className="auth-demo-link-icon"><Icon name="play" size={16} /></span>
-        <span className="auth-demo-link-text">
-          <span className="auth-demo-link-title">Kokeile ensin demoa</span>
-          <span className="auth-demo-link-sub">Selaa pelejä ja pelaajia ilman tiliä</span>
-        </span>
-        <Icon name="arrow-right" size={18} className="auth-demo-link-arrow" />
-      </a>
-      <a className="auth-koutsi-link" href="https://koutsi.krossi.app">
-        Etsitkö Krossi Koutsia? <span aria-hidden="true">→</span>
-      </a>
-    </nav>
-  );
-}

@@ -2,7 +2,7 @@
 import { Component, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, isDemo } from '../api/index.js';
-import { isLaunched } from '../lib/constants.js';
+import { useLaunched } from './hooks.js';
 import { WaitlistScreen } from '../screens/waitlist/WaitlistScreen.jsx';
 import { ProfileEditScreen } from '../screens/profile/ProfileEditScreen.jsx';
 import { ConfirmProvider, ErrorState, TennisBall, ToastProvider, confetti, useToast } from '../ui/index.js';
@@ -175,6 +175,7 @@ function Gate() {
   useAuthLinkError();
   useLoginLinkReturn(session.loading ? null : session.user?.id);
   useClaimVisitBookings();
+  const launched = useLaunched(); // flips at LAUNCH_AT in an open tab too
 
   // Back from Google / Apple to the booking page the sign-in started from (bookingAccount.js).
   const bookingReturn = session.user && !session.loading ? peekBookingReturn() : null;
@@ -236,7 +237,7 @@ function Gate() {
   // Before the launch the app is locked: a finished profile is a place in the queue. Admins and
   // the demo get in (session.isAdmin is null while it's still being checked).
   if (isDemo && /[?&]jono\b/.test(window.location.search)) return <WaitlistScreen />; // preview: /demo?jono
-  if (!isDemo && !isLaunched() && session.isAdmin !== true) {
+  if (!isDemo && !launched && session.isAdmin !== true) {
     if (session.isAdmin == null) return <Splash />;
     // the queue screen's Muokkaa profiilia: own profile can be edited before the opening too
     if (route.name === 'profileEdit') return <ProfileEditScreen />;

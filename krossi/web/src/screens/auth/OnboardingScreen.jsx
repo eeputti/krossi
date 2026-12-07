@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/index.js';
 import { INVITE_CODE_KEY, WAITLIST_REF_KEY, authStore } from '../../app/App.jsx';
-import { useBusy, useIsDesktop } from '../../app/hooks.js';
+import { useBusy, useIsDesktop, useLaunched } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
-import { AGE_RANGES, CITIES, COMPETITION_CLASSES, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS, isLaunched } from '../../lib/constants.js';
+import { AGE_RANGES, CITIES, CITIES_LAUNCH_FIRST, COMPETITION_CLASSES, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS, isLaunched } from '../../lib/constants.js';
 import { firstName } from '../../lib/format.js';
 import { Avatar, Button, ChipSelect, Icon, Input, ProgressBar, Spinner, Toggle, confetti, useToast } from '../../ui/index.js';
 import { useInviter } from './useInviter.js';
@@ -16,9 +16,10 @@ import { useInviter } from './useInviter.js';
 const cx = (...c) => c.filter(Boolean).join(' ');
 
 // The launch city first; 'Helsinki' covers the whole capital area (Espoo and Vantaa too).
-// Before the opening Krossi starts in Helsinki only (krossi.app arvonta), so that is the one choice.
-const PRE_LAUNCH = !isLaunched();
-const CITY_OPTIONS = (PRE_LAUNCH ? [LAUNCH_CITY] : [LAUNCH_CITY, ...CITIES.filter((c) => c !== LAUNCH_CITY)]).map((c) => ({ value: c, label: c }));
+// Before the opening Krossi starts in Helsinki only (krossi.app arvonta), so that is the one choice;
+// after it Helsinki is first and preselected, other cities can still be picked. Decided at render
+// (useLaunched), not at module load: a tab opened before 7.1. 07:00 switches by itself.
+const cityOptions = (preLaunch) => (preLaunch ? [LAUNCH_CITY] : CITIES_LAUNCH_FIRST).map((c) => ({ value: c, label: c }));
 
 // A half-made profile survives a closed tab (like Koutsi's Täydennä profiiliasi): kept in this
 // browser only, per account, and dropped once the profile is saved.
@@ -93,6 +94,7 @@ function Step({ n, title, hint, done, optional, flagged, stepRef, children }) {
 
 export function OnboardingScreen() {
   const { user, profile: existing, setProfile, refreshProfile } = useSession();
+  const PRE_LAUNCH = !useLaunched();
   // `existing` = a profile Krossi Koutsi created; prefill from it and keep its private flag
   // unless the player explicitly opts in to the Krossi player search. The booking site's quick
   // account (a name only, user.bookingProfile) is a new Krossi player: prefilled, nothing about Koutsi.
@@ -106,7 +108,7 @@ export function OnboardingScreen() {
   const draft = useMemo(() => readDraft(user?.id), [user?.id]);
   const [name, setName] = useState(() => draft.name || (existing?.name && existing.name !== 'Pelaaja' ? existing.name : prefillName(user)));
   const [age, setAge] = useState(() => draft.age || existing?.ageRange || '');
-  const [city, setCity] = useState(() => (PRE_LAUNCH ? LAUNCH_CITY : CITIES.includes(existing?.city) ? existing.city : ''));
+  const [city, setCity] = useState(() => (CITIES.includes(existing?.city) && !PRE_LAUNCH ? existing.city : LAUNCH_CITY));
   const [skill, setSkill] = useState(() => draft.skill || '');
   const [classes, setClasses] = useState(() => (Array.isArray(draft.classes) ? draft.classes : []));
   const [styles, setStyles] = useState(() => (Array.isArray(draft.styles) ? draft.styles : []));
@@ -196,15 +198,19 @@ export function OnboardingScreen() {
       try {
         const saved = await api.profile.saveMine(user.id, input);
         // the profile is done: my lot in the krossi.app arvonta (+ the inviter's, if I came with a ?ref)
+        // Only before the opening: after it there is no arvonta (and a lot would queue the waitlist mails).
         let lotOk = false;
-        try {
-          await api.invites.claimWaitlist({ ref: authStore.get(WAITLIST_REF_KEY), adult, face: adult && face });
-          authStore.remove(WAITLIST_REF_KEY);
-          lotOk = true;
-        } catch { /* the queue screen claims again */ }
+        const lotTime = !isLaunched();
+        if (lotTime) {
+          try {
+            await api.invites.claimWaitlist({ ref: authStore.get(WAITLIST_REF_KEY), adult, face: adult && face });
+            authStore.remove(WAITLIST_REF_KEY);
+            lotOk = true;
+          } catch { /* the queue screen claims again */ }
+        }
         try { localStorage.removeItem(draftKey(user.id)); } catch { /* ignore */ }
         confetti();
-        toast(PRE_LAUNCH && lotOk
+        toast(lotTime && lotOk
           ? `Valmista, ${firstName(saved?.name || input.name)}! Olet mukana arvonnassa 🎾`
           : `Tervetuloa Krossiin, ${firstName(saved?.name || input.name)}! 🎾`, { icon: 'sparkles', duration: 4200 });
         if (saved) setProfile(saved);
@@ -312,12 +318,12 @@ export function OnboardingScreen() {
           title="Kotikaupunki"
           hint={PRE_LAUNCH
             ? 'Alkuun Helsinki, eli koko pääkaupunkiseutu, myös Espoo ja Vantaa. Muita kaupunkeja tulee myöhemmin.'
-            : 'Näet ensin tämän kaupungin pelit ja pelaajat. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa.'}
+            : 'Krossi on nyt auki Helsingissä, eli koko pääkaupunkiseudulla, myös Espoossa ja Vantaalla. Voit valita myös oman kaupunkisi.'}
           done={valid.city}
           flagged={isFlagged('city')}
           stepRef={refs.city}
         >
-          <ChipSelect options={CITY_OPTIONS} value={city} onChange={setCity} ariaLabel="Kotikaupunki" />
+          <ChipSelect options={cityOptions(PRE_LAUNCH)} value={city} onChange={setCity} ariaLabel="Kotikaupunki" />
         </Step>
 
         <Step n={4} title="Pelitaso" hint="Rehellinen arvio auttaa löytämään tasaisia pelejä." done={valid.skill} flagged={isFlagged('skill')} stepRef={refs.skill}>

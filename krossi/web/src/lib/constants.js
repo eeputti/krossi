@@ -21,6 +21,11 @@ export const BOOKING_ON = false;
 export const isLaunched = (now = Date.now()) => now >= Date.parse(LAUNCH_AT);
 
 export const CITIES = ['Lahti', 'Turku', 'Helsinki', 'Tampere', 'Oulu', 'Jyväskylä', 'Pori', 'Kuopio', 'Rovaniemi', 'Mikkeli'];
+// City pickers after the opening: the launch city first (CITIES itself keeps its order, its [0] is a fallback elsewhere).
+export const CITIES_LAUNCH_FIRST = [LAUNCH_CITY, ...CITIES.filter((c) => c !== LAUNCH_CITY)];
+// The krossi.app arvonta is drawn on the opening day; Koti shows my lots until the end of 14.1.
+export const DRAW_DAY_END = '2027-01-08T00:00:00+02:00';
+export const DRAW_CARD_UNTIL = '2027-01-15T00:00:00+02:00';
 
 // Kaupunkien keskipisteet: kartan oletuskeskitys ja etäisyyksien varakoordinaatti.
 export const CITY_CENTERS = {

@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import worker, {
+  KROSSI_LAUNCH_AT,
   formatShareTime,
+  frontPageMeta,
   gameShareMeta,
   injectShareMeta,
   inviteShareMeta,
@@ -646,6 +648,42 @@ test('share meta injection is skipped for non-HTML or non-200 asset responses', 
   // Without HTMLRewriter (e.g. a non-Workers runtime) the response passes through untouched.
   const plain = new Response(APP_SHELL, { headers: { 'content-type': 'text/html' } });
   assert.equal(injectShareMeta(plain, { title: 'x', description: 'y' }, null), plain);
+});
+
+// ── krossi.app front page share tags at the opening ─────────────────────────────────────────
+
+const FRONT_PAGE = `<!DOCTYPE html><html lang="fi"><head>
+<title>Krossi — Löydä uusia pelikavereita</title>
+<meta name="description" content="Liity Krossin odotuslistalle." />
+<meta property="og:title" content="Voita kymppikortti halliin! Liity Krossiin" />
+<meta property="og:description" content="Aukeaa Helsingissä 7.1." />
+<meta property="og:image" content="https://krossi.app/assets/og-kymppikortti.jpg" />
+<meta property="og:image:alt" content="Krossi aukeaa Helsingissä 7.1." />
+<meta name="twitter:title" content="Voita kymppikortti halliin! Liity Krossiin" />
+<meta name="twitter:description" content="Aukeaa Helsingissä 7.1." />
+<meta name="twitter:image" content="https://krossi.app/assets/og-kymppikortti.jpg" />
+</head><body></body></html>`;
+
+test('krossi.app front page keeps its own share tags before the opening, swaps them after', async () => {
+  const launch = Date.parse(KROSSI_LAUNCH_AT);
+  assert.equal(frontPageMeta(launch - 1), null);
+  const meta = frontPageMeta(launch);
+  assert.ok(meta && !/7\.1\.|odotuslist|arvon|kymppikortti/i.test(JSON.stringify(meta)), 'no pre-launch words after the opening');
+
+  const page = new Response(FRONT_PAGE, { headers: { 'content-type': 'text/html' } });
+  const html = await withRewriter(async () => (await injectShareMeta(page, meta)).text());
+  assert.match(html, /<title>Krossi — Löydä uusia pelikavereita<\/title>/);
+  assert.match(html, /og:title" content="Krossi on auki Helsingissä! Löydä pelikaveri"/);
+  assert.match(html, /og:image" content="https:\/\/krossi.app\/assets\/og-image.jpg"/);
+  assert.match(html, /twitter:image" content="https:\/\/krossi.app\/assets\/og-image.jpg"/);
+  assert.doesNotMatch(html, /7\.1\.|odotuslist|kymppikortti/);
+
+  // Today (before the opening) the worker serves the page untouched.
+  if (Date.now() < launch) {
+    const front = { ASSETS: { fetch: async () => new Response(FRONT_PAGE, { headers: { 'content-type': 'text/html' } }) } };
+    const response = await withRewriter(() => worker.fetch(new Request('https://krossi.app/'), front));
+    assert.equal(await response.text(), FRONT_PAGE);
+  }
 });
 
 // ── demo.krossi.app: the launch demo ──────────────────────────────────────────────────────────
