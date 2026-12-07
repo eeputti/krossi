@@ -39,8 +39,7 @@ const publicFiles = [
 const KROSSI_WEB_DIST = 'krossi/web/dist';
 const krossiFiles = [
   ['krossi/web/landing/index.html', 'index.html'],
-  ['krossi/web/landing/tweaks-panel.jsx', 'lib/tweaks-panel.jsx'],
-  ['krossi/web/landing/krossi-landing.jsx', 'lib/krossi-landing.jsx'],
+  ['dist/krossi-landing.js', 'dist/krossi-landing.js'],
   ['krossi/web/landing/arvonta.html', 'krossi-arvonta.html'],
   ['krossi/web/landing/tietosuoja.html', 'krossi-tietosuoja.html'],
   [`${KROSSI_WEB_DIST}/app.html`, 'app.html'],

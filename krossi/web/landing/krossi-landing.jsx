@@ -266,8 +266,19 @@ function refFromUrl() {
   try { return new URLSearchParams(window.location.search).get('ref') || null; } catch { return null; }
 }
 
-function JoinPill() {
-  const [email, setEmail] = React.useState('');
+// The shipped HTML is prerendered (scripts/prerender.mjs), so a visitor on a slow phone can type
+// before React mounts. index.html blocks the native submit until then and notes which form was sent;
+// here each pill takes over the address typed into its prerendered twin and, if that one was sent,
+// sends it right away — nothing typed is lost and nothing reloads the page.
+const PRE_MOUNT = (() => {
+  try {
+    const inputs = [...document.querySelectorAll('#root .wl-form input[type=email]')].map((i) => i.value || '');
+    return { emails: inputs, pending: typeof window.__krossiPendingForm === 'number' ? window.__krossiPendingForm : -1 };
+  } catch { return { emails: [], pending: -1 }; }
+})();
+
+function JoinPill({ slot = 0 }) {
+  const [email, setEmail] = React.useState(PRE_MOUNT.emails[slot] || '');
   const [state, setState] = React.useState({ status: 'idle' }); // idle | sending | done | error
   const valid = EMAIL_OK.test(email.trim());
   const submit = async (e) => {
@@ -286,6 +297,9 @@ function JoinPill() {
       setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
     }
   };
+  React.useEffect(() => {
+    if (PRE_MOUNT.pending === slot) { PRE_MOUNT.pending = -1; submit({ preventDefault() {} }); }
+  }, []);
   // Kutsu kaveri opens WhatsApp with a ready message (wa.me works on phones and on WhatsApp Web)
   const inviteLink = 'https://krossi.app/' + (state.code ? `?ref=${encodeURIComponent(state.code)}` : '');
   const inviteHref = 'https://wa.me/?text=' + encodeURIComponent(`Liity Krossiin, löydetään tennisseuraa! ${inviteLink}`);
@@ -409,7 +423,7 @@ function WaitHero({ count }) {
         <h1 className="wl-title">Pelataanko?</h1>
         <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
         <PrizeCard />
-        <JoinPill />
+        <JoinPill slot={0} />
         {count != null && <p className="wl-count">{count} pelaajaa jo listalla</p>}
       </div>
     </section>
@@ -523,7 +537,7 @@ function JoinEnd() {
     <section className="wl-end closing-photo" id="liity">
       <h2>Liity odotuslistalle</h2>
       <p>Krossi aukeaa Helsingissä 7.1. Kutsu kavereita ja voita kymppikortti halliin!</p>
-      <JoinPill />
+      <JoinPill slot={1} />
     </section>
   );
 }
@@ -544,6 +558,7 @@ function SmallFooter() {
 
 function App() {
   const count = useWaitlistCount();
+  React.useEffect(() => { window.__krossiMounted = true; }, []);
   return (
     <div className="tl-root">
       <WaitHero count={count} />

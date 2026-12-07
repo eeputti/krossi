@@ -20,6 +20,18 @@ window.krossiLoadPixel = function () {
 };
 </script>
 <!-- End Meta Pixel Code -->
+<script>
+// The page arrives prerendered, so a visitor on a slow phone can press send before React has
+// mounted. Stop the native submit (it would reload the page and lose the address) and note which
+// form it was: krossi-landing.jsx keeps the typed address and sends it as soon as it mounts.
+document.addEventListener('submit', function (e) {
+  if (window.__krossiMounted) return;
+  var form = e.target;
+  if (!form || !form.classList || !form.classList.contains('wl-form')) return;
+  e.preventDefault();
+  window.__krossiPendingForm = Array.prototype.indexOf.call(document.querySelectorAll('#root .wl-form'), form);
+}, true);
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Krossi — Löydä uusia pelikavereita</title>
@@ -63,9 +75,8 @@ window.krossiLoadPixel = function () {
 </script>
 
 <link rel="icon" type="image/png" href="assets/krossi-ball.png" />
-<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous" defer></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous" defer></script>
 <style>
   /* Same look as the player app (krossi/web/src/styles/tokens.css): flat and high-contrast on
      white — neutral greys, near-black for dark surfaces, lime as the one accent, borders and
@@ -695,8 +706,8 @@ window.krossiLoadPixel = function () {
 </head>
 <body>
   <div id="root"></div>
-  <script type="text/babel" src="lib/tweaks-panel.jsx"></script>
-  <script type="text/babel" src="lib/krossi-landing.jsx"></script>
+  <!-- precompiled by build.mjs from krossi/web/landing/krossi-landing.jsx (no in-browser Babel) -->
+  <script src="dist/krossi-landing.js" defer></script>
   <!-- the shared banner (lib/cookie-consent.js, also Koutsi) stays quiet here: this page shows its own
        ball banner below on the first visit, same localStorage key, same krossiLoadPixel -->
   <script>window.krossiCookieNoAutoBanner = true;</script>

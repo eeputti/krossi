@@ -39,6 +39,7 @@ function resolve(pathname) {
   if (pathname === '/krossi.webmanifest') return join(dist, 'krossi.webmanifest');
   if (pathname.startsWith('/assets/')) return join(repo, pathname);
   if (pathname === '/lib/cookie-consent.js') return join(repo, 'lib/cookie-consent.js');
+  if (pathname === '/dist/krossi-landing.js') return join(repo, 'dist/krossi-landing.js');
   if (pathname === '/' || pathname === '/index.html') return join(here, 'landing/index.html');
   if (pathname === '/arvonta') return join(here, 'landing/arvonta.html');
   if (pathname === '/tietosuoja') return join(here, 'landing/tietosuoja.html');
