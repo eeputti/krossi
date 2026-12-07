@@ -13,6 +13,15 @@ export function prizeLabel(w) {
   return w.prize === 'kymppikortti' ? 'Kymppikortti' : `Pallotuubi ${w.place}`;
 }
 
+/** The "Voitit!" mail's state for a saved winner (krossi-waitlist-welcome sends it right after the draw). */
+export function mailText(w) {
+  if (!w.mailStatus || w.replacedAt) return '';
+  if (w.mailStatus === 'sent') return 'Voittoviesti lähetetty';
+  if (w.mailStatus === 'failed') return 'Voittoviesti ei mennyt perille, laita viesti itse';
+  if (w.mailStatus === 'skipped') return '';
+  return 'Voittoviesti lähtee hetken päästä';
+}
+
 export const lotsText = (n) => (n === 1 ? '1 arpa' : `${fmtNum(n)} arpaa`);
 
 /** Winners still standing (a replaced one is out), kymppikortti first. */
@@ -173,6 +182,7 @@ function WinnerList({ winners, onReplace, busy }) {
               {lotsText(w.lots)} / {fmtNum(w.totalLots)}
               {w.replacedAt ? ', ei vastannut, arvottu uusi tilalle' : ''}
             </span>
+            {mailText(w) && <span className={`admin-draw-mail${w.mailStatus === 'failed' ? ' is-failed' : ''}`}>{mailText(w)}</span>}
           </div>
           {onReplace && !w.replacedAt && (
             <Button size="sm" variant="ghost" onClick={() => onReplace(w)} disabled={busy}>Arvo uusi tilalle</Button>
