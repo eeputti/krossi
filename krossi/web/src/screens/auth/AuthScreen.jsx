@@ -21,7 +21,7 @@ const MODES = [
 
 const COPY = {
   register: { title: 'Hei, tervetuloa! 👋', lead: isLaunched() ? 'Luo tili ja löydä pelikaveri jo tällä viikolla.' : 'Luo tili ja profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.', submit: 'Luo tili' },
-  login: { title: 'Kiva nähdä taas! 🎾', lead: 'Kirjaudu sisään ja katso, kuka pelaa tällä viikolla.', submit: 'Kirjaudu sisään' },
+  login: { title: 'Kiva nähdä taas! 🎾', lead: isLaunched() ? 'Kirjaudu sisään ja katso, kuka pelaa tällä viikolla.' : 'Kirjaudu sisään ja katso arpasi.', submit: 'Kirjaudu sisään' },
   reset: { title: 'Unohtuiko salasana?', lead: 'Kirjoita tilisi sähköposti, niin lähetämme linkin uuden salasanan asettamiseen.', submit: 'Lähetä palautuslinkki' },
 };
 
@@ -292,7 +292,7 @@ export function AuthScreen() {
           </div>
         )}
       </div>
-      <AuthLinks />
+      {isLaunched() && <AuthLinks />}
       <LegalSheet open={legal.open} doc={legal.doc} onClose={() => setLegal((l) => ({ ...l, open: false }))} />
     </AuthLayout>
   );
