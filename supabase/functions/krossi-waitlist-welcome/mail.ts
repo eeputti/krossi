@@ -26,9 +26,11 @@ export function escapeHtml(value: string): string {
 const e = escapeHtml;
 
 export const inviteUrl = (code: string) => `${APP_ORIGIN}/?ref=${encodeURIComponent(code)}`;
-const inviteText = (code: string) =>
-  `Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi ja tee profiili, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`;
-const whatsappUrl = (code: string) => `https://wa.me/?text=${encodeURIComponent(inviteText(code))}`;
+// open = the launch mail (sent after the opening): no "aukeaa 7.1." any more (launch audit 7.12.)
+const inviteText = (code: string, open = false) => open
+  ? `Moi! Krossi on nyt auki Helsingissä. Se löytää oman tasoisen tennispelikaverin. Liity sinäkin ilmaiseksi, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`
+  : `Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi ja tee profiili, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`;
+const whatsappUrl = (code: string, open = false) => `https://wa.me/?text=${encodeURIComponent(inviteText(code, open))}`;
 export const lotWord = (n: number) => (n === 1 ? "1 arpa" : `${n} arpaa`);
 
 // ── Blocks ───────────────────────────────────────────────────────────────────
@@ -41,7 +43,7 @@ export type Block =
   | { t: "button"; label: string; href: string }
   | { t: "prizes" }
   | { t: "meter"; total: number | null }
-  | { t: "invite"; lead: string; title?: string }
+  | { t: "invite"; lead: string; title?: string; open?: boolean }
   | { t: "eelis"; sign: string };
 
 type Row = { icon: string; head: string; sub: string };
@@ -128,7 +130,7 @@ function html(b: Block, ctx: Ctx): string {
           <td style="padding:14px 16px;font-size:15px;font-weight:700;color:${LIME};word-break:break-all;-webkit-user-select:all;user-select:all">${plainLink(link.replace("https://", ""))}</td>
         </tr></table>
         <div style="font-size:13px;line-height:1.45;color:#A8A8A8;margin:0 0 16px">Paina linkkiä pitkään ja kopioi, niin voit lähettää sen kaverille.</div>
-        <a href="${e(whatsappUrl(ctx.inviteCode))}" style="display:block;background:${LIME};color:${INK};text-decoration:none;font-weight:800;font-size:16px;text-align:center;padding:14px 24px;border-radius:999px">Kutsu WhatsAppilla</a>
+        <a href="${e(whatsappUrl(ctx.inviteCode, b.open))}" style="display:block;background:${LIME};color:${INK};text-decoration:none;font-weight:800;font-size:16px;text-align:center;padding:14px 24px;border-radius:999px">Kutsu WhatsAppilla</a>
       </td></tr></table>`, 0, 22);
     }
     case "eelis":
@@ -277,7 +279,7 @@ export function launchContent(lots: number, total: number | null): Content {
         ? { t: "lots", lots, note: "Arvonta on tänään. Voittajille ilmoitetaan sähköpostilla." }
         : { t: "text", lines: ["Arvonta on tänään. Voittajille ilmoitetaan sähköpostilla."] },
       ...(full ? [{ t: "prizes" } as Block, { t: "meter", total } as Block] : []),
-      { t: "invite", title: "Kutsu kaverit pelaamaan", lead: "Kaverikin saa Krossin ilmaiseksi." },
+      { t: "invite", title: "Kutsu kaverit pelaamaan", lead: "Kaverikin saa Krossin ilmaiseksi.", open: true },
       { t: "eelis", sign: "Nähdään kentällä! Jos jokin ei toimi, kerro heti, niin korjaan." },
     ],
   };

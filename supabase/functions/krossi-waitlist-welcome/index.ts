@@ -11,7 +11,9 @@
 //             (krossi_waitlist_lastcall_due(), migration krossi_waitlist_lastcall): lots + invite
 //             link, or "Tee profiili" for those without a profile
 //   launch    "Krossi on auki!" to everyone, from 7.1.2027 9.00 Helsinki (krossi_waitlist_launched(),
-//             migration 20261207172406); after that a new joiner's welcome is the launch mail
+//             migration 20261207172406). After the opening nobody gets a welcome, and a row made
+//             after it gets no mail at all; no owner note or lot notice either (launch audit 7.12.,
+//             migration krossi_waitlist_after_launch)
 //
 // Never called by a browser for sending: deploy with verify_jwt = false. Sending is triggered by
 // public.krossi_dispatch_waitlist_welcome() (the AFTER INSERT trigger on krossi_waitlist and the
@@ -121,7 +123,7 @@ async function sendMail(apiKey: string, from: string, to: string, mail: Mail, un
 
 // ── Lot notice: "Sait arvan!" ────────────────────────────────────────────────
 async function notifyInviters(apiKey: string, from: string, ids: number[]) {
-  if (ids.length === 0 || Date.now() > DRAW_CLOSES) return;
+  if (ids.length === 0 || Date.now() > DRAW_CLOSES || Date.now() >= LAUNCH_MAIL_AT) return;
   try {
     const { data: rows } = await admin.from("krossi_waitlist").select("ref").in("id", ids);
     const refs = [...new Set(((rows ?? []) as { ref: string | null }[]).map((r) => r.ref).filter((r): r is string => Boolean(r)))];
@@ -176,7 +178,7 @@ export function renderOwnerMail(joiners: Joiner[], total: number | null): Mail {
 }
 
 async function notifyOwner(apiKey: string, from: string, ids: number[]) {
-  if (ids.length === 0) return;
+  if (ids.length === 0 || Date.now() >= LAUNCH_MAIL_AT) return; // the waitlist ends at the opening
   try {
     const { data: rows } = await admin.from("krossi_waitlist").select("id, email, ref").in("id", ids).order("id");
     const refs = [...new Set(((rows ?? []) as { ref: string | null }[]).map((r) => r.ref).filter((r): r is string => Boolean(r)))];
@@ -248,7 +250,9 @@ Deno.serve(async (request) => {
       console.error("krossi-waitlist-welcome: unsubscribe failed", error);
       return plain("Jokin meni pieleen. Yritä hetken päästä uudelleen.", 500);
     }
-    return plain("Selvä! Et saa enää viestejä Krossin odotuslistalta.\n\nPaikkasi listalla pysyy.");
+    return plain(Date.now() >= LAUNCH_MAIL_AT
+      ? "Selvä! Et saa enää näitä viestejä Krossilta."
+      : "Selvä! Et saa enää viestejä Krossin odotuslistalta.\n\nPaikkasi listalla pysyy.");
   }
 
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -321,8 +325,12 @@ Deno.serve(async (request) => {
   for (const [index, row] of ((claimed ?? []) as Row[]).entries()) {
     if (index > 0) await pause(550); // Resend: a couple of requests per second
     const col = row.kind === "reminder" || row.kind === "launch" || row.kind === "profile_nudge" || row.kind === "lastcall" || row.kind === "xmas" ? row.kind : "welcome";
-    // after the opening a new joiner gets the launch mail instead of the welcome (never both)
-    const kind: Kind = col === "welcome" && Date.now() >= LAUNCH_MAIL_AT ? "launch" : row.kind;
+    // after the opening no welcome goes out (SQL skips them; this guards the moment around 9.00)
+    if (col === "welcome" && Date.now() >= LAUNCH_MAIL_AT) {
+      await admin.from("krossi_waitlist").update({ welcome_status: "skipped" }).eq("id", row.id);
+      continue;
+    }
+    const kind: Kind = row.kind;
     if (kind === "profile_nudge" && !row.profile_token) { // no link to send: never a broken button
       await admin.from("krossi_waitlist").update({ profile_nudge_status: "skipped" }).eq("id", row.id);
       continue;
@@ -335,7 +343,6 @@ Deno.serve(async (request) => {
       const now = new Date().toISOString();
       await admin.from("krossi_waitlist").update({
         [`${col}_status`]: "sent", [`${col}_sent_at`]: now,
-        ...(kind === "launch" && col === "welcome" ? { launch_status: "sent", launch_sent_at: now } : {}),
       }).eq("id", row.id);
       if (col === "welcome") welcomed.push(row.id);
       sent++;
