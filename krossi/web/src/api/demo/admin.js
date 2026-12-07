@@ -27,3 +27,21 @@ export async function setCityAdmin() {
     throw dbError('not allowed', 'Oikeuksien tallennus epäonnistui.');
   });
 }
+
+export async function drawOverview() {
+  return run(() => {
+    throw dbError('not allowed', 'Arvonnan tietoja ei voitu ladata.');
+  });
+}
+
+export async function drawRun() {
+  return run(() => {
+    throw dbError('not allowed', 'Arvonta epäonnistui.');
+  });
+}
+
+export async function drawReplace() {
+  return run(() => {
+    throw dbError('not allowed', 'Uuden voittajan arvonta epäonnistui.');
+  });
+}

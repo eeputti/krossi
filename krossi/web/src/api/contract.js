@@ -995,5 +995,8 @@ export const API_CONTRACT = {
     'users',               // () -> AdminUser[]
     'deleteUser',          // (userId) -> void
     'setCityAdmin',        // (userId, cities[]) -> void
+    'drawOverview',        // () -> DrawOverview   the 7.1. arvonta: participants with lots, Helsinki count, saved results
+    'drawRun',             // (save:boolean) -> { saved, mainPrize, winners: DrawWinner[] }   save=false = dry run; save only from the cutoff on, once
+    'drawReplace',         // (resultId) -> DrawWinner[]   a new winner for the same prize; the old one stays, marked replaced
   ],
 };
