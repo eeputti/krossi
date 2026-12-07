@@ -310,9 +310,8 @@ function GoalMeter() {
       {!full && <p className="wl-cheer">{CHEERS[Math.min(CHEERS.length - 1, Math.floor(count / 5))]}</p>}
       <div className="wl-meter-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(3, (count / WAITLIST_GOAL) * 100))}%` }} /></div>
       <p className="wl-count">
-        <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Mukana on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa mukana. Kun meitä on 100, arvomme kymppikortin!'}
+        <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Mukana on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa mukana'}
       </p>
-      <p className="wl-count wl-count-sure">Ja 10 pallotuubia arvotaan joka tapauksessa!</p>
       <BallSea />
     </div>
   );
