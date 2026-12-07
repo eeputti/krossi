@@ -29,8 +29,10 @@
   .bubble.me { align-self: flex-end; background: var(--lime); color: var(--ink); border-radius: 18px 18px 6px 18px; font-weight: 800; }
   .bubble i { display: block; font-style: normal; font-size: 12px; opacity: .6; font-weight: 700; margin-bottom: 3px; }
   .muted { opacity: .45; }
-  .chat.ny { top: 20px; width: 300px; gap: 8px; }
-  .chat.ny .bubble { font-size: 15px; padding: 9px 13px; }
+  .chat.ny { left: 24px; top: 16px; width: 250px; gap: 7px; }
+  .chat.ny .bubble { font-size: 14px; padding: 8px 12px; }
+  .ny-found { position: absolute; left: 20px; top: 172px; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 29px; letter-spacing: -0.9px;
+    padding: 12px 22px; border-radius: 26px 26px 26px 8px; transform: rotate(-2deg); box-shadow: 0 6px 0 rgba(0,0,0,.35); white-space: nowrap; }
   .chat.ny .bubble.me { font-size: 16px; }
 
   /* prizes: kymppikortti + tube, cut from the Instagram ad */
@@ -89,23 +91,29 @@
           <circle cx="32" cy="-32" r="2.5" /><circle cx="-32" cy="32" r="2.5" /><circle cx="32" cy="32" r="2.5" /><circle cx="-32" cy="-32" r="2.5" /></g></g>
         <path id="spark" d="M0-7 1.6-1.6 7 0 1.6 1.6 0 7-1.6 1.6-7 0-1.6-1.6z" />
       </defs>
-      <!-- bursts -->
-      <use href="#burst" transform="translate(430 62)" stroke="#CFE414" fill="#CFE414" />
-      <use href="#burst" stroke="#FF6FA8" fill="#FF6FA8" transform="translate(470 160) scale(.62)" />
-      <use href="#burst" stroke="#fff" fill="#fff" transform="translate(372 150) scale(.48)" />
-      <use href="#burst" stroke="#6FD3FF" fill="#6FD3FF" transform="translate(372 34) scale(.42)" />
+      <!-- bursts, each with a Krossi ball in the middle -->
+      <use href="#burst" stroke="#CFE414" fill="#CFE414" transform="translate(432 66) scale(1)" />
+      <use href="#burst" stroke="#FF6FA8" fill="#FF6FA8" transform="translate(346 112) scale(0.56)" />
+      <use href="#burst" stroke="#fff" fill="#fff" transform="translate(490 150) scale(0.5)" />
+      <use href="#burst" stroke="#6FD3FF" fill="#6FD3FF" transform="translate(352 32) scale(0.42)" />
+      <use href="#burst" stroke="#FF6FA8" fill="#FF6FA8" transform="translate(498 24) scale(0.3)" />
+      <use href="#burst" stroke="#CFE414" fill="#CFE414" transform="translate(296 176) scale(0.3)" />
       <!-- sparks -->
-      <use href="#spark" transform="translate(356 96)" fill="#CFE414" /><use href="#spark" transform="translate(500 30)" fill="#fff" />
-      <use href="#spark" transform="translate(352 216)" fill="#FF6FA8" /><use href="#spark" transform="translate(486 228)" fill="#CFE414" />
-      <use href="#spark" fill="#6FD3FF" transform="translate(250 232) scale(.7)" />
+      <use href="#spark" transform="translate(400 136)" fill="#CFE414" /><use href="#spark" transform="translate(470 108) scale(.7)" fill="#fff" />
+      <use href="#spark" transform="translate(300 76) scale(.8)" fill="#fff" /><use href="#spark" transform="translate(508 96) scale(.6)" fill="#6FD3FF" />
     </svg>
+    <span class="b" data-ball="38" style="left:413.0px;top:47.0px;transform:rotate(0deg)"></span>
+    <span class="b" data-ball="25" style="left:333.5px;top:99.5px;transform:rotate(50deg)"></span>
+    <span class="b" data-ball="23" style="left:478.5px;top:138.5px;transform:rotate(100deg)"></span>
+    <span class="b" data-ball="21" style="left:341.5px;top:21.5px;transform:rotate(150deg)"></span>
+    <span class="b" data-ball="17" style="left:489.5px;top:15.5px;transform:rotate(200deg)"></span>
+    <span class="b" data-ball="17" style="left:287.5px;top:167.5px;transform:rotate(250deg)"></span>
     <div class="chat ny">
       <div class="bubble"><i>Tennisporukka</i>Moi! Ketä pääsee huomenna pelaamaan? 🎾</div>
       <div class="bubble muted">En pääse, oon kännissä 🥴</div>
       <div class="bubble muted">Haloo? Nyt on uuvee? 🎉</div>
-      <div class="bubble me">Löysin pelikaverin Krossista!</div>
     </div>
-    <span class="b" data-ball="40" style="left:410px;top:42px"></span>
+    <div class="ny-found">Löysin pelikaverin Krossista!</div>
   </div>
 
   <div class="hero" data-out="hero-arpa">
