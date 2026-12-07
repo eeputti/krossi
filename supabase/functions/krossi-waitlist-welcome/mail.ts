@@ -124,9 +124,10 @@ function html(b: Block, ctx: Ctx): string {
       return pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${INK};border-radius:20px;border-collapse:separate"><tr><td style="padding:22px 22px 22px">
         <div style="font-size:22px;font-weight:800;letter-spacing:-0.4px;color:#FFFFFF;line-height:1.2;margin:0 0 6px">${e(b.title ?? "Kutsu kavereita")}</div>
         <div style="font-size:15px;line-height:1.5;color:#D6D6D6;margin:0 0 16px">${e(b.lead)}</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#2A2A2A;border-radius:14px;margin:0 0 12px"><tr>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#2A2A2A;border-radius:14px;margin:0 0 8px"><tr>
           <td style="padding:14px 16px;font-size:15px;font-weight:700;color:${LIME};word-break:break-all;-webkit-user-select:all;user-select:all">${plainLink(link.replace("https://", ""))}</td>
         </tr></table>
+        <div style="font-size:13px;line-height:1.45;color:#A8A8A8;margin:0 0 16px">Paina linkkiä pitkään ja kopioi, niin voit lähettää sen kaverille.</div>
         <a href="${e(whatsappUrl(ctx.inviteCode))}" style="display:block;background:${LIME};color:${INK};text-decoration:none;font-weight:800;font-size:16px;text-align:center;padding:14px 24px;border-radius:999px">Kutsu WhatsAppilla</a>
       </td></tr></table>`, 0, 22);
     }
