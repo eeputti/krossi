@@ -340,19 +340,16 @@ function useFaces() {
 
 function SeaBall({ face, i }) {
   const size = [54, 46, 60, 42, 50, 56, 44][i % 7];
-  const style = { width: size, height: size, animationDelay: `${(i * 0.37) % 3}s`, '--tilt': `${(i % 5) * 6 - 12}deg` };
-  const dark = (face.hue || 0) % 4 === 0;
+  const style = { width: size, height: size, animationDelay: `${(i * 0.37) % 3}s` };
   if (face.photo) {
     return (
       <span className="sea-ball sea-photo" style={style}>
         <img src={face.photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-        <i className="sea-seam" aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span className={`sea-ball sea-initial${dark ? ' sea-dark' : ''}`} style={{ ...style, fontSize: Math.round(size * 0.42) }}>
-      <i className="sea-seam" aria-hidden="true" />
+    <span className="sea-ball sea-initial" style={{ ...style, fontSize: Math.round(size * 0.42) }}>
       <b>{face.initial || '?'}</b>
     </span>
   );
