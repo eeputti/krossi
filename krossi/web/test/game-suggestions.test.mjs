@@ -86,6 +86,20 @@ describe('suggestGames', () => {
     assert.deepEqual(suggestGames(ME, players, { now: NOW, upcoming: cancelled }).map((s) => s.player.id).includes('mikko'), true);
   });
 
+  test('leaves out a player with an invite still waiting, either way', () => {
+    const ids = (out) => out.map((s) => s.player.id).sort();
+    // I invited Mikko to my coming game: no second proposal to him.
+    const upcoming = [{ id: 'g1', status: 'open', creator: { id: 'me' }, participants: [] }];
+    assert.deepEqual(ids(suggestGames(ME, players, { now: NOW, upcoming, sentInvites: [{ gameId: 'g1', userId: 'mikko' }] })), ['laura']);
+    // An invite to a game that is no longer coming (or cancelled) doesn't hide him.
+    assert.deepEqual(ids(suggestGames(ME, players, { now: NOW, upcoming, sentInvites: [{ gameId: 'old', userId: 'mikko' }] })), ['laura', 'mikko']);
+    const cancelled = [{ id: 'g1', status: 'cancelled', creator: { id: 'me' }, participants: [] }];
+    assert.deepEqual(ids(suggestGames(ME, players, { now: NOW, upcoming: cancelled, sentInvites: [{ gameId: 'g1', userId: 'mikko' }] })), ['laura', 'mikko']);
+    // Laura invited me and waits for my answer: her invite is on Koti already.
+    const invites = [{ id: 'i1', game: { id: 'g2', creator: { id: 'laura' } } }];
+    assert.deepEqual(ids(suggestGames(ME, players, { now: NOW, invites })), ['mikko']);
+  });
+
   test('at most `max`', () => {
     const many = Array.from({ length: 6 }, (_, i) => player(`p${i}`));
     assert.equal(suggestGames(ME, many, { now: NOW }).length, 3);

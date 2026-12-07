@@ -237,6 +237,12 @@ export async function listInvites() {
     .filter(({ game }) => !game.iJoined && !game.isMine));
 }
 
+export async function listSentInvites() {
+  return run(() => [...db.gameInvites.values()]
+    .filter((i) => i.status === 'pending' && i.invitedId !== ME && gameRow(i.gameId)?.creatorId === ME)
+    .map((i) => ({ gameId: i.gameId, userId: i.invitedId })));
+}
+
 export async function respondInvite(inviteId, accept) {
   return run(() => {
     const row = db.gameInvites.get(inviteId);

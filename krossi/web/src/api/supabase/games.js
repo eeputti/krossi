@@ -351,6 +351,22 @@ export async function listInvites() {
     .map((i) => ({ id: i.id, game: gameById.get(i.challenge_id) }));
 }
 
+/** Pending invites I sent to my own games (RLS: the creator sees them), newest 60 days. */
+export async function listSentInvites() {
+  const uid = await requireUid();
+  const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
+  const rows = unwrap(
+    await db()
+      .from('challenge_invites')
+      .select('challenge_id, invited_user_id')
+      .eq('status', 'pending')
+      .neq('invited_user_id', uid)
+      .gte('created_at', since),
+    'Lähetettyjä kutsuja ei voitu ladata.',
+  ) || [];
+  return rows.map((r) => ({ gameId: r.challenge_id, userId: r.invited_user_id }));
+}
+
 async function setInviteStatus(inviteId, status) {
   unwrap(await db().from('challenge_invites').update({ status }).eq('id', inviteId), 'Kutsuun vastaaminen epäonnistui.');
 }
