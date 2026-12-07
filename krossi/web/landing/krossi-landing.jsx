@@ -236,6 +236,25 @@ function LeagueMini() {
 
 // ── sections ────────────────────────────────────────────
 const WAITLIST_GOAL = 100;
+
+// ── Avauspäivä (7.1.2027 klo 7, same moment as LAUNCH_AT in krossi/web/src/lib/constants.js) ──
+// From then on the page stops collecting e-mails: one button to /pelaa, where the app is open.
+// ?auki previews it before the day. index.html marks <html class="krossi-open"> before the
+// prerendered (pre-launch) markup paints, so nobody sees the waitlist form flash on the day.
+const OPEN_AT = Date.parse('2027-01-07T07:00:00+02:00');
+const IS_OPEN = (() => {
+  try { return Date.now() >= OPEN_AT || /[?&]auki\b/.test(window.location.search); } catch { return false; }
+})();
+const APP_URL = '/pelaa';
+
+function OpenCta({ center = true }) {
+  return (
+    <div className={`wl-open${center ? '' : ' wl-open-left'}`}>
+      <a className="btn-lime wl-open-btn" href={APP_URL}>Luo tili ja etsi peliseuraa</a>
+      <a className="wl-open-login" href={APP_URL}>Onko sulla jo tili? Kirjaudu</a>
+    </div>
+  );
+}
 // 7.12.: the counter shows from the start as "X/100": the kymppikortti is drawn once the list reaches 100
 // (krossi.app/arvonta §5), so the goal itself is the reason to invite friends.
 const COUNT_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_waitlist_count';
@@ -481,10 +500,19 @@ function WaitHero() {
       ))}
       <div className="wl-center">
         <h1 className="wl-title">Pelataanko?</h1>
-        <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
-        <PrizeCard />
-        <JoinPill slot={0} />
-        <GoalMeter />
+        {IS_OPEN ? (
+          <>
+            <p className="wl-sub"><b>Krossi on auki Helsingissä!</b> Löydä oman tasoisesi tennisseura ja sovi peli muutamalla napautuksella.</p>
+            <OpenCta />
+          </>
+        ) : (
+          <>
+            <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
+            <PrizeCard />
+            <JoinPill slot={0} />
+            <GoalMeter />
+          </>
+        )}
       </div>
     </section>
   );
@@ -578,11 +606,13 @@ function Maker() {
           <span className="maker-eyebrow">Kuka tätä tekee?</span>
           <h2>Moi, olen Eelis!</h2>
           <p>Pelaan tennistä junnuajoista asti ja opiskelen Aallossa. Kaveri peruu, eikä uutta pelikaveria löydy. Siksi teen Krossia.</p>
-          <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>
+          {!IS_OPEN && <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>}
           <p>Kysyttävää? Soita tai laita viestiä, vastaan itse!</p>
           <div className="maker-actions">
             <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />{PHONE_SHOWN}</a>
-            <a className="btn-lime maker-join" href="#liity">Muista liittyä listalle</a>
+            {IS_OPEN
+              ? <a className="btn-lime maker-join" href={APP_URL}>Luo tili</a>
+              : <a className="btn-lime maker-join" href="#liity">Muista liittyä listalle</a>}
           </div>
         </div>
       </div>
@@ -591,6 +621,15 @@ function Maker() {
 }
 
 function JoinEnd() {
+  if (IS_OPEN) {
+    return (
+      <section className="wl-end closing-photo" id="liity">
+        <h2>Krossi on auki!</h2>
+        <p>Luo tili, kerro tasosi ja löydä peliseuraa Helsingistä. Ilmainen.</p>
+        <OpenCta />
+      </section>
+    );
+  }
   return (
     <section className="wl-end closing-photo" id="liity">
       <h2>Liity odotuslistalle</h2>
@@ -633,4 +672,5 @@ function App() {
   );
 }
 
+document.documentElement.classList.add('krossi-mounted'); // prerendered markup goes, the open-state guard in index.html lifts
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
