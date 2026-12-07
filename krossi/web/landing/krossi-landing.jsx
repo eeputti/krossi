@@ -258,12 +258,37 @@ function useWaitlistCount() {
   return { count, bump };
 }
 
+// Cheer line above the meter, a new one every 5 players (user 7.12.: the first ones are the hardest, keep it fun).
+const CHEERS = [
+  'Eka pallo on aina vaikein lyödä. Nyt se lähti liikkeelle!',
+  'Helsingin poppoo kasaantuu!',
+  'Kymmenen! Tästä saa jo parit nelinpelit kasaan.',
+  '15–0! Hyvä alku, jatketaan.',
+  'Kaksikymmentä pelaajaa. Kentät alkaa jo odottaa.',
+  'Neljännes matkasta! Pallotuubit tärisee jännityksestä.',
+  '30–0! Nyt rullaa.',
+  'Joku täällä on jo varmasti juuri sinun tasollasi.',
+  '40–0! Gamepallo, mutta matsi on vasta alussa.',
+  'Melkein puolessa välissä. Vaihdetaan puolta!',
+  'Puolet koossa! Juomatauko ja jatketaan.',
+  'Helsingin kentillä alkaa kuulua pallon pomppu.',
+  'Kaikki tasot mukana. Sinunkin pelikaverisi on täällä.',
+  'Kutsu se kaveri, joka aina sanoo "pelataan joskus".',
+  'Tiebreak lähestyy!',
+  'Kolme neljäsosaa! Kymppikortti alkaa jo vilkuttaa.',
+  'Tämä on jo kunnon liiga.',
+  'Viimeinen erä alkaa!',
+  'Matsipallo näkyvissä! Kutsu kaveri ja hoidetaan tämä.',
+  'Ihan kohta! Pidätä hengitystä.',
+];
+
 function GoalMeter() {
   const { count } = React.useContext(CountContext);
   if (count == null) return null;
   const full = count >= WAITLIST_GOAL;
   return (
     <div className="wl-meter">
+      {!full && <p className="wl-cheer">{CHEERS[Math.min(CHEERS.length - 1, Math.floor(count / 5))]}</p>}
       <div className="wl-meter-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(3, (count / WAITLIST_GOAL) * 100))}%` }} /></div>
       <p className="wl-count">
         <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Listalla on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa listalla. Kun meitä on 100, arvomme kymppikortin!'}
