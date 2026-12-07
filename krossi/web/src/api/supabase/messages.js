@@ -89,7 +89,7 @@ async function loadConversations(uid, onlyId = null) {
         : others[0].name;
       // A game chat is the game's: only its creator removes it from everybody (the others
       // archive it for themselves). A 1:1 chat either of the two may delete. Same rule as
-      // delete_conversation_for_all (migration 20261207203000).
+      // delete_conversation_for_all (migration 20261207193604).
       const canDeleteForAll = conv.challenge_id ? Boolean(game && game.creator_id === uid) : !isGroup;
       const unread = Boolean(
         last?.sender_id && last.sender_id !== uid && (!row.last_read_at || new Date(last.created_at) > new Date(row.last_read_at)),
