@@ -8,14 +8,12 @@ import { api } from '../../api/index.js';
 import { WAITLIST_REF_KEY, authStore } from '../../app/App.jsx';
 import { useAsync } from '../../app/hooks.js';
 import { navigate } from '../../app/router.js';
-import { useSession } from '../../app/session.jsx';
 import { LAUNCH_LABEL, WAITLIST_GOAL } from '../../lib/constants.js';
 import { Button, Icon, ProgressBar, TennisBall, Toggle, copyText, useShare, useToast } from '../../ui/index.js';
 
 const SHARE_TEXT = 'Liity Krossiin, löydetään tennisseuraa! Luo profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.';
 
 export function WaitlistScreen() {
-  const { profile } = useSession();
   const toast = useToast();
   const shareLink = useShare();
   const status = useAsync(() => api.invites.waitlist(), []);
@@ -25,7 +23,6 @@ export function WaitlistScreen() {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef(null);
   const [signingOut, setSigningOut] = useState(false);
-  const firstName = String(profile?.name || '').trim().split(' ')[0];
   const count = status.data ? status.data.inCity : null;
 
   // A player who made the profile before this screen existed (or whose claim failed after the
@@ -72,7 +69,7 @@ export function WaitlistScreen() {
         <div className="wl-brand"><TennisBall size={26} /><span>Krossi</span></div>
 
         <div className="wl-hero">
-          <span className="wl-eyebrow">{firstName ? `${firstName}, olet mukana arvonnassa` : 'Olet mukana arvonnassa'}</span>
+          <span className="wl-eyebrow">Olet mukana arvonnassa</span>
           {lots != null
             ? <div className="wl-number">{lots}<span className="wl-number-unit">{lots === 1 ? ' arpa' : ' arpaa'}</span></div>
             : <div className="wl-number wl-number-wait" aria-hidden="true">{lotError ? '!' : '…'}</div>}
