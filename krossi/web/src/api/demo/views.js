@@ -4,6 +4,7 @@
 
 import { ME, capacityOf, isExpired, previewText } from './rows.js';
 import { viewResult } from '../../features/resultLinks.js';
+import { gameChatTitle } from '../../lib/format.js';
 import {
   db, gameRow, personLite, profileOf, messagesOf, gameConversation, isMember, leagueMembers, leagueFixtures, leagueRounds,
 } from './store.js';
@@ -164,7 +165,8 @@ export function toConversation(conversation) {
   const list = messagesOf(conversation.id);
   const last = list[list.length - 1] || null;
   const isGroup = Boolean(conversation.gameId) || others.length > 1;
-  const gameTitle = conversation.gameId ? gameRow(conversation.gameId)?.title?.trim() || null : null;
+  const game = conversation.gameId ? gameRow(conversation.gameId) : null;
+  const gameTitle = game ? gameChatTitle({ title: game.title, match_type: game.matchType, scheduled_at: game.scheduledAt }) : null;
   const title = isGroup ? gameTitle || (others.length === 1 ? others[0].name : 'Ryhmäkeskustelu') : others[0].name;
   return {
     id: conversation.id,
@@ -175,6 +177,7 @@ export function toConversation(conversation) {
     updatedAt: conversation.updatedAt,
     unread: isUnread(conversation),
     gameId: conversation.gameId ?? null,
+    canDeleteForAll: conversation.gameId ? Boolean(game && game.creatorId === ME) : !isGroup,
   };
 }
 

@@ -175,3 +175,72 @@ test('messages.send rejects empty text before touching the network', async () =>
   await assert.rejects(backend.messages.send(GAME, '   '), (err) => err.code === 'invalid');
   assert.equal(fake.log.queries.length, 0);
 });
+
+test('players.list only asks for Krossi players (inner join on tennis_preferences)', async () => {
+  const fake = fakeClient(() => ({ data: [], error: null }));
+  setClientForTests(fake);
+  await backend.players.list({ city: 'Helsinki' });
+  const profiles = fake.log.queries.find((q) => q.target === 'profiles');
+  assert.match(op(profiles, 'select')[1], /tennis_preferences!inner\(/);
+});
+
+test('players.requestStatus tells my pending request from theirs', async () => {
+  const OTHER = '33333333-3333-4333-8333-333333333333';
+  let rows = [{ sender_id: UID }];
+  setClientForTests(fakeClient(({ target }) => (target === 'connection_requests' ? { data: rows, error: null } : undefined)));
+  assert.equal(await backend.players.requestStatus(OTHER), 'sent');
+  rows = [{ sender_id: OTHER }];
+  assert.equal(await backend.players.requestStatus(OTHER), 'received');
+  rows = [];
+  assert.equal(await backend.players.requestStatus(OTHER), null);
+  assert.equal(await backend.players.requestStatus('not-a-uuid'), null);
+});
+
+test('messages.acceptRequest tells the sender (e-mail only) with the new conversation', async () => {
+  const REQ = '44444444-4444-4444-8444-444444444444';
+  const CONV = '55555555-5555-4555-8555-555555555555';
+  const fake = fakeClient(({ target }) => (target === 'rpc:accept_connection_request' ? { data: CONV, error: null } : undefined));
+  setClientForTests(fake);
+  assert.equal(await backend.messages.acceptRequest(REQ), CONV);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(fake.log.invoked, [
+    { name: 'krossi-notify', body: { type: 'play_request_accepted', requestId: REQ, accepterId: UID, conversationId: CONV } },
+  ]);
+});
+
+test('messages.listConversations: game chat title from the game, delete only for its creator', async () => {
+  const OTHER = '33333333-3333-4333-8333-333333333333';
+  const THIRD = '66666666-6666-4666-8666-666666666666';
+  const at = new Date(2026, 11, 11, 18, 0).toISOString(); // pe 11.12.
+  setClientForTests(fakeClient(({ target, ops }) => {
+    const only = ops.find(([n, col]) => n === 'eq' && col === 'user_id');
+    if (target === 'conversation_participants' && only) {
+      return { data: [
+        { conversation_id: 'g1', last_read_at: null, conversation: { id: 'g1', updated_at: at, last_message: 'x', challenge_id: 'mine', is_group: true } },
+        { conversation_id: 'g2', last_read_at: null, conversation: { id: 'g2', updated_at: at, last_message: 'x', challenge_id: 'theirs', is_group: true } },
+        { conversation_id: 'd1', last_read_at: null, conversation: { id: 'd1', updated_at: at, last_message: 'x', challenge_id: null, is_group: false } },
+      ], error: null };
+    }
+    if (target === 'conversation_participants') {
+      return { data: ['g1', 'g2', 'd1'].flatMap((c) => [
+        { conversation_id: c, user_id: OTHER, profile: null },
+        ...(c === 'd1' ? [] : [{ conversation_id: c, user_id: THIRD, profile: null }]),
+      ]), error: null };
+    }
+    if (target === 'messages') return { data: [], error: null };
+    if (target === 'challenges') {
+      return { data: [
+        { id: 'mine', title: null, match_type: 'nelinpeli', scheduled_at: at, creator_id: UID },
+        { id: 'theirs', title: 'Aamupeli', match_type: 'kaksinpeli', scheduled_at: at, creator_id: OTHER },
+      ], error: null };
+    }
+    return undefined;
+  }));
+  const list = await backend.messages.listConversations();
+  const byId = Object.fromEntries(list.map((c) => [c.id, c]));
+  assert.equal(byId.g1.title, 'Nelinpeli pe 11.12.');
+  assert.equal(byId.g2.title, 'Aamupeli');
+  assert.equal(byId.g1.canDeleteForAll, true);
+  assert.equal(byId.g2.canDeleteForAll, false);
+  assert.equal(byId.d1.canDeleteForAll, true);
+});
