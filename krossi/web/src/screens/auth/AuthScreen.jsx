@@ -36,7 +36,7 @@ function Alert({ tone, children }) {
 
 export function AuthScreen() {
   const route = useRoute();
-  const [mode, setMode] = useState(() => (route.state?.authMode === 'login' ? 'login' : 'register'));
+  const [mode, setMode] = useState(() => (route.state?.authMode === 'login' || route.query?.tila === 'kirjaudu' ? 'login' : 'register'));
   // krossi.app's e-mail step hands the address over (same origin, this tab only); the
   // "Viimeistele profiilisi" mail link carries ?t=<profile_token> instead.
   const [email, setEmail] = useState(() => {
