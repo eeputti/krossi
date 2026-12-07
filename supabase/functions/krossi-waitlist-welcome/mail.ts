@@ -326,7 +326,7 @@ export function lotContent(lots: number, total: number | null): Content {
     blocks: [
       { t: "hero", src: "hero-arpa.png", alt: "+1 arpa" },
       { t: "title", text: "Sait arvan!" },
-      { t: "text", lines: ["Kaveri teki profiilin sun linkillä."] },
+      { t: "text", lines: ["Kaveri teki profiilin sun linkillä. Sun takataskussa nyt:"] },
       { t: "lots", lots },
       { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri on yksi arpa lisää." },
       { t: "prizes" },
