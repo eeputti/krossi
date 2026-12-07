@@ -19,3 +19,19 @@
 .wl-points strong { color: var(--on-dark); }
 .wl-signout { align-self: center; background: none; border: 0; color: var(--on-dark-muted); font: inherit; font-size: var(--fs-small); text-decoration: underline; cursor: pointer; padding: var(--s2); }
 .wl-signout:hover { color: var(--on-dark); }
+.wl-number-unit { font-size: 30px; letter-spacing: -0.03em; margin-left: 6px; }
+.wl-card-text strong { color: var(--on-dark); }
+.wl-link { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; background: none; border: 0; color: var(--on-dark-muted); font: inherit; font-size: var(--fs-small); cursor: pointer; max-width: 100%; }
+.wl-link:hover { color: var(--on-dark); }
+.wl-link svg { flex-shrink: 0; }
+.wl-card-light { background: var(--surface, #fff); color: var(--text, #121212); gap: var(--s3); }
+.wl-card-title { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.wl-card-sub { margin: 0; font-size: var(--fs-small); line-height: 1.5; color: var(--text-muted, #6A6A6A); }
+.wl-edit { background: transparent; color: var(--on-dark); border-color: var(--on-dark-muted); }
+.wl-rules { display: flex; justify-content: center; gap: var(--s5); margin: 0; font-size: var(--fs-small); }
+.wl-rules a { color: var(--on-dark-muted); }
+/* the light card inside the dark page: switches look as on a light page */
+.on-dark .wl-card-light .switch { background: var(--sand-2); }
+.on-dark .wl-card-light .switch .switch-thumb { color: #C8CBB0; }
+.on-dark .wl-card-light .switch.is-on { background: var(--green-800); }
+.on-dark .wl-card-light .switch.is-on .switch-thumb { color: var(--lime); }

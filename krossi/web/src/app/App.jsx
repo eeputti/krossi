@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { api, isDemo } from '../api/index.js';
 import { isLaunched } from '../lib/constants.js';
 import { WaitlistScreen } from '../screens/waitlist/WaitlistScreen.jsx';
+import { ProfileEditScreen } from '../screens/profile/ProfileEditScreen.jsx';
 import { ConfirmProvider, ErrorState, TennisBall, ToastProvider, confetti, useToast } from '../ui/index.js';
 import { AuthScreen } from '../screens/auth/AuthScreen.jsx';
 import { OnboardingScreen } from '../screens/auth/OnboardingScreen.jsx';
@@ -26,6 +27,10 @@ import { hasLoginLinkMark, useLoginLinkReturn } from '../screens/profile/LoginRo
 export const AFTER_AUTH_KEY = 'krossi_after_auth';
 // Invite code from /pelaa/kutsu/<code>, claimed once the new player has a profile.
 export const INVITE_CODE_KEY = 'krossi_invite_code';
+// krossi.app arvonta: the ?ref=<code> the visitor came with (written by the landing page, same origin)
+// and the address typed on the landing (sessionStorage only), prefilled in Luo tili.
+export const WAITLIST_REF_KEY = 'krossi_waitlist_ref';
+export const LANDING_EMAIL_KEY = 'krossi_landing_email';
 
 const store = {
   get: (k) => { try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch { return null; } },
@@ -194,7 +199,7 @@ function Gate() {
     if (code) { store.remove(INVITE_CODE_KEY); api.invites.claim(code).catch(() => {}); }
     const next = takeAfterAuth();
     if (next) { if (next !== route.path) navigate(next, { replace: true }); }
-    else if (route.name === 'invite') navigate('/pelaa/koti', { replace: true });
+    else if (route.name === 'invite' || route.name === 'join') navigate('/pelaa/koti', { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.user, session.profile, session.needsOnboarding]);
 
@@ -233,6 +238,8 @@ function Gate() {
   if (isDemo && /[?&]jono\b/.test(window.location.search)) return <WaitlistScreen />; // preview: /demo?jono
   if (!isDemo && !isLaunched() && session.isAdmin !== true) {
     if (session.isAdmin == null) return <Splash />;
+    // the queue screen's Muokkaa profiilia: own profile can be edited before the opening too
+    if (route.name === 'profileEdit') return <ProfileEditScreen />;
     return <WaitlistScreen />;
   }
   return (

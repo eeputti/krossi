@@ -46,6 +46,8 @@ export const ROUTES = [
   { name: 'badges', pattern: '/pelaa/merkit', tab: 'profiili', type: 'page' },
   { name: 'recap', pattern: '/pelaa/kooste/:period', tab: 'profiili', type: 'full' },
   { name: 'invite', pattern: '/pelaa/kutsu/:code', tab: null, type: 'public', public: true },
+  // krossi.app's e-mail step and the "Viimeistele profiilisi" mail (?t=<profile_token>) land here: create the account.
+  { name: 'join', pattern: '/pelaa/liity', tab: null, type: 'public', public: true },
   { name: 'admin', pattern: '/pelaa/yllapito', tab: 'profiili', type: 'page' },
   // The booking site: outside /pelaa on purpose, so the demo keeps the same URL (krossi.app/varaa).
   { name: 'bookingSite', pattern: '/varaa', tab: null, type: 'site' },

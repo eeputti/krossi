@@ -2,7 +2,7 @@
 // (email + Google / Apple). Remember-me is automatic (the session persists).
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api/index.js';
-import { INVITE_CODE_KEY, authStore, peekAfterAuth } from '../../app/App.jsx';
+import { INVITE_CODE_KEY, LANDING_EMAIL_KEY, authStore, peekAfterAuth } from '../../app/App.jsx';
 import { useRoute } from '../../app/router.js';
 import { AppleMark, Avatar, Button, Field, GoogleMark, Icon, Illustration, Input, Segmented } from '../../ui/index.js';
 import { LegalSheet } from '../shared/LegalSheet.jsx';
@@ -20,7 +20,7 @@ const MODES = [
 ];
 
 const COPY = {
-  register: { title: 'Hei, tervetuloa! 👋', lead: isLaunched() ? 'Luo tili ja löydä pelikaveri jo tällä viikolla.' : 'Luo tili ja varaa paikkasi jonosta. Krossi aukeaa Helsingissä 7.1.', submit: 'Luo tili' },
+  register: { title: 'Hei, tervetuloa! 👋', lead: isLaunched() ? 'Luo tili ja löydä pelikaveri jo tällä viikolla.' : 'Luo tili ja profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.', submit: 'Luo tili' },
   login: { title: 'Kiva nähdä taas! 🎾', lead: 'Kirjaudu sisään ja katso, kuka pelaa tällä viikolla.', submit: 'Kirjaudu sisään' },
   reset: { title: 'Unohtuiko salasana?', lead: 'Kirjoita tilisi sähköposti, niin lähetämme linkin uuden salasanan asettamiseen.', submit: 'Lähetä palautuslinkki' },
 };
@@ -37,7 +37,11 @@ function Alert({ tone, children }) {
 export function AuthScreen() {
   const route = useRoute();
   const [mode, setMode] = useState(() => (route.state?.authMode === 'login' ? 'login' : 'register'));
-  const [email, setEmail] = useState('');
+  // krossi.app's e-mail step hands the address over (same origin, this tab only); the
+  // "Viimeistele profiilisi" mail link carries ?t=<profile_token> instead.
+  const [email, setEmail] = useState(() => {
+    try { return sessionStorage.getItem(LANDING_EMAIL_KEY) || ''; } catch { return ''; }
+  });
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(null); // 'form' | 'google' | 'apple' | null
@@ -54,6 +58,19 @@ export function AuthScreen() {
   const headingToGame = String(peekAfterAuth() || '').startsWith('/pelaa/peli/');
 
   useEffect(() => () => clearTimeout(oauthTimer.current), []);
+
+  useEffect(() => {
+    const token = route.name === 'join' ? route.query?.t : null;
+    if (!token) { if (email && route.name === 'join') setTimeout(() => pwRef.current?.focus(), 80); return undefined; }
+    let alive = true;
+    api.invites.emailForToken(token).then((mail) => {
+      if (!alive || !mail) return;
+      setEmail((cur) => cur || mail);
+      setTimeout(() => pwRef.current?.focus(), 80);
+    }).catch(() => {});
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const switchMode = (next) => {
     setMode(next);

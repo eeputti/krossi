@@ -53,7 +53,12 @@ createServer(async (req, res) => {
   const file = resolve(pathname);
   if (!file || !(file.startsWith(repo) || file.startsWith(dist))) { res.writeHead(404).end('Not found'); return; }
   try {
-    const body = await readFile(file);
+    let body = await readFile(file);
+    // Local test backend (launch.json krossi-testi): the landing page's own fetches go there too.
+    if (process.env.KROSSI_SUPABASE_URL && pathname === '/dist/krossi-landing.js') {
+      body = body.toString('utf8').replaceAll('https://hhybjpgrvlbazbqiaaao.supabase.co', process.env.KROSSI_SUPABASE_URL)
+        .replace(/sb_publishable_[A-Za-z0-9_]+/g, process.env.KROSSI_SUPABASE_ANON_KEY || '');
+    }
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(body);
   } catch {

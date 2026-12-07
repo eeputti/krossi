@@ -876,6 +876,8 @@ export const API_CONTRACT = {
     'resolve',             // (code) -> { inviterName: string }|null   works without a session
     'claim',               // (code) -> void   called once after onboarding; ignores own/invalid codes
     'waitlist',            // () -> { total, inCity, city, myNumber }   the launch queue: players so far, in my home city, my place
+    'claimWaitlist',       // ({ ref?, adult?, face? }) -> { code, lots, adult, face }   my finished profile = my lot (krossi.app arvonta); null keeps a tick
+    'emailForToken',       // (token) -> string|null   the "Viimeistele profiilisi" mail link prefills the sign-up; works without a session
   ],
   payments: [
     'startCheckout',       // () -> void   redirects to Stripe's hosted Checkout (fallback)

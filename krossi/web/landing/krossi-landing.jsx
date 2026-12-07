@@ -310,24 +310,95 @@ function GoalMeter() {
       {!full && <p className="wl-cheer">{CHEERS[Math.min(CHEERS.length - 1, Math.floor(count / 5))]}</p>}
       <div className="wl-meter-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(3, (count / WAITLIST_GOAL) * 100))}%` }} /></div>
       <p className="wl-count">
-        <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Listalla on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa listalla. Kun meitä on 100, arvomme kymppikortin!'}
+        <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Mukana on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa mukana. Kun meitä on 100, arvomme kymppikortin!'}
       </p>
       <p className="wl-count wl-count-sure">Ja 10 pallotuubia arvotaan joka tapauksessa!</p>
+      <BallSea />
     </div>
   );
 }
 
-// ── Odotuslista (2026-12-04) ────────────────────────────
-// One white screen, floating balls and one white pill — the e-mail field and an
-// arrow, like a message being sent. No sign-in yet: krossi_join_waitlist_code stores the address
-// and returns { place, code }; the code makes "Kutsu kaveri" a personal link (?ref=<code>) so
-// friends who join count as lots in the arvonta (kymppikortti + pallotuubit, /arvonta). Launch: Helsinki 7.1.
+// ── Pallomeri (2026-12-07) ───────────────────────────────
+// One tennis ball per finished Helsinki profile under the meter, so visitors see real players.
+// krossi_waitlist_faces gives no names and no ids: the photo only for players who ticked "Näytä kuvani
+// etusivulla", else the first letter; nobody who hasn't ticked "Olen täyttänyt 18 vuotta" is in it.
+// The last ball is always the visitor's own empty one ("Sinun pallosi") that takes them to the form.
+const FACES_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_waitlist_faces';
+const SEA_MAX = 60;
+
+function useFaces() {
+  const [faces, setFaces] = React.useState(null);
+  React.useEffect(() => {
+    let alive = true;
+    fetch(FACES_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: '{}' })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((rows) => { if (alive) setFaces(Array.isArray(rows) ? rows : []); })
+      .catch(() => alive && setFaces([]));
+    return () => { alive = false; };
+  }, []);
+  return faces;
+}
+
+function SeaBall({ face, i }) {
+  const size = [54, 46, 60, 42, 50, 56, 44][i % 7];
+  const style = { width: size, height: size, animationDelay: `${(i * 0.37) % 3}s`, '--tilt': `${(i % 5) * 6 - 12}deg` };
+  const dark = (face.hue || 0) % 4 === 0;
+  if (face.photo) {
+    return (
+      <span className="sea-ball sea-photo" style={style}>
+        <img src={face.photo} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        <i className="sea-seam" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span className={`sea-ball sea-initial${dark ? ' sea-dark' : ''}`} style={{ ...style, fontSize: Math.round(size * 0.42) }}>
+      <i className="sea-seam" aria-hidden="true" />
+      <b>{face.initial || '?'}</b>
+    </span>
+  );
+}
+
+function BallSea() {
+  const faces = useFaces();
+  if (!faces) return null;
+  const shown = faces.slice(0, SEA_MAX);
+  const more = faces.length - shown.length;
+  return (
+    <div className="sea" aria-label={faces.length ? `${faces.length} pelaajaa pallomeressä` : 'Pallomeri'}>
+      {shown.map((f, i) => <SeaBall key={i} face={f} i={i} />)}
+      {more > 0 && <span className="sea-ball sea-more" style={{ width: 54, height: 54 }}>+{more}</span>}
+      <a className="sea-ball sea-you" href="#top" style={{ width: 54, height: 54 }}
+        onClick={(e) => { const input = document.querySelector('#root .wl-form input'); if (input) { e.preventDefault(); input.focus(); } }}>
+        <span>Sinun<br />pallosi</span>
+      </a>
+    </div>
+  );
+}
+
+// ── Odotuslista (2026-12-04) → profiili = arpa (2026-12-07) ─────────────
+// One white screen, floating balls and one white pill — the e-mail field and an arrow.
+// krossi_join_waitlist_code stores the address (so one "Viimeistele profiilisi" mail can follow if
+// the visitor stops here), then the visitor goes straight to /pelaa/liity: Luo tili with the address
+// already filled in (sessionStorage, same origin, never in the URL) → the Krossi profile. A finished
+// profile is the lot (kymppikortti + pallotuubit, /arvonta); the app shows the own invite link.
+// The ?ref=<code> a visitor came with is kept in localStorage for the app (krossi_waitlist_claim):
+// the inviter's lot comes once the friend's profile is done. Launch: Helsinki 7.1.
 // No cookie banner here: joining = consent to the e-mails + the draw (/tietosuoja, /arvonta).
+const WAITLIST_REF_KEY = 'krossi_waitlist_ref';
+const LANDING_EMAIL_KEY = 'krossi_landing_email';
+(() => {
+  try {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) { localStorage.setItem(WAITLIST_REF_KEY, ref); sessionStorage.setItem(WAITLIST_REF_KEY, ref); }
+  } catch {}
+})();
 const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist_code';
+const PROFILE_URL = '/pelaa/liity';
 const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function refFromUrl() {
-  try { return new URLSearchParams(window.location.search).get('ref') || null; } catch { return null; }
+  try { return new URLSearchParams(window.location.search).get('ref') || localStorage.getItem(WAITLIST_REF_KEY) || null; } catch { return null; }
 }
 
 // The shipped HTML is prerendered (scripts/prerender.mjs), so a visitor on a slow phone can type
@@ -352,11 +423,13 @@ function JoinPill({ slot = 0 }) {
     try {
       const r = await fetch(JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email_input: email.trim(), ref_input: refFromUrl() }) });
       const res = r.ok ? await r.json() : null;
-      if (!res || typeof res.place !== 'number') throw new Error('join failed');
-      setState({ status: 'done', place: res.place, code: res.code || null });
+      if (!res || !res.code) throw new Error('join failed');
       // Meta Pixel Lead (for Instagram ads): only when the pixel is loaded = the visitor accepted cookies.
       // Nothing personal goes along, not even the e-mail address.
       try { if (window._krossiPixelLoaded && typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'odotuslista' }); } catch {}
+      try { sessionStorage.setItem(LANDING_EMAIL_KEY, email.trim()); } catch {}
+      setState({ status: 'done' });
+      window.location.assign(PROFILE_URL);
     } catch {
       setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
     }
@@ -364,36 +437,11 @@ function JoinPill({ slot = 0 }) {
   React.useEffect(() => {
     if (PRE_MOUNT.pending === slot) { PRE_MOUNT.pending = -1; submit({ preventDefault() {} }); }
   }, []);
-  // Kutsu kaveri opens the phone's own share sheet (WhatsApp, Instagram, Viestit…); without one
-  // (most desktops) it falls back to WhatsApp Web. Kopioi linkki works everywhere.
-  const inviteLink = 'https://krossi.app/' + (state.code ? `?ref=${encodeURIComponent(state.code)}` : '');
-  const inviteText = 'Liity Krossiin, löydetään tennisseuraa! Krossi aukeaa Helsingissä 7.1.';
-  const inviteHref = 'https://wa.me/?text=' + encodeURIComponent(`${inviteText} ${inviteLink}`);
-  const [copied, setCopied] = React.useState(false);
-  const share = async (e) => {
-    if (!navigator.share) return; // the link's own href (WhatsApp) does the job
-    e.preventDefault();
-    try { await navigator.share({ title: 'Krossi', text: inviteText, url: inviteLink }); } catch {}
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(inviteLink); setCopied(true); setTimeout(() => setCopied(false), 2200); }
-    catch { window.prompt('Kopioi kutsulinkkisi:', inviteLink); }
-  };
-  const { bump } = React.useContext(CountContext);
-  React.useEffect(() => { if (state.status === 'done' && typeof state.place === 'number') bump(state.place); }, [state.status]);
-
   if (state.status === 'done') {
     return (
       <div className="wl-done">
-        <div className="wl-pill wl-pill-done"><span>Kiitos, olet listalla! 🎾</span></div>
-        <p className="wl-note">Krossi aukeaa Helsingissä 7.1. Lähetämme sinulle silloin sähköpostia.</p>
-        <PrizeCard title="Kutsu kaveri, voita kymppikortti!" text="Jokainen linkilläsi liittynyt kaveri on yksi arpa. Kymppikortti arvotaan, kun meitä on 100, ja 10 pallotuubia joka tapauksessa.">
-          <span className="wl-prize-actions">
-            <a className="wl-share" href={inviteHref} target="_blank" rel="noopener" onClick={share}>Kutsu kaveri</a>
-            <button type="button" className="wl-prize-rules wl-copy" onClick={copy}>{copied ? 'Kopioitu!' : 'Kopioi linkki'}</button>
-            <a className="wl-prize-rules" href="/arvonta">Säännöt</a>
-          </span>
-        </PrizeCard>
+        <div className="wl-pill wl-pill-done"><span>Hienoa! Luodaan profiilisi… 🎾</span></div>
+        <p className="wl-note"><a href={PROFILE_URL}>Jatka profiiliin</a></p>
       </div>
     );
   }
@@ -403,13 +451,13 @@ function JoinPill({ slot = 0 }) {
         <span className="sr-only">Sähköpostiosoite</span>
         <input type="email" inputMode="email" autoComplete="email" placeholder="Sähköpostisi" value={email}
           onChange={(e) => { setEmail(e.target.value); if (state.status === 'error') setState({ status: 'idle' }); }} />
-        <button type="submit" className="wl-send" aria-label="Liity odotuslistalle" disabled={state.status === 'sending'}>
+        <button type="submit" className="wl-send" aria-label="Luo profiili" disabled={state.status === 'sending'}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </label>
       {state.status === 'error'
         ? <p className="wl-note wl-error" role="alert">{state.message}</p>
-        : <p className="wl-note wl-legal">Liittymällä hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>. Lähetämme sinulle sähköpostia, kun Krossi aukeaa.</p>}
+        : <p className="wl-note wl-legal"><b>Luo profiili, niin olet mukana arvonnassa.</b> Jatkamalla hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>.</p>}
     </form>
   );
 }
@@ -421,7 +469,7 @@ const FLOATERS = [
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
 // The picture stays the tube + ball so people see something real they can win.
-function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Arvotaan, kun meitä on 100. Kutsu kaveri, niin olet arvonnassa.<br />10 pallotuubia jaossa joka tapauksessa!</>, children }) {
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Arvotaan, kun meitä on 100. Luo profiili, niin olet mukana arvonnassa. Jokainen kaveri, joka tekee profiilin linkilläsi, on sinulle uusi arpa.<br />10 pallotuubia jaossa joka tapauksessa!</>, children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
@@ -612,7 +660,7 @@ function Maker() {
             <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />{PHONE_SHOWN}</a>
             {IS_OPEN
               ? <a className="btn-lime maker-join" href={APP_URL}>Luo tili</a>
-              : <a className="btn-lime maker-join" href="#liity">Muista liittyä listalle</a>}
+              : <a className="btn-lime maker-join" href="#liity">Luo profiilisi</a>}
           </div>
         </div>
       </div>
@@ -632,8 +680,8 @@ function JoinEnd() {
   }
   return (
     <section className="wl-end closing-photo" id="liity">
-      <h2>Liity odotuslistalle</h2>
-      <p>Krossi aukeaa Helsingissä 7.1. Kun meitä on 100, arvomme kymppikortin halliin!</p>
+      <h2>Luo profiilisi</h2>
+      <p>Krossi aukeaa Helsingissä 7.1. Valmis profiili on arpa: kun meitä on 100, arvomme kymppikortin halliin!</p>
       <JoinPill slot={1} />
     </section>
   );
