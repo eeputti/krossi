@@ -38,6 +38,7 @@
 //
 // Response: { sent, skipped, deferred } — a failing recipient is counted as skipped, never a 500.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { factsFromLines, type MailCalendar, type MailContent, type MailPerson, personSub, renderKrossiMail, safePhoto } from "../_shared/krossiMail.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -61,7 +62,11 @@ const LOG_KIND = "game_reminder";
 const WINDOW_START_HOURS = 2;
 const WINDOW_END_HOURS = 26;
 const MAX_GAMES_PER_RUN = 500;
-const MAX_EMAILS_PER_RUN = 300;
+// Every reminder carries the game as a calendar file, and Resend's batch endpoint takes no
+// attachments: they go one by one, ~2 a second, so a run stays well inside the time limit.
+const MAX_EMAILS_PER_RUN = 150;
+const SINGLE_SEND_PAUSE_MS = 500;
+const GAME_CALENDAR_HOURS = 2; // as the app's Lisää kalenteriin (lib/ics.js)
 // Finnish time: no mail from QUIET_FROM.00 until QUIET_UNTIL.00.
 const QUIET_FROM_HOUR = 22;
 const QUIET_UNTIL_HOUR = 7;
@@ -105,7 +110,9 @@ interface ParticipantRow {
 interface ProfileInfo {
   id: string;
   name: string | null;
-  tennis_preferences: { user_id: string } | { user_id: string }[] | null;
+  avatar_url: string | null;
+  area: string | null;
+  tennis_preferences: { user_id: string; skill_level: string | null } | { user_id: string; skill_level: string | null }[] | null;
 }
 
 // One email to write: this person, this game.
@@ -115,6 +122,7 @@ interface Reminder {
   recipientName: string | null;
   nudge: boolean;
   others: string[]; // first names of everyone else in the game, creator first
+  people: MailPerson[]; // the same people with faces, for the mail
   spotsLeft: number;
 }
 
@@ -225,7 +233,7 @@ async function planReminders(admin: Admin, now: number): Promise<Plan> {
     selectInChunks<{ user_id: string; email_enabled: boolean | null }>(recipientIds, (slice) =>
       admin.from("notification_preferences").select("user_id, email_enabled").in("user_id", slice)),
     selectInChunks<ProfileInfo>(everyoneIds, (slice) =>
-      admin.from("profiles").select("id, name, tennis_preferences(user_id)").in("id", slice)),
+      admin.from("profiles").select("id, name, avatar_url, area, tennis_preferences(user_id, skill_level)").in("id", slice)),
   ]);
   const optedOut = new Set(prefRows.filter((row) => row.email_enabled === false).map((row) => row.user_id));
   const profiles = new Map(profileRows.map((row) => [row.id, row]));
@@ -238,6 +246,12 @@ async function planReminders(admin: Admin, now: number): Promise<Plan> {
       recipientName: profiles.get(draft.userId)?.name ?? null,
       nudge: draft.nudge,
       others: draft.people.filter((id) => id !== draft.userId).map((id) => firstName(profiles.get(id)?.name)),
+      people: draft.people.filter((id) => id !== draft.userId).flatMap((id) => {
+        const p = profiles.get(id);
+        if (!p) return [];
+        const prefs = Array.isArray(p.tennis_preferences) ? p.tennis_preferences[0] : p.tennis_preferences;
+        return [{ name: firstName(p.name), sub: personSub(prefs?.skill_level, p.area), photo: safePhoto(p.avatar_url) }];
+      }),
       spotsLeft: spotsLeft(draft.game, draft.participantCount),
     }));
 
@@ -280,7 +294,7 @@ async function lookupEmail(admin: Admin, id: string): Promise<string | null> {
 interface OutgoingEmail {
   userId: string;
   gameId: string;
-  payload: { from: string; to: string[]; subject: string; html: string; text: string };
+  payload: { from: string; to: string[]; subject: string; html: string; text: string; attachments?: unknown[] };
 }
 
 async function postToResend(url: string, apiKey: string, body: unknown): Promise<Response> {
@@ -298,7 +312,18 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // cost everyone else their mail. Returns the emails Resend accepted.
 async function sendAll(apiKey: string, emails: OutgoingEmail[]): Promise<OutgoingEmail[]> {
   const delivered: OutgoingEmail[] = [];
-  const batches = chunk(emails, RESEND_BATCH_SIZE);
+  // With the calendar file attached: one by one (the batch endpoint takes no attachments).
+  for (const [index, email] of emails.filter((m) => m.payload.attachments?.length).entries()) {
+    if (index > 0) await pause(SINGLE_SEND_PAUSE_MS);
+    try {
+      const response = await postToResend(RESEND_SINGLE_URL, apiKey, email.payload);
+      if (response.ok) delivered.push(email);
+      else console.error("krossi-reminders: send rejected", email.userId, email.gameId, response.status, await response.text().catch(() => ""));
+    } catch (error) {
+      console.error("krossi-reminders: send failed", email.userId, email.gameId, error);
+    }
+  }
+  const batches = chunk(emails.filter((m) => !m.payload.attachments?.length), RESEND_BATCH_SIZE);
   for (const [index, batch] of batches.entries()) {
     if (index > 0) await pause(RESEND_BATCH_PAUSE_MS);
     try {
@@ -454,16 +479,25 @@ function truncate(value: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
-interface EmailContent {
-  subject: string;
-  preheader: string;
-  heading: string;
+interface EmailContent extends Omit<MailContent, "cta" | "paragraphs"> {
   paragraphs: string[];
   details?: string[];
   cta: { label: string; path: string };
 }
 
-const CALENDAR_HINT = "Vinkki: pelin sivun Lisää kalenteriin -napilla peli tallentuu suoraan kalenteriisi.";
+function gameCalendar(game: GameRow, names: string[]): MailCalendar {
+  const start = Date.parse(game.scheduled_at);
+  const what = game.title?.trim() || `${matchTypeLabel(game.match_type)}, Krossi`;
+  return {
+    uid: game.id,
+    title: `🎾 ${what}`,
+    start: new Date(start).toISOString(),
+    end: new Date(start + GAME_CALENDAR_HOURS * HOUR_MS).toISOString(),
+    location: placeLabel(game),
+    description: names.length ? `Pelaajat: ${names.join(", ")}` : "",
+    url: `${APP_ORIGIN}/pelaa/peli/${game.id}`,
+  };
+}
 
 function reminderContent(reminder: Reminder, nowParts: HelsinkiTime): EmailContent {
   const { game } = reminder;
@@ -473,7 +507,7 @@ function reminderContent(reminder: Reminder, nowParts: HelsinkiTime): EmailConte
   const isEvent = game.challenge_type === "event";
   const title = isEvent ? game.title?.trim() || "" : "";
   const path = `/pelaa/peli/${game.id}`;
-  const cta = { label: isEvent ? "Avaa tapahtuma" : "Avaa peli", path };
+  const cta = { label: isEvent ? "Katso tapahtuma" : "Katso peli", path };
   const details = gameDetails(game, reminder.spotsLeft);
 
   if (reminder.nudge) {
@@ -496,74 +530,37 @@ function reminderContent(reminder: Reminder, nowParts: HelsinkiTime): EmailConte
   const subjectWhat = title || (place ? `${kind}, ${place}` : kind);
   const others = joinNames(reminder.others);
   const isCreator = reminder.userId === game.creator_id;
+  const doubles = game.match_type === "nelinpeli" || reminder.people.length > 1;
   return {
     subject: truncate(`${capitalize(day)} ${time}: ${subjectWhat}`, 120),
-    preheader: others ? `Mukana ${others}. Hyvää peliä!` : `${placeLabel(game)}. Hyvää peliä!`,
-    heading: `${title || "Peli"} ${day} ${time} 🎾`,
+    preheader: others ? `Vastassa ${others}. Hyviä pelejä!` : `${placeLabel(game)}. Hyviä pelejä!`,
+    hero: day === "tänään" ? "hero-pelipaiva" : "hero-huomenna",
+    heading: day === "tänään" ? "Tänään pelataan!" : day === "huomenna" ? "Huomenna pelataan!" : `${capitalize(day)} pelataan!`,
     paragraphs: [
-      others ? `${capitalize(day)} pelataan! Mukana ${others}.` : `${capitalize(day)} pelataan!`,
-      `Pakkaa maila ja juomapullo — hyvää peliä! ${
-        isCreator
-          ? "Jos peli ei onnistukaan, peru se ajoissa pelin sivulta, niin muut tietävät."
-          : "Jos et pääsekään, poistu pelistä ajoissa, niin joku muu ehtii tilallesi."
-      }`,
-      CALENDAR_HINT,
+      isCreator
+        ? "Jos peli ei onnistukaan, peru se ajoissa pelin sivulta, niin muut tietävät."
+        : "Jos et pääsekään, poistu pelistä ajoissa, niin joku muu ehtii tilallesi.",
     ],
-    details,
+    facts: [
+      ["Milloin", formatWhen(game.scheduled_at)],
+      ["Missä", placeLabel(game)],
+      ["Peli", kind],
+    ],
+    peopleLabel: doubles ? "Mukana" : "Vastassa",
+    people: reminder.people,
+    calendar: gameCalendar(game, reminder.others),
     cta,
+    outro: "Hyviä pelejä!",
   };
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => (
-    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string
-  ));
-}
-
-// Same layout as krossi-notify's renderEmail (minus the quote block, unused here).
-function renderEmail(content: EmailContent, recipientName: string | null): { subject: string; html: string; text: string } {
-  const greeting = `Moi ${firstName(recipientName)},`;
-  const url = `${APP_ORIGIN}${content.cta.path}`;
-  const footer = "Saat tämän viestin, koska käytät Krossia. Voit kytkeä sähköposti-ilmoitukset pois asetuksista:";
-
-  const text = [
-    greeting,
-    "",
-    content.heading,
-    ...content.paragraphs,
-    ...(content.details?.length ? ["", ...content.details] : []),
-    "",
-    `${content.cta.label}: ${url}`,
-    "",
-    "—",
-    `${footer} ${SETTINGS_URL}`,
-  ].filter((line, index, lines) => line !== "" || lines[index - 1] !== "").join("\n");
-
-  const paragraphs = content.paragraphs
-    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#3A372F">${escapeHtml(p)}</p>`)
-    .join("");
-  const details = content.details?.length
-    ? `<div style="margin:0 0 22px;padding:14px 16px;border:1px solid #E5E1D7;border-radius:14px;font-size:14px;line-height:1.7;color:#121212">${
-      content.details.map((line) => `<div>${escapeHtml(line)}</div>`).join("")
-    }</div>`
-    : "";
-
-  const html = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(content.subject)}</title></head>
-<body style="margin:0;background:#F7F5EF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#121212">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(content.preheader)}</div>
-  <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-    <div style="font-weight:800;font-size:22px;color:#0E3B2C;letter-spacing:-0.5px;margin-bottom:24px">Krossi</div>
-    <div style="background:#FFFFFF;border:1px solid #D8D4CA;border-radius:18px;padding:26px 24px">
-      <p style="margin:0 0 14px;font-size:15px;color:#6B665C">${escapeHtml(greeting)}</p>
-      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;font-weight:800;color:#121212">${escapeHtml(content.heading)}</h1>
-      ${paragraphs}${details}
-      <a href="${escapeHtml(url)}" style="display:inline-block;background:#CFE414;color:#121212;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">${escapeHtml(content.cta.label)}</a>
-    </div>
-    <p style="margin:18px 0 0;font-size:12px;color:#8A857A;line-height:1.5">${escapeHtml(footer)} <a href="${SETTINGS_URL}" style="color:#0E3B2C;font-weight:700">krossi.app/pelaa/asetukset</a></p>
-  </div>
-</body></html>`;
-
-  return { subject: content.subject, html, text };
+function renderEmail(content: EmailContent, recipientName: string | null) {
+  const { details, cta, facts, ...rest } = content;
+  return renderKrossiMail(
+    { ...rest, facts: facts ?? factsFromLines(details), cta: { label: cta.label, url: `${APP_ORIGIN}${cta.path}` } },
+    recipientName,
+    { reason: "Saat tämän, koska käytät Krossia.", link: { label: "Sähköposti-ilmoitukset asetuksista", url: SETTINGS_URL } },
+  );
 }
 
 // ── Handler ──────────────────────────────────────────────────────────────────

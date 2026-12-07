@@ -12,6 +12,7 @@
 // Never throws: the booking itself already happened. Secrets: RESEND_API_KEY (+ KROSSI_MAIL_FROM,
 // KROSSI_MAIL_FROM_NAME as in krossi-notify).
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { factsFromLines, type MailCalendar, renderKrossiMail } from './krossiMail.ts';
 
 export const APP_ORIGIN = 'https://krossi.app';
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -51,14 +52,6 @@ function slot(iso: string, timeZone: string) {
   return { label: `${WEEKDAYS[part('weekday')] ?? ''} ${Number(part('day'))}.${Number(part('month'))}. klo ${time}`, time };
 }
 
-function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || 'hei';
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
-}
-
 interface Content {
   subject: string;
   preheader: string;
@@ -66,37 +59,15 @@ interface Content {
   paragraphs: string[];
   details: string[];
   cta: { label: string; url: string } | null;
+  calendar?: MailCalendar | null;
 }
 
-/** The same look as krossi-notify's mails, without the settings footer (a guest has no settings). */
+/** The look of every Krossi app mail (./krossiMail.ts), without a picture and without the settings link (a guest has no settings). */
 function render(content: Content, name: string) {
-  const greeting = `Moi ${firstName(name)},`;
-  const footer = 'Sait tämän viestin, koska varasit kentän Krossissa tällä sähköpostiosoitteella.';
-  const text = [
-    greeting, '', content.heading, ...content.paragraphs, '', ...content.details,
-    ...(content.cta ? ['', `${content.cta.label}: ${content.cta.url}`] : []), '', '—', footer,
-  ].join('\n');
-  const paragraphs = content.paragraphs
-    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#3A372F">${escapeHtml(p)}</p>`).join('');
-  const details = `<div style="margin:0 0 22px;padding:14px 16px;border:1px solid #E5E1D7;border-radius:14px;font-size:14px;line-height:1.7;color:#121212">${
-    content.details.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>`;
-  const cta = content.cta
-    ? `<a href="${escapeHtml(content.cta.url)}" style="display:inline-block;background:#CFE414;color:#121212;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">${escapeHtml(content.cta.label)}</a>`
-    : '';
-  const html = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(content.subject)}</title></head>
-<body style="margin:0;background:#F7F5EF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#121212">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(content.preheader)}</div>
-  <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-    <div style="font-weight:800;font-size:22px;color:#0E3B2C;letter-spacing:-0.5px;margin-bottom:24px">Krossi</div>
-    <div style="background:#FFFFFF;border:1px solid #D8D4CA;border-radius:18px;padding:26px 24px">
-      <p style="margin:0 0 14px;font-size:15px;color:#6B665C">${escapeHtml(greeting)}</p>
-      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;font-weight:800;color:#121212">${escapeHtml(content.heading)}</h1>
-      ${paragraphs}${details}${cta}
-    </div>
-    <p style="margin:18px 0 0;font-size:12px;color:#8A857A;line-height:1.5">${escapeHtml(footer)}</p>
-  </div>
-</body></html>`;
-  return { subject: content.subject, html, text };
+  const { details, ...rest } = content;
+  return renderKrossiMail({ ...rest, facts: factsFromLines(details) }, name, {
+    reason: 'Sait tämän viestin, koska varasit kentän Krossissa tällä sähköpostiosoitteella.',
+  });
 }
 
 async function send(to: string, name: string, content: Content): Promise<boolean> {
@@ -151,6 +122,15 @@ export async function mailGuestConfirmed(admin: SupabaseClient, bookingId: strin
       ],
       details: [`🗓 ${when(f)}`, `📍 ${place(f)}`, `💳 ${euros(f.priceCents)}`],
       cta: { label: 'Katso tai peru varaus', url: `${APP_ORIGIN}${guestBookingPath(f.token)}` },
+      calendar: {
+        uid: `varaus-${f.bookingId}`,
+        title: `🎾 Kenttävaraus, ${f.venueName}`,
+        start: f.startsAt,
+        end: f.endsAt,
+        location: place(f),
+        description: 'Varattu Krossissa.',
+        url: `${APP_ORIGIN}${guestBookingPath(f.token)}`,
+      },
     });
     if (!sent) {
       const { error: undoError } = await admin.rpc('krossi_guest_mail_failed', { booking_id_input: bookingId });
