@@ -451,6 +451,7 @@ function JoinPill({ slot = 0 }) {
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </label>
+      <p className="wl-oauth">tai jatka <a href={`${PROFILE_URL}?with=google`}>Googlella</a> / <a href={`${PROFILE_URL}?with=apple`}>Applella</a></p>
       {state.status === 'error'
         ? <p className="wl-note wl-error" role="alert">{state.message}</p>
         : <p className="wl-note wl-legal">Jatkamalla hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>.</p>}
@@ -465,7 +466,7 @@ const FLOATERS = [
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
 // The picture stays the tube + ball so people see something real they can win.
-function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Luo profiili, niin olet mukana arvonnassa. Kutsu kavereita, niin saat lisäarpoja!</>, children }) {
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Luo profiili, niin olet mukana arvonnassa.</>, children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
