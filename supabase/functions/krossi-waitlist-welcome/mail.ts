@@ -295,6 +295,7 @@ export function launchContent(lots: number, total: number | null): Content {
 // "Hyvää uutta vuotta!" (31.12.2026 10.00, the launch plan 7.12.; the user: the 31.12. mail is the New
 // Year mail): once to everyone on the list, a week before the opening and the draw. With a profile:
 // your lots + invite; without: finish the profile. Kind stays "lastcall" (migration krossi_waitlist_lastcall).
+const NY_SIGN = "Hyvää uutta vuotta toivottaa Eelis. Nähdään kentällä 7.1.!";
 export function lastCallContent(lots: number, total: number | null, profileToken: string): Content {
   if (lots > 0) {
     return {
@@ -308,7 +309,7 @@ export function lastCallContent(lots: number, total: number | null, profileToken
         { t: "invite", title: "Vielä ehdit kutsua", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää." },
         { t: "prizes" },
         { t: "meter", total },
-        { t: "eelis", sign: "Nähdään kentällä 7.1.!" },
+        { t: "eelis", sign: NY_SIGN },
       ],
     };
   }
@@ -322,7 +323,7 @@ export function lastCallContent(lots: number, total: number | null, profileToken
       { t: "button", label: "Tee profiili", href: finishUrl(profileToken) },
       { t: "prizes" },
       { t: "meter", total },
-      { t: "eelis", sign: SIGN },
+      { t: "eelis", sign: NY_SIGN },
     ],
   };
 }
