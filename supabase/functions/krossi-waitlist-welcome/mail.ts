@@ -50,6 +50,10 @@ type Ctx = { inviteCode: string };
 export const APP_URL = `${APP_ORIGIN}/pelaa`;
 // "Viimeistele profiilisi" link: profile_token is the row's own secret (not the public ref code).
 export const finishUrl = (profileToken: string) => `${APP_ORIGIN}/pelaa/liity?t=${encodeURIComponent(profileToken)}`;
+// Shown as plain text to copy, never a link: every ".", "/", "?" and "=" sits in its own span,
+// so Gmail/Outlook/Apple Mail don't auto-link it (the user 7.12.: "iha vaa perus copy").
+const plainLink = (text: string) =>
+  e(text).replace(/([./?=])/g, '<span style="color:inherit;text-decoration:none">$1</span>');
 // Mail clients run no scripts, so "copy the link" opens krossi.app/kutsu: one tap copies it there.
 export const copyUrl = (code: string) => `${APP_ORIGIN}/kutsu?ref=${encodeURIComponent(code)}`;
 
@@ -123,7 +127,7 @@ function html(b: Block, ctx: Ctx): string {
         <div style="font-size:22px;font-weight:800;letter-spacing:-0.4px;color:#FFFFFF;line-height:1.2;margin:0 0 6px">${e(b.title ?? "Kutsu kavereita")}</div>
         <div style="font-size:15px;line-height:1.5;color:#D6D6D6;margin:0 0 16px">${e(b.lead)}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#2A2A2A;border-radius:14px;margin:0 0 12px"><tr>
-          <td style="padding:12px 14px;font-size:15px;font-weight:700;color:${LIME};word-break:break-all">${e(link.replace("https://", ""))}</td>
+          <td style="padding:12px 14px;font-size:15px;font-weight:700;color:${LIME};word-break:break-all;-webkit-user-select:all;user-select:all">${plainLink(link.replace("https://", ""))}</td>
           <td width="1" style="padding:6px 6px 6px 0;white-space:nowrap"><a href="${e(copyUrl(ctx.inviteCode))}" style="display:inline-block;background:#FFFFFF;color:${INK};text-decoration:none;font-weight:800;font-size:14px;padding:10px 14px;border-radius:999px;white-space:nowrap">Kopioi</a></td>
         </tr></table>
         <a href="${e(whatsappUrl(ctx.inviteCode))}" style="display:block;background:${LIME};color:${INK};text-decoration:none;font-weight:800;font-size:16px;text-align:center;padding:14px 24px;border-radius:999px">Kutsu WhatsAppilla</a>
@@ -165,7 +169,7 @@ export function renderBlocks(m: Content, inviteCode: string, unsubUrl: string): 
   const ctx = { inviteCode };
   const body = m.blocks.map((b) => html(b, ctx)).join("\n");
   const footLink = `color:${MUTED};font-weight:700;text-decoration:none`;
-  const htmlDoc = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${e(m.subject)}</title></head>
+  const htmlDoc = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no"><style>a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;pointer-events:none!important}</style><title>${e(m.subject)}</title></head>
 <body style="margin:0;padding:0;background:#F1F1F1;font-family:${FONT};color:${INK};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(m.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F1F1"><tr><td align="center" style="padding:22px 12px 30px">
