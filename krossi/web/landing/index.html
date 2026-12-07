@@ -665,7 +665,12 @@ document.addEventListener('submit', function (e) {
 
   /* Odotuslista (2026-12-04): .wl-* */
   .wl-hero { position: relative; display: flex; flex-direction: column; overflow: hidden; background: #fff; color: #121212; }
-  .wl-top { position: relative; z-index: 2; padding: 22px clamp(16px, 4vw, 40px); }
+  .wl-top { position: relative; z-index: 2; padding: 22px clamp(16px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .wl-login { font-size: 15px; font-weight: 800; color: #121212; text-decoration: none; padding: 9px 16px; border: 1.5px solid #E2E2E2; border-radius: 999px; background: #fff; transition: border-color .15s; }
+  .wl-login:hover { border-color: #121212; }
+  .wl-me { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--lime); color: #121212; text-decoration: none; box-shadow: 0 0 0 3px var(--lime); overflow: hidden; }
+  .wl-me b { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
+  .wl-me img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
   .wl-ball { position: absolute; z-index: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 12px 14px rgba(0,0,0,.18)); animation: wl-float 6s ease-in-out infinite; pointer-events: none; }
   @keyframes wl-float { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -14px; rotate: 12deg; } }
   @media (prefers-reduced-motion: reduce) { .wl-ball { animation: none; } }

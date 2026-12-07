@@ -558,10 +558,59 @@ function GiftCard() {
   );
 }
 
+// Top right corner: "Kirjaudu" → the app's sign-in (Kirjaudu tab), or, when this browser already has a
+// Krossi session (same origin, supabase-js keeps it in localStorage), the player's own ball → /pelaa.
+// Read after mount only, so the prerendered page always starts with "Kirjaudu".
+const API_BASE = FACES_URL.replace(/\/rest\/v1\/.*$/, '');
+
+function readSession() {
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!/^sb-.+-auth-token$/.test(key || '')) continue;
+      const s = JSON.parse(localStorage.getItem(key) || 'null');
+      if (s?.user?.id) return s;
+    }
+  } catch { /* private mode, bad JSON */ }
+  return null;
+}
+
+function TopAccount() {
+  const [me, setMe] = React.useState(null); // { initial, photo }
+  React.useEffect(() => {
+    const s = readSession();
+    if (!s) return undefined;
+    const meta = s.user.user_metadata || {};
+    const photoOk = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
+    const first = (t) => String(t || '').trim().charAt(0).toUpperCase();
+    setMe({ initial: first(meta.name || meta.full_name || s.user.email) || 'K', photo: photoOk(meta.avatar_url || meta.picture) });
+    let alive = true;
+    if (s.access_token) {
+      fetch(`${API_BASE}/rest/v1/profiles?id=eq.${encodeURIComponent(s.user.id)}&select=name,avatar_url`, {
+        headers: { apikey: ANON_KEY, Authorization: `Bearer ${s.access_token}` },
+      })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows) => {
+          const p = Array.isArray(rows) ? rows[0] : null;
+          if (!alive || !p) return;
+          setMe((cur) => ({ initial: first(p.name) || cur?.initial || 'K', photo: photoOk(p.avatar_url) || cur?.photo || null }));
+        })
+        .catch(() => {});
+    }
+    return () => { alive = false; };
+  }, []);
+  if (!me) return <a className="wl-login" href={`${PROFILE_URL}?tila=kirjaudu`}>Kirjaudu</a>;
+  return (
+    <a className="wl-me" href="/pelaa" aria-label="Oma profiilisi">
+      {me.photo ? <img src={me.photo} alt="" referrerPolicy="no-referrer" /> : <b>{me.initial}</b>}
+    </a>
+  );
+}
+
 function WaitHero() {
   return (
     <section className="wl-hero" id="top">
-      <header className="wl-top"><Wordmark dark size={26} /></header>
+      <header className="wl-top"><Wordmark dark size={26} /><TopAccount /></header>
       {FLOATERS.map((f, i) => (
         <img key={i} className="wl-ball" src="assets/tennisball.png" alt="" aria-hidden="true"
           style={{ left: `${f.x}%`, top: `${f.y}%`, width: f.s, height: f.s, animationDelay: `${f.d}s` }} />
