@@ -10,8 +10,7 @@
 -- 3. A changed account e-mail moves to the waitlist row too, so the mails follow it.
 -- 4. Kutsuja badge (krossi_my_invites_joined): friends who finished a profile with the player's
 --    ?ref link before the opening count as well as app invites (krossi_referrals), each person once.
--- 5. krossi_claim_waitlist_mails + krossi_dispatch_waitlist_welcome are written out whole as they run
---    in production (the repo migrations missed the lastcall check in dispatch).
+-- 5. krossi_claim_waitlist_mails is written out whole as it runs in production.
 
 -- ── 2. deleted accounts ────────────────────────────────────────────────────────────────────────
 delete from public.krossi_waitlist where user_id is null and profile_done_at is not null; -- left by deleted accounts
@@ -122,7 +121,7 @@ as $function$
   ) friends;
 $function$;
 
--- ── 1 + 5. the mail queue ──────────────────────────────────────────────────────────────────────
+-- ── 1 + 5. the mail queue (claim only) ──────────────────────────────────────────────────────────────────────
 create or replace function public.krossi_claim_waitlist_mails(max_rows integer default 20)
 returns table(id bigint, email text, kind text, invite_code text, unsub_token uuid, profile_token uuid)
 language plpgsql
@@ -312,42 +311,5 @@ begin
 end;
 $function$;
 
-create or replace function public.krossi_dispatch_waitlist_welcome()
-returns void
-language plpgsql
-security definer
-set search_path to 'public', 'extensions'
-as $function$
-declare
-  v_key text;
-begin
-  if not exists (select 1 from public.krossi_waitlist where welcome_status = 'pending')
-     and not (public.krossi_waitlist_launched() and exists (
-       select 1 from public.krossi_waitlist where launch_status = 'waiting' and unsubscribed_at is null))
-     and not (public.krossi_waitlist_lastcall_due() and exists (
-       select 1 from public.krossi_waitlist where lastcall_status = 'waiting' and unsubscribed_at is null
-          and created_at < public.krossi_waitlist_lastcall_at()))
-     and not (public.krossi_waitlist_xmas_due() and exists (
-       select 1 from public.krossi_waitlist where xmas_status = 'waiting' and unsubscribed_at is null
-          and created_at < public.krossi_waitlist_xmas_at()))
-     and not (public.krossi_waitlist_reminder_hour() and not public.krossi_waitlist_launched() and (
-       exists (select 1 from public.krossi_waitlist
-                where reminder_status = 'waiting' and welcome_status = 'sent'
-                  and welcome_sent_at < now() - interval '3 days' and unsubscribed_at is null)
-       or exists (select 1 from public.krossi_waitlist
-                   where profile_nudge_status = 'waiting' and profile_done_at is null
-                     and unsubscribed_at is null and created_at < now() - interval '1 hour'))) then
-    return;
-  end if;
-  select decrypted_secret into v_key from vault.decrypted_secrets where name = 'krossi_cron_key';
-  if v_key is null or v_key = '' then
-    return;
-  end if;
-  perform net.http_post(
-    url     := 'https://hhybjpgrvlbazbqiaaao.supabase.co/functions/v1/krossi-waitlist-welcome',
-    headers := jsonb_build_object('content-type', 'application/json', 'x-krossi-cron-key', v_key),
-    body    := '{"type":"waitlist_welcome"}'::jsonb,
-    timeout_milliseconds := 20000
-  );
-end;
-$function$;
+-- krossi_dispatch_waitlist_welcome is NOT redefined here: it is owned by
+-- 20261207191853_krossi_draw_winner_mails (keeps its winner-mail check).
