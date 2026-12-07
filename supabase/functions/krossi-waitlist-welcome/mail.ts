@@ -191,7 +191,7 @@ ${body}
 
 // ── The player mails ─────────────────────────────────────────────────────────
 // Short on purpose (the user 7.12.: "tekstit mahollisimma simppeleiks eikä todellakaa liia pitkiks").
-export type Kind = "welcome" | "reminder" | "launch" | "profile_nudge";
+export type Kind = "welcome" | "reminder" | "launch" | "profile_nudge" | "lastcall";
 
 const SIGN = "Krossi löytää sulle oman tasoisen pelikaverin. Laitan viestin heti, kun pääset pelaamaan!";
 
@@ -281,6 +281,40 @@ export function launchContent(lots: number, total: number | null): Content {
   };
 }
 
+// "Viikko aikaa!" (31.12.2026 10.00, the launch plan 7.12.): once to everyone on the list, a week
+// before the opening and the draw. With a profile: your lots + invite; without: finish the profile.
+export function lastCallContent(lots: number, total: number | null, profileToken: string): Content {
+  if (lots > 0) {
+    return {
+      subject: "Viikko aikaa! 🎾",
+      preheader: `Krossi aukeaa 7.1. Sulla on ${lotWord(lots)}. Kutsu kavereita, niin saat lisää.`,
+      blocks: [
+        { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
+        { t: "title", text: "Viikko aikaa!" },
+        { t: "text", lines: ["Krossi aukeaa Helsingissä ja arvonta on to 7.1."] },
+        { t: "lots", lots, note: "Arvat lasketaan 6.1. klo 23.59 asti." },
+        { t: "invite", title: "Vielä ehdit kutsua", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää." },
+        { t: "prizes" },
+        { t: "meter", total },
+        { t: "eelis", sign: "Hyvää uutta vuotta! Nähdään kentällä 7.1." },
+      ],
+    };
+  }
+  return {
+    subject: "Viikko aikaa tehdä profiili 🎾",
+    preheader: "Tee profiili, niin olet mukana arvonnassa 7.1.",
+    blocks: [
+      { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
+      { t: "title", text: "Viikko aikaa!" },
+      { t: "text", lines: ["Tee profiili, niin olet mukana arvonnassa 7.1."] },
+      { t: "button", label: "Tee profiili", href: finishUrl(profileToken) },
+      { t: "prizes" },
+      { t: "meter", total },
+      { t: "eelis", sign: SIGN },
+    ],
+  };
+}
+
 export function lotContent(lots: number, total: number | null): Content {
   return {
     subject: lots === 1 ? "Sait arvan! 🎟️" : `Sait arvan, nyt sulla on ${lots} arpaa! 🎟️`,
@@ -303,6 +337,7 @@ export function contentFor(kind: Kind, total: number | null, lots = 0, profileTo
     case "reminder": return reminderContent(total);
     case "launch": return launchContent(lots, total);
     case "profile_nudge": return profileNudgeContent(total, profileToken);
+    case "lastcall": return lastCallContent(lots, total, profileToken);
     default: return welcomeContent(total, lots);
   }
 }
