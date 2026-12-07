@@ -694,6 +694,14 @@ document.addEventListener('submit', function (e) {
   .wl-prize .wl-share, .wl-end .wl-prize .wl-share { background: #121212; border-color: #121212; color: #fff; padding: 10px 22px; font-size: 15px; }
   .wl-prize .wl-share:hover { background: #333; }
   .wl-prize-rules { color: #121212; font-size: 14px; font-weight: 700; }
+  .wl-copy { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .wl-prize-actions { flex-wrap: wrap; row-gap: 8px; }
+  /* goal meter under the hero form (7.12.): X/100, kymppikortti at 100 */
+  .wl-meter { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 2px; }
+  .wl-meter-bar { width: 100%; height: 10px; border-radius: 999px; background: #EFEFEF; overflow: hidden; }
+  .wl-meter-bar span { display: block; height: 100%; border-radius: 999px; background: var(--lime); transition: width .6s ease; }
+  .wl-meter .wl-count { margin: 0; color: #555; font-weight: 600; line-height: 1.4; }
+  .wl-meter .wl-count b { color: #121212; font-weight: 800; }
   .mini-label-icon { display: flex; align-items: center; gap: 7px; }
   .mini-label-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #121212; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 779px) { .feat-card .feat-body { order: -1; } }
