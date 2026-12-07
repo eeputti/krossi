@@ -42,6 +42,7 @@ const krossiFiles = [
   ['dist/krossi-landing.js', 'dist/krossi-landing.js'],
   ['krossi/web/landing/arvonta.html', 'krossi-arvonta.html'],
   ['krossi/web/landing/tietosuoja.html', 'krossi-tietosuoja.html'],
+  ['krossi/web/landing/kutsu.html', 'krossi-kutsu.html'],
   [`${KROSSI_WEB_DIST}/app.html`, 'app.html'],
   [`${KROSSI_WEB_DIST}/krossi-demo.html`, 'krossi-demo.html'],
   [`${KROSSI_WEB_DIST}/krossi-varaa.html`, 'krossi-varaa.html'],
