@@ -275,7 +275,10 @@ export function launchContent(lots: number, total: number | null): Content {
       { t: "text", lines: ["Nyt mennään! Löydä oman tasoinen pelikaveri Helsingistä."] },
       { t: "button", label: "Avaa Krossi", href: APP_URL },
       { t: "rows", label: "Näin pääset pelaamaan", items: [
-        { icon: "ikoni-maila.png", head: "Tee profiili", sub: "Kerro tasosi ja missä pelaat." },
+        // most of the list already has a profile (it was their first lot): they just sign in (the user 7.12.)
+        lots > 0
+          ? { icon: "ikoni-maila.png", head: "Kirjaudu sisään", sub: "Profiilisi odottaa valmiina." }
+          : { icon: "ikoni-maila.png", head: "Tee profiili", sub: "Kerro tasosi ja missä pelaat." },
         { icon: "ikoni-pallo.png", head: "Löydä pelikaveri", sub: "Saat oman tasoisia pelaajia." },
         { icon: "ikoni-kengat.png", head: "Sovi peli", sub: "Ja lähde kentälle!" },
       ] },
