@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- Picture boards for the krossi.app app mails (krossi-notify, krossi-reminders) (2026-12-07). render.mjs shoots every
+     [data-out] element at 2× into krossi/web/static/mail/<name>.png (transparent where there is
+     no background). Mail clients don't show SVG, so every drawn thing ships as a PNG. -->
+<html lang="fi"><head><meta charset="utf-8">
+<style>
+  :root { --lime: #CFE414; --ink: #121212; --seam: #F0F8BE; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 30px; background: #ddd; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); display: flex; flex-direction: column; gap: 30px; align-items: flex-start; }
+  .ball { display: block; }
+
+  /* logo: ball + wordmark, top-left of every mail */
+  .logo { display: inline-flex; align-items: center; gap: 8px; padding: 2px; }
+  .logo span { font-weight: 800; font-size: 27px; letter-spacing: -0.8px; line-height: 1; }
+
+  /* heroes: 520 × 250, dark like the welcome ticket */
+  .hero { width: 520px; height: 250px; background: var(--ink); position: relative; overflow: hidden; }
+  .hero .b { position: absolute; }
+  .ticket { position: absolute; background: var(--lime); border-radius: 16px; padding: 22px 26px; color: var(--ink);
+    -webkit-mask: radial-gradient(circle 13px at 0 52%, transparent 98%, #000) , radial-gradient(circle 13px at 100% 44%, transparent 98%, #000);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .ticket small { display: block; font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+  .ticket strong { display: block; font-weight: 800; font-size: 44px; letter-spacing: -1.6px; line-height: 1; }
+  .ticket hr { border: 0; border-top: 2px dashed var(--ink); margin: 14px 0 10px; }
+  .ticket em { font-style: normal; font-weight: 700; font-size: 15px; }
+
+  .chat { position: absolute; left: 34px; top: 36px; width: 330px; display: flex; flex-direction: column; gap: 10px; }
+  .bubble { align-self: flex-start; background: #2A2A2A; color: #fff; font-weight: 600; font-size: 17px; padding: 11px 15px; border-radius: 18px 18px 18px 6px; }
+  .bubble.me { align-self: flex-end; background: var(--lime); color: var(--ink); border-radius: 18px 18px 6px 18px; font-weight: 800; }
+  .bubble i { display: block; font-style: normal; font-size: 12px; opacity: .6; font-weight: 700; margin-bottom: 3px; }
+  .muted { opacity: .45; }
+
+  /* prizes: kymppikortti + tube, cut from the Instagram ad */
+  .prizes { width: 520px; height: 300px; position: relative; overflow: hidden; background: #fff; }
+  .prizes img { position: absolute; width: 562px; left: -22px; top: -232px; }
+
+  /* step icons, 56 × 56 */
+  .icon { width: 56px; height: 56px; border-radius: 50%; background: var(--lime); display: grid; place-items: center; }
+  .icon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon.dark { background: var(--ink); } .icon.dark svg { stroke: var(--lime); }
+
+  /* Eelis in the Krossi ball, as on the landing's "Kuka tätä tekee?" */
+
+  .icon [data-ball] svg { width: 34px; height: 34px; }
+  .court { background: #2F64A8; }
+  .court .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .court .sticker { position: absolute; left: 168px; top: 92px; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 34px; letter-spacing: -1px; padding: 12px 22px; border-radius: 999px; transform: rotate(-4deg); box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .court .racket { position: absolute; right: 40px; top: 14px; width: 96px; height: 176px; }
+  .court .shoe { position: absolute; left: 330px; top: 168px; width: 78px; height: 78px; transform: rotate(-8deg); }
+  /* Eelis inside the Krossi ball: the whole photo (face, hand, racket) in one circle, nothing cut out */
+  .maker-wrap { display: inline-block; padding: 2px; }
+  .maker-ball { position: relative; width: 160px; height: 160px; }
+  .maker-ball > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .maker-photo { position: absolute; inset: 10%; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 0 0 3px #F0F8BE; }
+  .maker-photo img { position: absolute; width: 112%; height: auto; max-width: none; left: -7%; top: 2%; display: block; }
+</style></head>
+<body>
+  <div class="hero court" data-out="hero-kutsu">
+    <svg class="lines" viewBox="0 0 520 250"><g fill="none" stroke="#fff" stroke-width="4" opacity=".92">
+      <rect x="40" y="34" width="440" height="182" /><path d="M40 58h440M40 192h440M150 58v134M370 58v134M150 125h220" /></g>
+      <path d="M260 34v182" stroke="#fff" stroke-width="5" stroke-dasharray="2 7" opacity=".85" /></svg>
+    <div class="sticker" style="left:70px;top:96px;font-size:30px">Lähdetkö pelaamaan?</div>
+    <span class="b" data-ball="58" style="left:96px;top:150px"></span>
+    <span class="b" data-ball="84" style="right:46px;top:24px;transform:rotate(50deg)"></span>
+    
+  </div>
+  <div class="hero court" data-out="hero-uusi-peli">
+    <svg class="lines" viewBox="0 0 520 250"><g fill="none" stroke="#fff" stroke-width="4" opacity=".92">
+      <rect x="40" y="34" width="440" height="182" /><path d="M40 58h440M40 192h440M150 58v134M370 58v134M150 125h220" /></g>
+      <path d="M260 34v182" stroke="#fff" stroke-width="5" stroke-dasharray="2 7" opacity=".85" /></svg>
+    <div class="sticker" style="left:110px">Uusi peli lähellä!</div>
+    <span class="b" data-ball="58" style="left:96px;top:150px"></span>
+    <span class="b" data-ball="84" style="right:46px;top:24px;transform:rotate(50deg)"></span>
+  </div>
+  <div class="hero court" data-out="hero-paikka">
+    <svg class="lines" viewBox="0 0 520 250"><g fill="none" stroke="#fff" stroke-width="4" opacity=".92">
+      <rect x="40" y="34" width="440" height="182" /><path d="M40 58h440M40 192h440M150 58v134M370 58v134M150 125h220" /></g>
+      <path d="M260 34v182" stroke="#fff" stroke-width="5" stroke-dasharray="2 7" opacity=".85" /></svg>
+    <div class="sticker" style="left:120px">Paikka vapautui!</div>
+    <span class="b" data-ball="58" style="left:96px;top:150px"></span>
+    <span class="b" data-ball="84" style="right:46px;top:24px;transform:rotate(50deg)"></span>
+  </div>
+  <div class="hero court" data-out="hero-pelipaiva">
+    <svg class="lines" viewBox="0 0 520 250"><g fill="none" stroke="#fff" stroke-width="4" opacity=".92">
+      <rect x="40" y="34" width="440" height="182" /><path d="M40 58h440M40 192h440M150 58v134M370 58v134M150 125h220" /></g>
+      <path d="M260 34v182" stroke="#fff" stroke-width="5" stroke-dasharray="2 7" opacity=".85" /></svg>
+    <div class="sticker" style="left:120px">Tänään pelataan!</div>
+    <span class="b" data-ball="58" style="left:96px;top:150px"></span>
+    <span class="b" data-ball="84" style="right:46px;top:24px;transform:rotate(50deg)"></span>
+  </div>
+  <div class="hero court" data-out="hero-huomenna">
+    <svg class="lines" viewBox="0 0 520 250"><g fill="none" stroke="#fff" stroke-width="4" opacity=".92">
+      <rect x="40" y="34" width="440" height="182" /><path d="M40 58h440M40 192h440M150 58v134M370 58v134M150 125h220" /></g>
+      <path d="M260 34v182" stroke="#fff" stroke-width="5" stroke-dasharray="2 7" opacity=".85" /></svg>
+    <div class="sticker" style="left:96px">Huomenna pelataan!</div>
+    <span class="b" data-ball="58" style="left:96px;top:150px"></span>
+    <span class="b" data-ball="84" style="right:46px;top:24px;transform:rotate(50deg)"></span>
+  </div>
+  <div class="hero" data-out="hero-viesti">
+    <div class="chat">
+      <div class="bubble">Päläpäläpälä</div>
+      <div class="bubble me">Päläpälä!</div>
+      <div class="bubble">Päläpäläpälä päläpälä</div>
+    </div>
+    <span class="b" data-ball="110" style="right:24px;top:100px;transform:rotate(-20deg)"></span>
+    <span class="b" data-ball="40" style="right:150px;top:30px"></span>
+  </div>
+  <div class="hero" data-out="hero-liittyi-1">
+    <span class="b" data-ball="64" style="left:30px;bottom:26px"></span>
+    <span class="b" data-ball="84" style="right:22px;top:18px;transform:rotate(60deg)"></span>
+    <div class="ticket" style="left:104px;top:62px;width:312px;transform:rotate(-3deg)">
+      <small>Sun peliin liittyi</small><strong>+1 pelaaja!</strong>
+    </div>
+  </div>
+  <div class="hero" data-out="hero-liittyi-2">
+    <span class="b" data-ball="64" style="left:30px;bottom:26px"></span>
+    <span class="b" data-ball="84" style="right:22px;top:18px;transform:rotate(60deg)"></span>
+    <div class="ticket" style="left:104px;top:62px;width:312px;transform:rotate(-3deg)">
+      <small>Sun peliin liittyi</small><strong>+2 pelaajaa!</strong>
+    </div>
+  </div>
+  <div class="hero" data-out="hero-liittyi-3">
+    <span class="b" data-ball="64" style="left:30px;bottom:26px"></span>
+    <span class="b" data-ball="84" style="right:22px;top:18px;transform:rotate(60deg)"></span>
+    <div class="ticket" style="left:104px;top:62px;width:312px;transform:rotate(-3deg)">
+      <small>Sun peliin liittyi</small><strong>+3 pelaajaa!</strong>
+    </div>
+  </div>
+<script type="module">
+  import { ballSvg } from '../../src/ui/ballArt.js';
+  let n = 0;
+  for (const el of document.querySelectorAll('[data-ball]')) {
+    const s = +el.dataset.ball;
+    el.innerHTML = ballSvg({ id: 'b' + n++, size: s });
+    el.firstChild.classList.add('ball');
+  }
+  window.ready = true;
+</script>
+</body></html>

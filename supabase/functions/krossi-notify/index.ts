@@ -50,6 +50,9 @@
 // Response: { sent, skipped } — a failing recipient is counted as skipped, never a 500.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { cancelFeeOf } from "../_shared/fees.ts";
+import {
+  factsFromLines, type Hero, type MailCalendar, type MailContent, type MailPerson, personSub, renderKrossiMail, safePhoto,
+} from "../_shared/krossiMail.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
@@ -180,12 +183,10 @@ type PrefColumn =
 // admin     = moderation mail, no preference / block / profile filtering
 type Audience = "direct" | "player" | "broadcast" | "admin";
 
-interface EmailContent {
-  subject: string;
-  preheader: string;
-  heading: string;
+// What a mail says; rendered by ../_shared/krossiMail.ts (picture, facts, faces, calendar).
+// `details` are the old emoji lines ("🗓 to 10.12. klo 22"): they become Milloin / Missä rows.
+interface EmailContent extends Omit<MailContent, "cta" | "paragraphs"> {
   paragraphs: string[];
-  quote?: string | null;
   details?: string[];
   cta: { label: string; path: string };
 }
@@ -234,6 +235,45 @@ async function fetchParticipantIds(admin: Admin, challengeId: string): Promise<s
   return (data ?? []).map((row) => row.user_id as string);
 }
 
+// Faces + names for the mail (profile picture, "Keskitaso, Helsinki"), in the order of `ids`.
+async function fetchPeople(admin: Admin, ids: string[]): Promise<MailPerson[]> {
+  return (await fetchPeopleById(admin, ids)).map(({ id: _id, ...person }) => person);
+}
+
+async function fetchPeopleById(admin: Admin, ids: string[]): Promise<(MailPerson & { id: string })[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, name, avatar_url, area, tennis_preferences(skill_level)")
+    .in("id", ids);
+  if (error) throw error;
+  const rows = new Map((data ?? []).map((row) => [row.id as string, row]));
+  return ids.flatMap((id) => {
+    const row = rows.get(id);
+    if (!row) return [];
+    const prefs = Array.isArray(row.tennis_preferences) ? row.tennis_preferences[0] : row.tennis_preferences;
+    return [{ id, name: firstName(row.name), sub: personSub(prefs?.skill_level, row.area), photo: safePhoto(row.avatar_url) }];
+  });
+}
+
+const GAME_CALENDAR_HOURS = 2; // as the app's Lisää kalenteriin (lib/ics.js)
+
+function gameCalendar(challenge: ChallengeRow, names: string[]): MailCalendar | null {
+  if (!challenge.scheduled_at) return null;
+  const start = Date.parse(challenge.scheduled_at);
+  if (Number.isNaN(start)) return null;
+  const what = challenge.title?.trim() || `${matchTypeLabel(challenge.match_type)}, Krossi`;
+  return {
+    uid: challenge.id,
+    title: `🎾 ${what}`,
+    start: new Date(start).toISOString(),
+    end: new Date(start + GAME_CALENDAR_HOURS * 3_600_000).toISOString(),
+    location: placeLabel(challenge),
+    description: names.length ? `Pelaajat: ${names.join(", ")}` : "",
+    url: `${APP_ORIGIN}${gamePath(challenge.id)}`,
+  };
+}
+
 async function fetchFirstName(admin: Admin, userId: string): Promise<string> {
   const { data, error } = await admin.from("profiles").select("name").eq("id", userId).maybeSingle();
   if (error) throw error;
@@ -274,9 +314,11 @@ async function planPlayRequest(admin: Admin, event: Extract<NotifyEvent, { type:
     content: {
       subject: `${sender} haluaa pelata kanssasi 🎾`,
       preheader: `${sender} lähetti sinulle pelipyynnön Krossissa.`,
-      heading: `${sender} pyytää sinua pelaamaan`,
+      hero: "hero-kutsu",
+      heading: `${sender} haluaa pelata kanssasi`,
       paragraphs: ["Vastaa pyyntöön, niin voitte sopia pelin heti viesteissä."],
       quote: truncate(request.message, 300),
+      people: await fetchPeople(admin, [event.senderId]),
       cta: { label: "Vastaa pyyntöön", path: "/pelaa/viestit" },
     },
   };
@@ -325,7 +367,8 @@ async function planNewMessage(admin: Admin, event: Extract<NotifyEvent, { type: 
     content: {
       subject,
       preheader: preview ?? `${sender} lähetti sinulle viestin Krossissa.`,
-      heading: inGameChat ? `${sender} kirjoitti pelin keskusteluun` : `${sender} lähetti sinulle viestin`,
+      hero: "hero-viesti",
+      heading: inGameChat ? `${sender} kirjoitti pelin keskusteluun` : `${sender} laittoi sulle viestin`,
       paragraphs: [],
       quote: preview,
       cta: { label: "Avaa keskustelu", path: `/pelaa/viestit/${event.conversationId}` },
@@ -364,6 +407,7 @@ async function planAreaBroadcast(
     ? {
       subject: `Uusi tapahtuma: ${challenge.title?.trim() || area}`,
       preheader: `${when}, ${placeLabel(challenge)}`,
+      hero: "hero-uusi-peli",
       heading: challenge.title?.trim() || `Uusi tennistapahtuma alueella ${area}`,
       paragraphs: [`${creator} julkaisi uuden tapahtuman Krossissa. Ilmoittaudu mukaan, ennen kuin paikat täyttyvät.`],
       details: gameDetails(challenge, left),
@@ -372,9 +416,11 @@ async function planAreaBroadcast(
     : {
       subject: `${creator} hakee pelikaveria — ${when}`,
       preheader: `${matchTypeLabel(challenge.match_type)}, ${placeLabel(challenge)}`,
+      hero: "hero-uusi-peli",
       heading: `Uusi peli alueella ${area}`,
       paragraphs: [`${creator} hakee pelikaveria. Liity mukaan, niin peli on sovittu.`],
       details: gameDetails(challenge, left),
+      people: await fetchPeople(admin, [event.creatorId]),
       cta: { label: "Katso peli", path: gamePath(challenge.id) },
     };
 
@@ -396,6 +442,12 @@ async function planChallengeJoin(admin: Admin, event: Extract<NotifyEvent, { typ
 
   const joiner = await fetchFirstName(admin, event.joinerId);
   const left = spotsLeft(challenge, participants.length);
+  // Everyone who has joined so far, newest first: "+2 pelaajaa!" and their faces.
+  const joined = [event.joinerId, ...participants.filter((id) => id !== event.joinerId && id !== challenge.creator_id)];
+  const people = await fetchPeople(admin, joined);
+  const count = Math.max(1, people.length);
+  const hero = `hero-liittyi-${Math.min(3, count)}` as Hero;
+  const full = left === 0;
   return {
     recipientIds: [challenge.creator_id],
     audience: "direct",
@@ -404,11 +456,16 @@ async function planChallengeJoin(admin: Admin, event: Extract<NotifyEvent, { typ
     logRefId: `${challenge.id}:${event.joinerId}`,
     content: {
       subject: `${joiner} liittyi peliisi!`,
-      preheader: left === 0 ? "Peli on nyt täynnä — hyvää peliä!" : `${spotsText(left)}.`,
-      heading: `${joiner} liittyi peliisi 🎾`,
-      paragraphs: [left === 0 ? "Peli on nyt täynnä — hyvää peliä!" : `${spotsText(left)}. Jaa linkki kavereille, niin peli täyttyy nopeammin.`],
+      preheader: full ? "Peli on nyt täynnä. Hyviä pelejä!" : `${spotsText(left)}.`,
+      hero,
+      heading: count > 1 ? `Peliisi on liittynyt ${count} pelaajaa` : `${joiner} liittyi peliisi`,
+      paragraphs: [full ? "Peli on nyt täynnä. Lisää se kalenteriin, niin se ei unohdu." : `${spotsText(left)}. Jaa linkki kavereille, niin peli täyttyy nopeammin.`],
       details: gameDetails(challenge, left),
-      cta: { label: "Katso peli", path: gamePath(challenge.id) },
+      peopleLabel: count > 1 ? "Mukana" : undefined,
+      people,
+      calendar: full ? gameCalendar(challenge, people.map((p) => p.name)) : null,
+      cta: { label: count > 1 ? "Katso pelikaverit" : "Katso pelikaveri", path: gamePath(challenge.id) },
+      outro: full ? "Hyviä pelejä!" : null,
     },
   };
 }
@@ -441,9 +498,12 @@ async function planChallengeInvite(admin: Admin, event: Extract<NotifyEvent, { t
     content: {
       subject: `${inviter} kutsuu sinut pelaamaan`,
       preheader: `${formatWhen(challenge.scheduled_at)}, ${placeLabel(challenge)}`,
-      heading: `${inviter} kutsuu sinut peliin`,
+      hero: "hero-kutsu",
+      heading: `${inviter} kutsuu sut peliin`,
       paragraphs: ["Pääsetkö mukaan? Vastaa kutsuun Krossissa."],
       details: gameDetails(challenge, left),
+      peopleLabel: "Mukana",
+      people: await fetchPeople(admin, [challenge.creator_id, ...participants.filter((id) => id !== challenge.creator_id)]),
       cta: { label: "Katso kutsu", path: gamePath(challenge.id) },
     },
   };
@@ -478,7 +538,8 @@ async function planSpotAvailable(
     content: {
       subject: "Paikka vapautui peliin!",
       preheader: "Olit jonossa — nyt pääset mukaan.",
-      heading: "Paikka vapautui 🎾",
+      hero: "hero-paikka",
+      heading: "Paikka vapautui peliin",
       paragraphs: ["Olit jonossa tähän peliin, ja nyt siihen vapautui paikka. Nopein ehtii — liity heti."],
       details: gameDetails(challenge, left),
       cta: { label: "Liity peliin", path: gamePath(challenge.id) },
@@ -589,7 +650,7 @@ async function planBookingSlotFree(
     content: {
       subject: `Vuoro vapautui: ${start.label} — varaa ennen muita`,
       preheader: `${sport}, ${place}. Nopein ehtii.`,
-      heading: "Odottamasi vuoro vapautui 🎾",
+      heading: "Odottamasi vuoro vapautui",
       paragraphs: ["Pyysit ilmoitusta, kun tämä aika vapautuu. Nyt kenttä on vapaana — varaa se heti, ennen kuin joku muu ehtii."],
       details: [`🗓 ${start.label}–${end.time}`, `📍 ${place}`, `🎾 ${sport}, ${durationText(minutes)}`],
       cta: { label: "Varaa vuoro", path: `/pelaa/varaa/${encodeURIComponent(venue.slug as string)}` },
@@ -771,7 +832,7 @@ async function planMatchResultLogged(
 ): Promise<Delivery | null> {
   const { data: result, error } = await admin
     .from("match_results")
-    .select("id, created_by, opponent_id, opp_partner_id, confirmation, sets, game_type")
+    .select("id, created_by, partner_id, partner_name, opponent_id, opponent_name, opp_partner_id, opp_partner_name, confirmation, sets, game_type, won")
     .eq("id", event.resultId)
     .maybeSingle();
   if (error) throw error;
@@ -780,9 +841,20 @@ async function planMatchResultLogged(
   if (recipientIds.length === 0) return null;
 
   const creator = await fetchFirstName(admin, event.creatorId);
-  // Stored from the logger's side; the reader is on the other side, so their games come first.
-  const sets = Array.isArray(result.sets) ? result.sets as { my?: number; opp?: number }[] : [];
-  const score = sets.map((s) => `${Number(s.opp) || 0}–${Number(s.my) || 0}`).join(" ");
+  // Stored from the logger's side: { my, opp } = the logger's games, the reader's games.
+  const sets = (Array.isArray(result.sets) ? result.sets as { my?: number; opp?: number }[] : [])
+    .map((s): [number, number] => [Number(s.my) || 0, Number(s.opp) || 0]);
+  const score = sets.map(([my, opp]) => `${opp}–${my}`).join(" ");
+  // The scoreboard: the logger's side on top, the reader's side below, faces from the profiles.
+  const ids = [result.created_by, result.partner_id, result.opponent_id, result.opp_partner_id]
+    .filter((id): id is string => typeof id === "string");
+  const people = new Map((await fetchPeopleById(admin, ids)).map((p) => [p.id, p]));
+  const nameOf = (id: unknown, typed: unknown) =>
+    (typeof id === "string" && people.get(id)?.name) || (typeof typed === "string" && typed.trim() ? firstName(typed) : null);
+  const sideNames = (a: string | null, b: string | null) => [a, b].filter(Boolean).join(" & ") || "Pelaaja";
+  const loggerWon = typeof result.won === "boolean"
+    ? result.won
+    : sets.filter(([my, opp]) => my > opp).length > sets.filter(([my, opp]) => opp > my).length;
   return {
     recipientIds,
     audience: "player",
@@ -790,14 +862,29 @@ async function planMatchResultLogged(
     throttle: { kinds: ["match_result_logged"], refId: result.id, windowMinutes: RESULT_ASK_WINDOW_MINUTES },
     logRefId: result.id,
     content: {
-      subject: `${creator} kirjasi tuloksen kanssasi — vahvistatko?`,
+      subject: `${creator} kirjasi tuloksen kanssasi, vahvistatko?`,
       preheader: `Tulos ${score}. Vahvista se Krossissa.`,
-      heading: `${creator} kirjasi ottelunne tuloksen`,
+      score: sets.length
+        ? {
+          top: {
+            names: sideNames(nameOf(result.created_by, null) ?? creator, nameOf(result.partner_id, result.partner_name)),
+            photo: people.get(result.created_by as string)?.photo ?? null,
+            won: loggerWon,
+          },
+          bottom: {
+            names: sideNames(nameOf(result.opponent_id, result.opponent_name), nameOf(result.opp_partner_id, result.opp_partner_name)),
+            photo: typeof result.opponent_id === "string" ? people.get(result.opponent_id)?.photo ?? null : null,
+            won: !loggerWon,
+          },
+          sets,
+          note: result.partner_id || result.partner_name || result.opp_partner_id || result.opp_partner_name ? "Nelinpeli" : "Kaksinpeli",
+        }
+        : null,
+      heading: `${creator} kirjasi ottelun tuloksen`,
       paragraphs: [
-        "Vahvista tulos Krossissa, niin se näkyy myös sinun pelihistoriassasi.",
-        `Jos tulos ei pidä paikkaansa, kerro se — ${creator} voi korjata sen.`,
+        "Vahvista tulos, niin se näkyy sunkin pelihistoriassa.",
+        `Jos tulos ei pidä paikkaansa, kerro se, niin ${creator} voi korjata sen.`,
       ],
-      details: score ? [`Tulos (sinun pelisi ensin): ${score}`] : [],
       cta: { label: "Vahvista tulos", path: "/pelaa" },
     },
   };
@@ -979,7 +1066,7 @@ async function prepare(admin: Admin, actorId: string | null, event: NotifyEvent)
 
 interface OutgoingEmail {
   recipientId: string;
-  payload: { from: string; to: string[]; subject: string; html: string; text: string };
+  payload: { from: string; to: string[]; subject: string; html: string; text: string; attachments?: unknown[] };
 }
 
 async function postToResend(url: string, apiKey: string, body: unknown): Promise<Response> {
@@ -995,7 +1082,17 @@ async function postToResend(url: string, apiKey: string, body: unknown): Promise
 // cost everyone else their mail. Returns the ids of recipients whose mail was accepted.
 async function sendAll(apiKey: string, emails: OutgoingEmail[]): Promise<string[]> {
   const delivered: string[] = [];
-  for (const batch of chunk(emails, RESEND_BATCH_SIZE)) {
+  // Resend's batch endpoint takes no attachments (the calendar file): those go one by one.
+  for (const email of emails.filter((m) => m.payload.attachments?.length)) {
+    try {
+      const response = await postToResend(RESEND_SINGLE_URL, apiKey, email.payload);
+      if (response.ok) delivered.push(email.recipientId);
+      else console.error("krossi-notify: send rejected", email.recipientId, response.status, await response.text().catch(() => ""));
+    } catch (error) {
+      console.error("krossi-notify: send failed", email.recipientId, error);
+    }
+  }
+  for (const batch of chunk(emails.filter((m) => !m.payload.attachments?.length), RESEND_BATCH_SIZE)) {
     try {
       const response = await postToResend(RESEND_BATCH_URL, apiKey, batch.map((email) => email.payload));
       if (response.ok) {
@@ -1136,53 +1233,13 @@ function escapeHtml(value: string): string {
   ));
 }
 
-function renderEmail(content: EmailContent, recipientName: string | null): { subject: string; html: string; text: string } {
-  const greeting = `Moi ${firstName(recipientName)},`;
-  const url = `${APP_ORIGIN}${content.cta.path}`;
-  const footer = "Saat tämän viestin, koska käytät Krossia. Voit kytkeä sähköposti-ilmoitukset pois asetuksista:";
-
-  const text = [
-    greeting,
-    "",
-    content.heading,
-    ...content.paragraphs,
-    content.quote ? `\n"${content.quote}"` : "",
-    ...(content.details?.length ? ["", ...content.details] : []),
-    "",
-    `${content.cta.label}: ${url}`,
-    "",
-    "—",
-    `${footer} ${SETTINGS_URL}`,
-  ].filter((line, index, lines) => line !== "" || lines[index - 1] !== "").join("\n");
-
-  const paragraphs = content.paragraphs
-    .map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#3A372F">${escapeHtml(p)}</p>`)
-    .join("");
-  const quote = content.quote
-    ? `<div style="margin:0 0 18px;padding:12px 16px;background:#F7F5EF;border-radius:14px;font-size:15px;line-height:1.5;color:#3A372F">&ldquo;${escapeHtml(content.quote)}&rdquo;</div>`
-    : "";
-  const details = content.details?.length
-    ? `<div style="margin:0 0 22px;padding:14px 16px;border:1px solid #E5E1D7;border-radius:14px;font-size:14px;line-height:1.7;color:#121212">${
-      content.details.map((line) => `<div>${escapeHtml(line)}</div>`).join("")
-    }</div>`
-    : "";
-
-  const html = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapeHtml(content.subject)}</title></head>
-<body style="margin:0;background:#F7F5EF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#121212">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(content.preheader)}</div>
-  <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-    <div style="font-weight:800;font-size:22px;color:#0E3B2C;letter-spacing:-0.5px;margin-bottom:24px">Krossi</div>
-    <div style="background:#FFFFFF;border:1px solid #D8D4CA;border-radius:18px;padding:26px 24px">
-      <p style="margin:0 0 14px;font-size:15px;color:#6B665C">${escapeHtml(greeting)}</p>
-      <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;font-weight:800;color:#121212">${escapeHtml(content.heading)}</h1>
-      ${paragraphs}${quote}${details}
-      <a href="${escapeHtml(url)}" style="display:inline-block;background:#CFE414;color:#121212;text-decoration:none;font-weight:800;font-size:15px;padding:13px 26px;border-radius:999px">${escapeHtml(content.cta.label)}</a>
-    </div>
-    <p style="margin:18px 0 0;font-size:12px;color:#8A857A;line-height:1.5">${escapeHtml(footer)} <a href="${SETTINGS_URL}" style="color:#0E3B2C;font-weight:700">krossi.app/pelaa/asetukset</a></p>
-  </div>
-</body></html>`;
-
-  return { subject: content.subject, html, text };
+function renderEmail(content: EmailContent, recipientName: string | null) {
+  const { details, cta, facts, ...rest } = content;
+  return renderKrossiMail(
+    { ...rest, facts: facts ?? factsFromLines(details), cta: { label: cta.label, url: `${APP_ORIGIN}${cta.path}` } },
+    recipientName,
+    { reason: "Saat tämän, koska käytät Krossia.", link: { label: "Sähköposti-ilmoitukset asetuksista", url: SETTINGS_URL } },
+  );
 }
 
 // ── Handler ──────────────────────────────────────────────────────────────────
