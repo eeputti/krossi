@@ -45,3 +45,15 @@ export async function drawReplace() {
     throw dbError('not allowed', 'Uuden voittajan arvonta epäonnistui.');
   });
 }
+
+export async function weeklyReport() {
+  return run(() => {
+    throw dbError('not allowed', 'Viikkoraporttia ei voitu ladata.');
+  });
+}
+
+export async function setAdSpend() {
+  return run(() => {
+    throw dbError('not allowed', 'Mainoskulujen tallennus epäonnistui.');
+  });
+}

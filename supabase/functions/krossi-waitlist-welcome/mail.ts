@@ -27,10 +27,8 @@ const e = escapeHtml;
 
 export const inviteUrl = (code: string) => `${APP_ORIGIN}/?ref=${encodeURIComponent(code)}`;
 const inviteText = (code: string) =>
-  `Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`;
+  `Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi ja tee profiili, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`;
 const whatsappUrl = (code: string) => `https://wa.me/?text=${encodeURIComponent(inviteText(code))}`;
-const mailtoUrl = (code: string) =>
-  `mailto:?subject=${encodeURIComponent("Lähdetään pelaamaan tennistä!")}&body=${encodeURIComponent(inviteText(code))}`;
 export const lotWord = (n: number) => (n === 1 ? "1 arpa" : `${n} arpaa`);
 
 // ── Blocks ───────────────────────────────────────────────────────────────────
@@ -50,20 +48,29 @@ type Row = { icon: string; head: string; sub: string };
 type Ctx = { inviteCode: string };
 
 export const APP_URL = `${APP_ORIGIN}/pelaa`;
+// "Viimeistele profiilisi" link: profile_token is the row's own secret (not the public ref code).
+export const finishUrl = (profileToken: string) => `${APP_ORIGIN}/pelaa/liity?t=${encodeURIComponent(profileToken)}`;
+// Shown as plain text to copy, never a link: every ".", "/", "?" and "=" sits in its own span,
+// so Gmail/Outlook/Apple Mail don't auto-link it (the user 7.12.: "iha vaa perus copy").
+const plainLink = (text: string) =>
+  e(text).replace(/([./?=])/g, '<span style="color:inherit;text-decoration:none">$1</span>');
 
-// The logic of the draw, one step leading to the next (the user, 7.12.: "jotenki et tää ois oikeest
-// looginen"): free Krossi → invite friends → more invites, more lots → lots win prizes ↓ (prizes block).
+// The draw in three short steps (the user 7.12.: logical, and "tekstit mahollisimma simppeleiks").
+// The reader already has a profile when this shows, so it doesn't explain the own lot again.
 const CHAIN: Row[] = [
-  { icon: "ikoni-maila.png", head: "Saat Krossin ilmaiseksi", sub: "Olet perustajajäsen. Krossi aukeaa Helsingissä 7.1." },
-  { icon: "ikoni-liity.png", head: "Kutsu kavereita", sub: "Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa." },
-  { icon: "ikoni-voita.png", head: "Mitä enemmän kutsuja, sitä enemmän arpoja", sub: "Kutsuja ei ole rajattu. 5 kaveria = 5 arpaa." },
-  { icon: "ikoni-tuubi.png", head: "Arvoilla voitetaan palkintoja", sub: "Arvonta suoritetaan 7.1. Tässä palkinnot:" },
+  { icon: "ikoni-liity.png", head: "Kutsu kavereita", sub: "Kaverikin saa Krossin ilmaiseksi." },
+  { icon: "ikoni-voita.png", head: "Jokainen kaveri = yksi arpa", sub: "Kun kaveri tekee profiilin." },
+  { icon: "ikoni-tuubi.png", head: "Arvonta 7.1.", sub: "Tässä palkinnot:" },
 ];
 const chain = (): Block => ({ t: "rows", items: CHAIN, arrow: true });
 
+// the phone number is always a link (the user, 7.12.)
+const PHONE_LINK = `<a href="tel:${PHONE_TEL}" style="color:${INK};font-weight:800;white-space:nowrap">${PHONE_DISPLAY}</a>`;
+const rich = (s: string) => e(s).split(PHONE_DISPLAY).join(PHONE_LINK);
+
 const pad = (inner: string, top = 0, bottom = 22) => `<tr><td style="padding:${top}px 26px ${bottom}px">${inner}</td></tr>`;
-const para = (line: string, extra = "") =>
-  `<p style="margin:0 0 12px;font-size:16px;line-height:1.55;color:${INK}${extra}">${e(line)}</p>`;
+const para = (line: string) =>
+  `<p style="margin:0 0 12px;font-size:16px;line-height:1.55;color:${INK}">${rich(line)}</p>`;
 const eyebrow = (text: string) =>
   `<span style="display:inline-block;background:${LIME};color:${INK};font-weight:800;font-size:12px;letter-spacing:.2px;padding:5px 11px;border-radius:999px">${e(text)}</span>`;
 
@@ -78,12 +85,12 @@ function html(b: Block, ctx: Ctx): string {
     case "lots":
       return pad(`<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate"><tr>
         <td style="background:${INK};border-radius:18px;padding:14px 22px"><img src="${IMG}/ikoni-voita.png" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:12px"><span style="vertical-align:middle;font-weight:800;font-size:28px;letter-spacing:-0.6px;color:${LIME}">${e(lotWord(b.lots))}</span></td>
-      </tr></table>${b.note ? `<div style="font-size:15px;line-height:1.5;color:${INK};margin:10px 0 0">${e(b.note)}</div>` : ""}`, 2, 18);
+      </tr></table>${b.note ? `<div style="font-size:15px;line-height:1.5;color:${INK};margin:10px 0 0">${rich(b.note)}</div>` : ""}`, 2, 18);
     case "rows": {
       const row = (r: Row, last: boolean) => `<tr>
         <td width="62" valign="middle" style="padding:0 14px ${last ? 4 : 14}px 0"><img src="${IMG}/${r.icon}" width="52" height="52" alt="" style="display:block;border:0"></td>
         <td valign="middle" style="padding:0 0 ${last ? 4 : 14}px"><div style="font-size:18px;font-weight:800;letter-spacing:-0.3px;color:${INK};line-height:1.25">${e(r.head)}</div>
-        <div style="font-size:15px;color:${MUTED};line-height:1.45">${e(r.sub)}</div></td></tr>`;
+        ${r.sub ? `<div style="font-size:15px;color:${MUTED};line-height:1.45">${e(r.sub)}</div>` : ""}</td></tr>`;
       return pad(`${b.label ? `<div style="margin:0 0 12px">${eyebrow(b.label)}</div>` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         ${b.items.map((r, i) => row(r, i === b.items.length - 1)).join("")}
         </table>${b.arrow ? `<div style="text-align:center;font-size:26px;line-height:1;color:${INK};font-weight:800;margin:6px 0 0">↓</div>` : ""}`, 4, b.arrow ? 10 : 12);
@@ -94,9 +101,9 @@ function html(b: Block, ctx: Ctx): string {
       return `<tr><td style="padding:0 18px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:2px solid ${LIME};border-radius:20px;border-collapse:separate;overflow:hidden">
         <tr><td style="padding:18px 20px 0">${eyebrow("Palkinnot")}
           <div style="margin:10px 0 4px;font-size:24px;font-weight:800;letter-spacing:-0.5px;line-height:1.15;color:${INK}">Kymppikortti halliin + 10 pallotuubia!</div>
-          <div style="font-size:15px;line-height:1.5;color:${INK}">Pääpalkinto on kymppikortti sun valitsemaan halliin pääkaupunkiseudulla. Se arvotaan, kun listalla on ${LOT_GOAL} pelaajaa. 10 pallotuubia arvotaan joka tapauksessa.</div></td></tr>
+          <div style="font-size:15px;line-height:1.5;color:${INK}">Kymppikortti arvotaan, kun mukana on ${LOT_GOAL} pelaajaa.</div></td></tr>
         <tr><td style="padding:4px 0 0"><img src="${IMG}/palkinnot.png" width="480" alt="Kymppikortti ja pallotuubi" style="display:block;width:100%;max-width:480px;height:auto;border:0"></td></tr>
-        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta suoritetaan 7.1.</b> Jokainen kutsu = yksi arpa.</td></tr></table></td></tr>
+        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta 7.1.</b></td></tr></table></td></tr>
       </table></td></tr>`;
     case "meter": {
       if (b.total == null) return "";
@@ -105,34 +112,34 @@ function html(b: Block, ctx: Ctx): string {
       const pct = full ? 100 : Math.max(4, Math.round((n / LOT_GOAL) * 100));
       const bar = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#E6E6E6;border-radius:999px"><tr>
         <td width="${pct}%" style="background:${LIME};border-radius:999px;height:14px;font-size:0;line-height:0">&nbsp;</td>${full ? "" : `<td style="height:14px;font-size:0;line-height:0">&nbsp;</td>`}</tr></table>`;
-      const left = LOT_GOAL - n;
       return pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PALE};border-radius:18px;border-collapse:separate"><tr><td style="padding:18px 20px 20px">
-        <div style="font-size:14px;font-weight:700;color:${INK};margin:0 0 4px">Pelaajia listalla</div>
+        <div style="font-size:14px;font-weight:700;color:${INK};margin:0 0 4px">Pelaajia mukana</div>
         <div style="margin:0 0 12px"><span style="font-size:40px;font-weight:800;letter-spacing:-1.2px;color:${INK};line-height:1">${n}</span><span style="font-size:22px;font-weight:800;color:${MUTED}">/${LOT_GOAL}</span></div>
         ${bar}
-        <div style="font-size:14px;line-height:1.45;color:${INK};margin:12px 0 0">${full ? "Tavoite täynnä! Kymppikortti arvotaan 7.1." : `Vielä ${left} pelaajaa, niin kymppikortti arvotaan. Jokainen sun kaveri vie meitä lähemmäs!`}</div>
+        <div style="font-size:14px;line-height:1.45;color:${INK};margin:12px 0 0">${full ? "Tavoite täynnä! Kymppikortti arvotaan 7.1." : `Vielä ${LOT_GOAL - n}, niin kymppikortti arvotaan.`}</div>
       </td></tr></table>`, 0, 20);
     }
     case "invite": {
       const link = inviteUrl(ctx.inviteCode);
       return pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${INK};border-radius:20px;border-collapse:separate"><tr><td style="padding:22px 22px 22px">
-        <div style="font-size:22px;font-weight:800;letter-spacing:-0.4px;color:#FFFFFF;line-height:1.2;margin:0 0 6px">${e(b.title ?? "Kutsu kaveri, saat arvan")}</div>
+        <div style="font-size:22px;font-weight:800;letter-spacing:-0.4px;color:#FFFFFF;line-height:1.2;margin:0 0 6px">${e(b.title ?? "Kutsu kavereita")}</div>
         <div style="font-size:15px;line-height:1.5;color:#D6D6D6;margin:0 0 16px">${e(b.lead)}</div>
-        <a href="${e(whatsappUrl(ctx.inviteCode))}" style="display:inline-block;background:${LIME};color:${INK};text-decoration:none;font-weight:800;font-size:16px;padding:14px 24px;border-radius:999px;margin:0 6px 8px 0">Kutsu WhatsAppilla</a>
-        <a href="${e(mailtoUrl(ctx.inviteCode))}" style="display:inline-block;background:#2A2A2A;color:#FFFFFF;text-decoration:none;font-weight:700;font-size:16px;padding:14px 22px;border-radius:999px;margin:0 0 8px">Sähköpostilla</a>
-        <div style="font-size:13px;color:#BDBDBD;margin:10px 0 2px">Tai jaa oma kutsulinkkisi:</div>
-        <a href="${e(link)}" style="color:${LIME};font-weight:700;font-size:15px;word-break:break-all;text-decoration:none">${e(link.replace("https://", ""))}</a>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#2A2A2A;border-radius:14px;margin:0 0 8px"><tr>
+          <td style="padding:14px 16px;font-size:15px;font-weight:700;color:${LIME};word-break:break-all;-webkit-user-select:all;user-select:all">${plainLink(link.replace("https://", ""))}</td>
+        </tr></table>
+        <div style="font-size:13px;line-height:1.45;color:#A8A8A8;margin:0 0 16px">Paina linkkiä pitkään ja kopioi, niin voit lähettää sen kaverille.</div>
+        <a href="${e(whatsappUrl(ctx.inviteCode))}" style="display:block;background:${LIME};color:${INK};text-decoration:none;font-weight:800;font-size:16px;text-align:center;padding:14px 24px;border-radius:999px">Kutsu WhatsAppilla</a>
       </td></tr></table>`, 0, 22);
     }
     case "eelis":
       return pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #EDEDED"><tr>
         <td width="124" valign="middle" style="padding:18px 10px 0 0"><img src="${IMG}/eelis.png" width="114" alt="Eelis Puro" style="display:block;border:0;width:114px;height:auto"></td>
         <td valign="middle" style="padding:18px 0 0">
-          <div style="font-size:15px;line-height:1.45;color:${INK};margin:0 0 8px">${e(b.sign)}</div>
           <div style="font-size:18px;font-weight:800;color:${INK};letter-spacing:-0.3px">Eelis, Krossi</div>
-          <div style="font-size:14px;line-height:1.45;color:${MUTED};margin:6px 0 10px">Kysyttävää? Soita tai laita viesti, tai vastaa suoraan tähän sähköpostiin.</div>
+          <div style="font-size:14px;line-height:1.45;color:${MUTED};margin:4px 0 10px">Kysyttävää? Soita tai vastaa tähän viestiin.</div>
           <a href="tel:${PHONE_TEL}" style="display:inline-block;background:${INK};color:#FFFFFF;text-decoration:none;font-weight:800;font-size:15px;padding:10px 16px;border-radius:999px;white-space:nowrap">📞 ${PHONE_DISPLAY}</a>
-        </td></tr></table>`, 4, 26);
+        </td></tr></table>
+        <div style="font-size:16px;line-height:1.5;color:${INK};margin:18px 0 0">${rich(b.sign)}</div>`, 4, 26);
   }
 }
 
@@ -142,16 +149,16 @@ function text(b: Block, ctx: Ctx): string[] {
     case "title": return [b.text, ""];
     case "text": return b.lines.flatMap((l) => [l, ""]);
     case "lots": return [`Sulla on ${lotWord(b.lots)} arvonnassa.`, ...(b.note ? [b.note] : []), ""];
-    case "rows": return [...(b.label ? [b.label + ":"] : []), ...b.items.map((r) => `${r.head}: ${r.sub}`), ""];
+    case "rows": return [...(b.label ? [b.label + ":"] : []), ...b.items.map((r) => (r.sub ? `${r.head}: ${r.sub}` : r.head)), ""];
     case "button": return [`${b.label}: ${b.href}`, ""];
-    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun listalla on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa. Arvonta suoritetaan 7.1.`, ""];
-    case "meter": return b.total == null ? [] : [`Pelaajia listalla: ${b.total}/${LOT_GOAL}`, ""];
-    case "invite": return [b.title ?? "Kutsu kaveri, saat arvan", b.lead, `Sun oma kutsulinkki: ${inviteUrl(ctx.inviteCode)}`, ""];
-    case "eelis": return [b.sign, "", "Eelis, Krossi", `Kysyttävää? Soita ${PHONE_DISPLAY} tai vastaa tähän viestiin.`, ""];
+    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun mukana on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa. Arvonta 7.1.`, ""];
+    case "meter": return b.total == null ? [] : [`Pelaajia mukana: ${b.total}/${LOT_GOAL}`, ""];
+    case "invite": return [b.title ?? "Kutsu kavereita", b.lead, `Sun kutsulinkki: ${inviteUrl(ctx.inviteCode)}`, ""];
+    case "eelis": return ["Eelis, Krossi", `Kysyttävää? Soita ${PHONE_DISPLAY} tai vastaa tähän viestiin.`, "", b.sign, ""];
   }
 }
 
-const FOOTER = "Arvonnan säännöt: krossi.app/arvonta. Sait tämän viestin, koska tämä osoite liitettiin Krossin odotuslistalle krossi.app-sivulla. Jos et liittynyt itse, voit jättää viestin huomiotta.";
+const FOOTER = "Sait tämän viestin, koska liityit Krossin listalle krossi.app-sivulla. Jos et liittynyt itse, voit jättää viestin huomiotta.";
 const UNSUB_LABEL = "En halua enää viestejä Krossilta";
 
 export type Content = { subject: string; preheader: string; blocks: Block[] };
@@ -159,7 +166,8 @@ export type Content = { subject: string; preheader: string; blocks: Block[] };
 export function renderBlocks(m: Content, inviteCode: string, unsubUrl: string): Mail {
   const ctx = { inviteCode };
   const body = m.blocks.map((b) => html(b, ctx)).join("\n");
-  const htmlDoc = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><title>${e(m.subject)}</title></head>
+  const footLink = `color:${MUTED};font-weight:700;text-decoration:none`;
+  const htmlDoc = `<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no"><style>a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;pointer-events:none!important}</style><title>${e(m.subject)}</title></head>
 <body style="margin:0;padding:0;background:#F1F1F1;font-family:${FONT};color:${INK};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(m.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F1F1"><tr><td align="center" style="padding:22px 12px 30px">
@@ -170,46 +178,77 @@ export function renderBlocks(m: Content, inviteCode: string, unsubUrl: string): 
 ${body}
       </table>
     </td></tr>
-    <tr><td style="padding:18px 8px 0;font-size:12px;line-height:1.5;color:${MUTED}">${e(FOOTER)}<br><a href="${e(unsubUrl)}" style="color:${MUTED}">${UNSUB_LABEL}</a></td></tr>
+    <tr><td style="padding:26px 8px 0" align="center">
+      <a href="${APP_ORIGIN}" style="text-decoration:none"><img src="${IMG}/logo.png" width="98" height="30" alt="Krossi" style="display:block;border:0;margin:0 auto"></a>
+      <div style="font-size:14px;font-weight:700;color:${INK};margin:8px 0 10px">Oman tasoinen tennispelikaveri Helsingistä.</div>
+      <div style="font-size:13px;line-height:1.6;margin:0 0 12px"><a href="${APP_ORIGIN}" style="${footLink}">krossi.app</a>&nbsp;&nbsp;&nbsp;<a href="${APP_ORIGIN}/arvonta" style="${footLink}">Arvonnan säännöt</a>&nbsp;&nbsp;&nbsp;<a href="${APP_ORIGIN}/tietosuoja" style="${footLink}">Tietosuoja</a></div>
+      <div style="font-size:12px;line-height:1.5;color:${MUTED}">${e(FOOTER)}<br><a href="${e(unsubUrl)}" style="color:${MUTED}">${UNSUB_LABEL}</a></div>
+    </td></tr>
   </table>
 </td></tr></table>
 </body></html>`;
-  const plain = [...m.blocks.flatMap((b) => text(b, ctx)), "—", FOOTER, `${UNSUB_LABEL}: ${unsubUrl}`].join("\n");
+  const plain = [...m.blocks.flatMap((b) => text(b, ctx)), "—", "Krossi, oman tasoinen tennispelikaveri Helsingistä. krossi.app", FOOTER, `${UNSUB_LABEL}: ${unsubUrl}`].join("\n");
   return { subject: m.subject, html: htmlDoc, text: plain };
 }
 
 // ── The player mails ─────────────────────────────────────────────────────────
-export type Kind = "welcome" | "reminder" | "launch";
+// Short on purpose (the user 7.12.: "tekstit mahollisimma simppeleiks eikä todellakaa liia pitkiks").
+export type Kind = "welcome" | "reminder" | "launch" | "profile_nudge" | "lastcall" | "xmas";
 
-export function welcomeContent(total: number | null): Content {
+const SIGN = "Krossi löytää sulle oman tasoisen pelikaverin. Laitan viestin heti, kun pääset pelaamaan!";
+
+// "Sait arpasi!": sent when the player's own profile is finished (that profile = their first lot).
+export function welcomeContent(total: number | null, lots = 1): Content {
   return {
-    subject: "Ui juma, olet Krossin perustajajäsen! 🎾",
-    preheader: "Saat Krossin ilmaiseksi. Kutsu kavereita: jokainen kutsu on arpa, ja arvoilla voitetaan palkintoja!",
+    subject: "Sait arpasi! 🎾",
+    preheader: "Olet mukana arvonnassa 7.1. Kutsu kavereita, niin saat lisää arpoja!",
     blocks: [
       { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
-      { t: "title", text: "Ui juma, tervetuloa!" },
-      { t: "text", lines: ["Ylensin sut Krossin perustajajäseneksi. Kiitos, että liityit!"] },
+      { t: "title", text: "Sait arpasi!" },
+      { t: "text", lines: ["Ui juma, olet nyt Krossin perustajajäsen!"] },
+      { t: "lots", lots: Math.max(1, lots) },
       chain(),
       { t: "prizes" },
       { t: "meter", total },
-      { t: "invite", lead: "Kaverikin saa Krossin ilmaiseksi, ja mitä useampi liittyy, sitä parempia pelejä heti alussa. Kaikki voittaa!" },
-      { t: "eelis", sign: "Krossi löytää sulle oman tasoisen pelikaverin. Laitan viestin heti, kun pääset pelaamaan!" },
+      { t: "invite", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää." },
+      { t: "eelis", sign: SIGN },
     ],
   };
 }
 
-// "Joko oot kutsunut kavereita?" (the user, 7.12.): three days after joining, only to those whose
-// link nobody has used yet. The invite link first, then why (the chain) and the prizes.
+// "Viimeistele profiilisi" (profile plan, 7.12.): once, an hour after an e-mail-only join, and to
+// everyone already on the list without a profile. One job: finish the profile.
+export function profileNudgeContent(total: number | null, profileToken: string): Content {
+  return {
+    subject: "Viimeistele profiilisi, niin olet arvonnassa 🎾",
+    preheader: "Vielä yksi askel: tee profiili, niin saat arvan.",
+    blocks: [
+      { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
+      { t: "title", text: "Vielä yksi askel!" },
+      { t: "text", lines: ["Tee profiili, niin saat arvan."] },
+      { t: "button", label: "Viimeistele profiili", href: finishUrl(profileToken) },
+      { t: "rows", label: "Profiiliin tulee", items: [
+        { icon: "ikoni-maila.png", head: "Nimi ja kuva", sub: "Pelikaveri tunnistaa sut kentällä." },
+        { icon: "ikoni-pallo.png", head: "Tasosi", sub: "Saat oman tasoisia pelaajia." },
+        { icon: "ikoni-kentta.png", head: "Missä pelaat", sub: "Krossi avataan Helsingissä 7.1." },
+      ] },
+      { t: "prizes" },
+      { t: "meter", total },
+      { t: "eelis", sign: SIGN },
+    ],
+  };
+}
+
+// "Joko oot kutsunut kavereita?" (the user, 7.12.): three days after the welcome, only to those whose
+// link nobody has used yet. The invite link first, then the prizes.
 export function reminderContent(total: number | null): Content {
   return {
     subject: "Joko oot kutsunut kavereita? 🎾",
-    preheader: "Sulla ei vielä ole arpoja. Laita oma linkki kavereille: jokainen kutsu on yksi arpa.",
+    preheader: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää.",
     blocks: [
       { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
       { t: "title", text: "Joko oot kutsunut kavereita?" },
-      { t: "text", lines: ["Sulla ei vielä ole arpoja. Laita tää linkki kavereille, niin jokainen, joka liittyy, on sulle yksi arpa. Kaverikin saa Krossin ilmaiseksi!"] },
-      { t: "invite", title: "Sun oma kutsulinkki", lead: "Yksi viesti kaveriporukkaan riittää." },
-      chain(),
+      { t: "invite", title: "Sun kutsulinkki", lead: "Jokainen kaveri, joka tekee profiilin, on yksi arpa lisää." },
       { t: "prizes" },
       { t: "meter", total },
       { t: "eelis", sign: "Kerätään porukka kasaan, niin Krossi ei aukea tyhjänä. Nähdään kentällä!" },
@@ -223,25 +262,72 @@ export function launchContent(lots: number, total: number | null): Content {
   const full = total != null && total >= LOT_GOAL;
   return {
     subject: "Krossi on auki! 🎾",
-    preheader: "Nyt pääset pelaamaan. Löydä oman tasoinen pelikaveri Helsingistä, ja arvonta suoritetaan tänään!",
+    preheader: "Nyt pääset pelaamaan. Arvonta on tänään!",
     blocks: [
       { t: "hero", src: "hero-auki.png", alt: "Krossi on auki!" },
       { t: "title", text: "Krossi on auki!" },
-      { t: "text", lines: ["Nyt mennään! Krossi löytää sulle oman tasoisen pelikaverin Helsingistä. Perustajajäsenenä käytät sitä ilmaiseksi."] },
+      { t: "text", lines: ["Nyt mennään! Löydä oman tasoinen pelikaveri Helsingistä."] },
       { t: "button", label: "Avaa Krossi", href: APP_URL },
       { t: "rows", label: "Näin pääset pelaamaan", items: [
-        { icon: "ikoni-maila.png", head: "Tee profiili", sub: "Kerro tasosi ja missä tykkäät pelata." },
-        { icon: "ikoni-pallo.png", head: "Löydä pelikaveri", sub: "Krossi ehdottaa sulle oman tasoisia pelaajia." },
-        { icon: "ikoni-kengat.png", head: "Sovi peli ja lähde kentälle", sub: "Sovitte ajan ja paikan suoraan Krossissa." },
+        { icon: "ikoni-maila.png", head: "Tee profiili", sub: "Kerro tasosi ja missä pelaat." },
+        { icon: "ikoni-pallo.png", head: "Löydä pelikaveri", sub: "Saat oman tasoisia pelaajia." },
+        { icon: "ikoni-kengat.png", head: "Sovi peli", sub: "Ja lähde kentälle!" },
       ] },
       lots > 0
-        ? { t: "lots", lots, note: "Arvonta suoritetaan tänään. Voittajille ilmoitetaan sähköpostilla. Kiitos, että kutsuit!" }
-        : { t: "text", lines: ["Arvonta suoritetaan tänään, ja voittajille ilmoitetaan sähköpostilla."] },
-      ...(full
-        ? [{ t: "prizes" } as Block, { t: "meter", total } as Block]
-        : [{ t: "text", lines: [`Listalle ehti ${total ?? "monta"} pelaajaa. Tänään arvomme 10 pallotuubia kaikkien kutsujien kesken!`] } as Block]),
-      { t: "invite", title: "Kutsu kaverit pelaamaan", lead: "Mitä useampi on mukana, sitä helpommin löytyy peli. Kaverikin saa Krossin ilmaiseksi." },
+        ? { t: "lots", lots, note: "Arvonta on tänään. Voittajille ilmoitetaan sähköpostilla." }
+        : { t: "text", lines: ["Arvonta on tänään. Voittajille ilmoitetaan sähköpostilla."] },
+      ...(full ? [{ t: "prizes" } as Block, { t: "meter", total } as Block] : []),
+      { t: "invite", title: "Kutsu kaverit pelaamaan", lead: "Kaverikin saa Krossin ilmaiseksi." },
       { t: "eelis", sign: "Nähdään kentällä! Jos jokin ei toimi, kerro heti, niin korjaan." },
+    ],
+  };
+}
+
+// "Hyvää uutta vuotta!" (31.12.2026 10.00, the launch plan 7.12.; the user: the 31.12. mail is the New
+// Year mail): once to everyone on the list, a week before the opening and the draw. With a profile:
+// your lots + invite; without: finish the profile. Kind stays "lastcall" (migration krossi_waitlist_lastcall).
+export function lastCallContent(lots: number, total: number | null, profileToken: string): Content {
+  if (lots > 0) {
+    return {
+      subject: "Hyvää uutta vuotta! Viikko aikaa 🎾",
+      preheader: `Krossi aukeaa 7.1. Sulla on ${lotWord(lots)}. Kutsu kavereita, niin saat lisää.`,
+      blocks: [
+        { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
+        { t: "title", text: "Hyvää uutta vuotta!" },
+        { t: "text", lines: ["Viikko aikaa! Krossi aukeaa Helsingissä ja arvonta on to 7.1."] },
+        { t: "lots", lots, note: "Arvat lasketaan 6.1. klo 23.59 asti." },
+        { t: "invite", title: "Vielä ehdit kutsua", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää." },
+        { t: "prizes" },
+        { t: "meter", total },
+        { t: "eelis", sign: "Nähdään kentällä 7.1.!" },
+      ],
+    };
+  }
+  return {
+    subject: "Hyvää uutta vuotta! Viikko aikaa tehdä profiili 🎾",
+    preheader: "Tee profiili, niin olet mukana arvonnassa 7.1.",
+    blocks: [
+      { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
+      { t: "title", text: "Hyvää uutta vuotta!" },
+      { t: "text", lines: ["Viikko aikaa! Tee profiili, niin olet mukana arvonnassa 7.1."] },
+      { t: "button", label: "Tee profiili", href: finishUrl(profileToken) },
+      { t: "prizes" },
+      { t: "meter", total },
+      { t: "eelis", sign: SIGN },
+    ],
+  };
+}
+
+// "Hyvää joulua!" (23.12.2026 10.00, the user 7.12.: "jouluna ei myydä", only a greeting): no invite,
+// no prizes, no lots. Migration krossi_waitlist_xmas.
+export function xmasContent(): Content {
+  return {
+    subject: "Hyvää joulua! 🎄",
+    preheader: "Kiitos, että olet mukana Krossissa.",
+    blocks: [
+      { t: "title", text: "Hyvää joulua! 🎄" },
+      { t: "text", lines: ["Kiitos, että liityit Krossiin jo ennen avausta.", "Rauhallista joulua ja hyviä pelejä ensi vuonna!"] },
+      { t: "eelis", sign: "Hyvää joulua toivottaa Eelis" },
     ],
   };
 }
@@ -249,13 +335,13 @@ export function launchContent(lots: number, total: number | null): Content {
 export function lotContent(lots: number, total: number | null): Content {
   return {
     subject: lots === 1 ? "Sait arvan! 🎟️" : `Sait arvan, nyt sulla on ${lots} arpaa! 🎟️`,
-    preheader: `Kaveri liittyi Krossiin sun linkillä. Sulla on nyt ${lotWord(lots)} arvonnassa.`,
+    preheader: `Kaveri teki profiilin sun linkillä. Sulla on nyt ${lotWord(lots)}.`,
     blocks: [
       { t: "hero", src: "hero-arpa.png", alt: "+1 arpa" },
       { t: "title", text: "Sait arvan!" },
-      { t: "text", lines: ["Kaveri liittyi Krossin odotuslistalle sun kutsulinkillä. Kiitos, että kutsuit!"] },
-      { t: "lots", lots, note: "Mitä enemmän kutsuja, sitä enemmän arpoja. Arvoilla voitetaan palkintoja, ja arvonta suoritetaan 7.1." },
-      { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa." },
+      { t: "text", lines: ["Kaveri teki profiilin sun linkillä. Sun takataskussa nyt:"] },
+      { t: "lots", lots },
+      { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri on yksi arpa lisää." },
       { t: "prizes" },
       { t: "meter", total },
       { t: "eelis", sign: "Kiitos, että autat saamaan Helsingin pelit käyntiin!" },
@@ -263,6 +349,13 @@ export function lotContent(lots: number, total: number | null): Content {
   };
 }
 
-export function contentFor(kind: Kind, total: number | null, lots = 0): Content {
-  return kind === "reminder" ? reminderContent(total) : kind === "launch" ? launchContent(lots, total) : welcomeContent(total);
+export function contentFor(kind: Kind, total: number | null, lots = 0, profileToken = ""): Content {
+  switch (kind) {
+    case "reminder": return reminderContent(total);
+    case "launch": return launchContent(lots, total);
+    case "profile_nudge": return profileNudgeContent(total, profileToken);
+    case "lastcall": return lastCallContent(lots, total, profileToken);
+    case "xmas": return xmasContent();
+    default: return welcomeContent(total, lots);
+  }
 }
