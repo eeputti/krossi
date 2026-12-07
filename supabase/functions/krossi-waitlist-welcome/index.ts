@@ -16,7 +16,7 @@
 // List-Unsubscribe one-click POST) marks the address unsubscribed. The token is a random uuid.
 //
 // Body: { "type": "waitlist_welcome" }
-//   "testTo": "<address>", "kind": "welcome" | "reminder" | "owner"   one example copy, touches no rows
+//   "testTo": "<address>", "kind": "welcome" | "reminder" | "lot" | "owner"   one example copy, touches no rows
 //   "dryRun": true                                          claims nothing, returns what is waiting
 //
 // Secrets (project-wide, already set for krossi-notify / krossi-reminders):
@@ -24,6 +24,13 @@
 //   KROSSI_MAIL_FROM      sender (falls back to KOUTSI_MAIL_FROM, then messages@krossi.app)
 //   KROSSI_MAIL_FROM_NAME (default "Krossi")
 //   KROSSI_OWNER_EMAIL    where "Uusi jonottaja" goes (default: Krossi's support address)
+//
+// Lot notice "Sait arvan!" (2026-12-07, the user's wish): when someone joins with a friend's invite
+// link, the friend gets one mail saying how many lots they now have and how full the list is
+// (the kymppikortti is drawn once the list reaches 100, krossi.app/arvonta §5). Sent in the same
+// run as the joiner's welcome, only for welcomes that went out, so a retry never repeats it; a
+// burst of friends becomes one mail with the new total. Never after the draw closes (6.1.2027
+// 23.59 Helsinki), never to an unsubscribed address.
 //
 // Owner notice (2026-12-04, the user's wish): every run that sent welcomes also sends ONE short
 // mail to the owner naming the new joiners, who invited them and how full the list is. A burst
@@ -73,7 +80,7 @@ const inviteMailto = (code: string) =>
 const MAILS: Record<Kind, { subject: string; preheader: string; title: string; image: boolean; before: string[]; invite: string[]; after: string[] }> = {
   welcome: {
     subject: "Ui juma, olet Krossin perustajajäsen! 🎾",
-    preheader: "Krossi aukeaa Helsingissä 7.1. Kutsu kaveri ja voita kymppikortti halliin!",
+    preheader: "Krossi aukeaa Helsingissä 7.1. Kutsu kaveri, ja kun meitä on 100, arvomme kymppikortin halliin!",
     title: "Ui juma!",
     image: true,
     before: [
@@ -82,7 +89,7 @@ const MAILS: Record<Kind, { subject: string; preheader: string; title: string; i
     ],
     invite: [
       "Kutsu kaveri mukaan, niin kaverikin saa ilmaisen Krossin. Kaikki voittaa, wuu!",
-      "Ja arvomme kymppikortin sun valitsemaan halliin sekä 10 pallotuubia! Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa. Mitä enemmän kutsut, sitä paremmat mahdollisuudet :-)",
+      "Ja kun listalla on 100 pelaajaa, arvomme kymppikortin sun valitsemaan halliin! 10 pallotuubia arvotaan joka tapauksessa. Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa. Mitä enemmän kutsut, sitä paremmat mahdollisuudet :-)",
     ],
     after: [
       "Palataan asiaan!",
@@ -98,7 +105,7 @@ const MAILS: Record<Kind, { subject: string; preheader: string; title: string; i
       "Krossi aukeaa Helsingissä 7.1. Kutsu kaverisi mukaan, niin Krossi ei aukea tyhjänä. Kerätään porukka kasaan, niin saadaan kunnon pelit heti alkuun!",
     ],
     invite: [
-      "Jokainen, joka liittyy sun linkillä, saa myös Krossin ilmaiseksi ja on sulle yksi arpa arvontaan. Arvomme 7.1. kymppikortin halliin ja 10 pallotuubia :-)",
+      "Jokainen, joka liittyy sun linkillä, saa myös Krossin ilmaiseksi ja on sulle yksi arpa arvontaan. Arvomme 7.1. 10 pallotuubia, ja kun listalla on 100 pelaajaa, myös kymppikortin halliin :-)",
     ],
     after: [
       "Hyviä pelejä!",
@@ -110,8 +117,41 @@ const INVITE_LABEL = "Kutsu kaveri mukaan";
 const FOOTER = "Arvonnan säännöt: krossi.app/arvonta. Sait tämän viestin, koska tämä osoite liitettiin Krossin odotuslistalle krossi.app-sivulla. Jos et liittynyt itse, voit jättää viestin huomiotta.";
 const UNSUB_LABEL = "En halua enää viestejä Krossilta";
 
+type Content = { subject: string; preheader: string; title: string; image: boolean; before: string[]; invite: string[]; after: string[]; lots?: number };
+
 export function renderMail(kind: Kind, inviteCode: string, unsubToken: string): Mail {
-  const m = MAILS[kind];
+  return renderContent(MAILS[kind], inviteCode, unsubToken);
+}
+
+export const LOT_GOAL = 100;
+export const DRAW_CLOSES = Date.parse("2027-01-06T21:59:59Z"); // 6.1.2027 23.59 Helsinki (krossi.app/arvonta §2)
+const lotWord = (n: number) => (n === 1 ? "1 arpa" : `${n} arpaa`);
+
+export function renderLotMail(lots: number, total: number | null, inviteCode: string, unsubToken: string): Mail {
+  const goal = total == null
+    ? `Kun listalla on ${LOT_GOAL} pelaajaa, arvomme kymppikortin halliin. 10 pallotuubia arvotaan joka tapauksessa.`
+    : total >= LOT_GOAL
+      ? `Listalla on jo ${total} pelaajaa, joten 7.1. arvomme kymppikortin halliin ja 10 pallotuubia!`
+      : `Listalla on nyt ${total}/${LOT_GOAL} pelaajaa. Kun meitä on ${LOT_GOAL}, arvomme kymppikortin halliin. 10 pallotuubia arvotaan joka tapauksessa.`;
+  return renderContent({
+    subject: lots === 1 ? "Sait arvan! 🎾" : `Sait arvan, nyt sulla on ${lots} arpaa! 🎾`,
+    preheader: `Kaveri liittyi Krossiin sun linkillä. Sulla on nyt ${lotWord(lots)} arvonnassa.`,
+    title: "Sait arvan!",
+    image: false,
+    before: [
+      "Kaveri liittyi Krossin odotuslistalle sun kutsulinkillä. Kiitos, että kutsuit!",
+      `Sulla on nyt ${lotWord(lots)} arvonnassa.`,
+    ],
+    invite: [
+      goal,
+      "Kutsu lisää kavereita, niin saat lisää arpoja. Voittajat arvotaan 7.1., kun Krossi aukeaa.",
+    ],
+    after: ["Hyviä pelejä!"],
+    lots,
+  }, inviteCode, unsubToken);
+}
+
+function renderContent(m: Content, inviteCode: string, unsubToken: string): Mail {
   const link = inviteUrl(inviteCode);
   const unsub = UNSUB_BASE + unsubToken;
   const text = [
@@ -141,6 +181,7 @@ export function renderMail(kind: Kind, inviteCode: string, unsubToken: string): 
       ${m.image ? `<img src="${HEADER_IMAGE}" width="520" alt="Krossi perustajajäsen" style="display:block;width:100%;max-width:520px;height:auto;border:0;background:#121212">` : ""}
       <div style="padding:26px 24px 28px">
         <h1 style="margin:0 0 14px;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-0.6px;color:#121212">${escapeHtml(m.title)}</h1>
+        ${m.lots != null ? `<div style="display:inline-block;background:#121212;color:#CFE414;border-radius:16px;padding:12px 20px;margin:0 0 16px;font-weight:800;font-size:28px;letter-spacing:-0.5px">🎟️ ${escapeHtml(lotWord(m.lots))}</div>` : ""}
         ${m.before.map((line) => p(line)).join("")}
         <div style="background:#F3F8CC;border-radius:14px;padding:18px 18px 20px;margin:6px 0 20px">
           ${m.invite.map((line) => p(line, ";font-weight:600")).join("")}
@@ -159,7 +200,10 @@ export function renderMail(kind: Kind, inviteCode: string, unsubToken: string): 
 }
 
 async function send(apiKey: string, from: string, to: string, kind: Kind, inviteCode: string, unsubToken: string): Promise<boolean> {
-  const mail = renderMail(kind, inviteCode, unsubToken);
+  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken), unsubToken);
+}
+
+async function sendMail(apiKey: string, from: string, to: string, mail: Mail, unsubToken: string): Promise<boolean> {
   try {
     const response = await fetch(RESEND_URL, {
       method: "POST",
@@ -174,6 +218,34 @@ async function send(apiKey: string, from: string, to: string, kind: Kind, invite
   } catch (error) {
     console.error("krossi-waitlist-welcome: send failed", error);
     return false;
+  }
+}
+
+// ── Lot notice: "Sait arvan!" ────────────────────────────────────────────────
+async function notifyInviters(apiKey: string, from: string, ids: number[]) {
+  if (ids.length === 0 || Date.now() > DRAW_CLOSES) return;
+  try {
+    const { data: rows } = await admin.from("krossi_waitlist").select("ref").in("id", ids);
+    const refs = [...new Set(((rows ?? []) as { ref: string | null }[]).map((r) => r.ref).filter((r): r is string => Boolean(r)))];
+    if (refs.length === 0) return;
+    const { data: inviters } = await admin.from("krossi_waitlist")
+      .select("email, invite_code, unsub_token, unsubscribed_at").in("invite_code", refs);
+    const due = ((inviters ?? []) as { email: string; invite_code: string; unsub_token: string; unsubscribed_at: string | null }[])
+      .filter((i) => !i.unsubscribed_at);
+    if (due.length === 0) return;
+    const { data: total } = await admin.rpc("krossi_waitlist_count", { city_input: null });
+    for (const [index, inviter] of due.entries()) {
+      if (index > 0) await pause(550);
+      const { count: lots } = await admin.from("krossi_waitlist").select("id", { count: "exact", head: true })
+        .eq("ref", inviter.invite_code).lte("created_at", new Date(DRAW_CLOSES).toISOString());
+      if (!lots) continue;
+      const mail = renderLotMail(lots, typeof total === "number" ? total : null, inviter.invite_code, inviter.unsub_token);
+      if (!(await sendMail(apiKey, from, inviter.email, mail, inviter.unsub_token))) {
+        console.error("krossi-waitlist-welcome: lot notice not sent"); // the lot itself counts anyway
+      }
+    }
+  } catch (error) {
+    console.error("krossi-waitlist-welcome: lot notice failed", error); // never fails the run
   }
 }
 
@@ -281,6 +353,10 @@ Deno.serve(async (request) => {
       });
       return json({ test: true, kind: "owner", sent: response.ok ? 1 : 0 });
     }
+    if (body.kind === "lot") {
+      const ok = await sendMail(apiKey, from, to, renderLotMail(2, 23, "esimerkki", "00000000-0000-0000-0000-000000000000"), "00000000-0000-0000-0000-000000000000");
+      return json({ test: true, kind: "lot", sent: ok ? 1 : 0 });
+    }
     const kind: Kind = body.kind === "reminder" ? "reminder" : "welcome";
     const ok = await send(apiKey, from, to, kind, "esimerkki", "00000000-0000-0000-0000-000000000000");
     return json({ test: true, kind, sent: ok ? 1 : 0 });
@@ -317,6 +393,7 @@ Deno.serve(async (request) => {
       if (giveUp) failed++; else retry++;
     }
   }
+  await notifyInviters(apiKey, from, welcomed);
   await notifyOwner(apiKey, from, welcomed);
   return json({ sent, failed, retry, owner: welcomed.length > 0 });
 });

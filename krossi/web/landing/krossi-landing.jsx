@@ -236,9 +236,12 @@ function LeagueMini() {
 
 // ── sections ────────────────────────────────────────────
 const WAITLIST_GOAL = 100;
-const SHOW_COUNT_FROM = 20; // a public "1 / 100" looks empty: the counter appears once the queue has some people
+// 7.12.: the counter shows from the start as "X/100": the kymppikortti is drawn once the list reaches 100
+// (krossi.app/arvonta §5), so the goal itself is the reason to invite friends.
 const COUNT_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_waitlist_count';
 const ANON_KEY = 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
+
+const CountContext = React.createContext({ count: null, bump: () => {} });
 
 function useWaitlistCount() {
   const [count, setCount] = React.useState(null);
@@ -246,11 +249,27 @@ function useWaitlistCount() {
     let alive = true;
     fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n) && n >= SHOW_COUNT_FROM) setCount(n); })
+      .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n) && n >= 0) setCount((c) => Math.max(c ?? 0, n)); })
       .catch(() => {});
     return () => { alive = false; };
   }, []);
-  return count;
+  // after joining, the visitor's own place is at least the list size: the meter moves without a reload
+  const bump = React.useCallback((place) => setCount((c) => (c == null ? c : Math.max(c, place))), []);
+  return { count, bump };
+}
+
+function GoalMeter() {
+  const { count } = React.useContext(CountContext);
+  if (count == null) return null;
+  const full = count >= WAITLIST_GOAL;
+  return (
+    <div className="wl-meter">
+      <div className="wl-meter-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.max(3, (count / WAITLIST_GOAL) * 100))}%` }} /></div>
+      <p className="wl-count">
+        <b>{count}/{WAITLIST_GOAL}</b> {full ? 'Listalla on 100 pelaajaa, kymppikortti arvotaan 7.1.!' : 'pelaajaa listalla. Kun meitä on 100, arvomme kymppikortin!'}
+      </p>
+    </div>
+  );
 }
 
 // ── Odotuslista (2026-12-04) ────────────────────────────
@@ -300,18 +319,33 @@ function JoinPill({ slot = 0 }) {
   React.useEffect(() => {
     if (PRE_MOUNT.pending === slot) { PRE_MOUNT.pending = -1; submit({ preventDefault() {} }); }
   }, []);
-  // Kutsu kaveri opens WhatsApp with a ready message (wa.me works on phones and on WhatsApp Web)
+  // Kutsu kaveri opens the phone's own share sheet (WhatsApp, Instagram, Viestit…); without one
+  // (most desktops) it falls back to WhatsApp Web. Kopioi linkki works everywhere.
   const inviteLink = 'https://krossi.app/' + (state.code ? `?ref=${encodeURIComponent(state.code)}` : '');
-  const inviteHref = 'https://wa.me/?text=' + encodeURIComponent(`Liity Krossiin, löydetään tennisseuraa! ${inviteLink}`);
+  const inviteText = 'Liity Krossiin, löydetään tennisseuraa! Krossi aukeaa Helsingissä 7.1.';
+  const inviteHref = 'https://wa.me/?text=' + encodeURIComponent(`${inviteText} ${inviteLink}`);
+  const [copied, setCopied] = React.useState(false);
+  const share = async (e) => {
+    if (!navigator.share) return; // the link's own href (WhatsApp) does the job
+    e.preventDefault();
+    try { await navigator.share({ title: 'Krossi', text: inviteText, url: inviteLink }); } catch {}
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(inviteLink); setCopied(true); setTimeout(() => setCopied(false), 2200); }
+    catch { window.prompt('Kopioi kutsulinkkisi:', inviteLink); }
+  };
+  const { bump } = React.useContext(CountContext);
+  React.useEffect(() => { if (state.status === 'done' && typeof state.place === 'number') bump(state.place); }, [state.status]);
 
   if (state.status === 'done') {
     return (
       <div className="wl-done">
         <div className="wl-pill wl-pill-done"><span>Kiitos, olet listalla! 🎾</span></div>
         <p className="wl-note">Krossi aukeaa Helsingissä 7.1. Lähetämme sinulle silloin sähköpostia.</p>
-        <PrizeCard title="Kutsu kaveri, voita kymppikortti!" text="Jokainen linkilläsi liittynyt kaveri on yksi arpa. Pääpalkintona kymppikortti haluamaasi halliin, lisäksi 10 pallotuubia.">
+        <PrizeCard title="Kutsu kaveri, voita kymppikortti!" text="Jokainen linkilläsi liittynyt kaveri on yksi arpa. Kymppikortti arvotaan, kun meitä on 100, ja 10 pallotuubia joka tapauksessa.">
           <span className="wl-prize-actions">
-            <a className="wl-share" href={inviteHref} target="_blank" rel="noopener">Kutsu kaveri</a>
+            <a className="wl-share" href={inviteHref} target="_blank" rel="noopener" onClick={share}>Kutsu kaveri</a>
+            <button type="button" className="wl-prize-rules wl-copy" onClick={copy}>{copied ? 'Kopioitu!' : 'Kopioi linkki'}</button>
             <a className="wl-prize-rules" href="/arvonta">Säännöt</a>
           </span>
         </PrizeCard>
@@ -342,7 +376,7 @@ const FLOATERS = [
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
 // The picture stays the tube + ball so people see something real they can win.
-function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Kutsu kaveri, niin olet arvonnassa. Lisäksi 10 pallotuubia jaossa!', children }) {
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Arvotaan, kun meitä on 100. Kutsu kaveri, niin olet arvonnassa. 10 pallotuubia jaossa joka tapauksessa!', children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
@@ -411,7 +445,7 @@ function GiftCard() {
   );
 }
 
-function WaitHero({ count }) {
+function WaitHero() {
   return (
     <section className="wl-hero" id="top">
       <header className="wl-top"><Wordmark dark size={26} /></header>
@@ -424,7 +458,7 @@ function WaitHero({ count }) {
         <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
         <PrizeCard />
         <JoinPill slot={0} />
-        {count != null && <p className="wl-count">{count} pelaajaa jo listalla</p>}
+        <GoalMeter />
       </div>
     </section>
   );
@@ -536,7 +570,7 @@ function JoinEnd() {
   return (
     <section className="wl-end closing-photo" id="liity">
       <h2>Liity odotuslistalle</h2>
-      <p>Krossi aukeaa Helsingissä 7.1. Kutsu kavereita ja voita kymppikortti halliin!</p>
+      <p>Krossi aukeaa Helsingissä 7.1. Kun meitä on 100, arvomme kymppikortin halliin!</p>
       <JoinPill slot={1} />
     </section>
   );
@@ -557,11 +591,12 @@ function SmallFooter() {
 }
 
 function App() {
-  const count = useWaitlistCount();
+  const counter = useWaitlistCount();
   React.useEffect(() => { window.__krossiMounted = true; }, []);
   return (
+    <CountContext.Provider value={counter}>
     <div className="tl-root">
-      <WaitHero count={count} />
+      <WaitHero />
       <div className="krossi-root wl-more" style={{ '--paper': '#FFFFFF', '--hscale': 1 }}>
         <Features />
         <Clubs />
@@ -570,6 +605,7 @@ function App() {
       <JoinEnd />
       <SmallFooter />
     </div>
+    </CountContext.Provider>
   );
 }
 
