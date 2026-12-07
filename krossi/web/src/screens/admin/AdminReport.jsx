@@ -92,7 +92,7 @@ function SpendInput({ week, ad, eur, onSaved }) {
       <Input
         size="sm"
         inputMode="decimal"
-        placeholder="€"
+        placeholder="0"
         aria-label={`${sourceLabel(ad)}, kulut euroina`}
         value={text}
         disabled={saving}
