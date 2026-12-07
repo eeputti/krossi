@@ -43,6 +43,7 @@ function resolve(pathname) {
   if (pathname === '/' || pathname === '/index.html') return join(here, 'landing/index.html');
   if (pathname === '/arvonta') return join(here, 'landing/arvonta.html');
   if (pathname === '/tietosuoja') return join(here, 'landing/tietosuoja.html');
+  if (pathname === '/kutsu') return join(here, 'landing/kutsu.html');
   if (pathname.startsWith('/lib/')) return join(here, 'landing', pathname.slice('/lib/'.length));
   return null;
 }

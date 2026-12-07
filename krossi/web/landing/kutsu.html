@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kopioi kutsulinkki — Krossi</title>
+<meta name="robots" content="noindex" />
+<link rel="icon" type="image/png" href="assets/krossi-ball.png" />
+<!-- The odotuslista mails' "Kopioi" button opens this page (mail clients run no scripts, so a mail
+     can't copy anything itself). One tap copies the player's own invite link krossi.app/?ref=<code>.
+     This page never stores ?ref: it is the inviter's own page, not a friend arriving. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #121212; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; display: flex; align-items: center; justify-content: center; padding: 28px 20px; }
+  main { width: 100%; max-width: 420px; text-align: center; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 26px; letter-spacing: -0.6px; color: #fff; text-decoration: none; margin: 0 0 34px; }
+  .logo img { width: 30px; height: 30px; }
+  h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.05; font-weight: 800; letter-spacing: -0.04em; }
+  p { margin: 0 0 22px; font-size: 16px; line-height: 1.5; color: #D6D6D6; }
+  .link { background: #2A2A2A; border-radius: 16px; padding: 16px; font-size: 17px; font-weight: 700; color: #CFE414; word-break: break-all; margin: 0 0 14px; user-select: all; -webkit-user-select: all; }
+  button, .wa { display: block; width: 100%; border: 0; border-radius: 999px; padding: 17px 24px; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; text-decoration: none; margin: 0 0 10px; }
+  #copy { background: #CFE414; color: #121212; }
+  #copy.done { background: #fff; }
+  #share { background: #2A2A2A; color: #fff; }
+  .wa { background: #2A2A2A; color: #fff; }
+  .missing { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="/"><img src="assets/krossi-ball.png" alt="" />Krossi</a>
+  <div id="ok">
+    <h1>Sun kutsulinkki</h1>
+    <p>Jokainen kaveri, joka tekee profiilin tällä linkillä, on sulle yksi arpa.</p>
+    <div class="link" id="link"></div>
+    <button id="copy" type="button">Kopioi linkki</button>
+    <button id="share" type="button" hidden>Jaa</button>
+    <a class="wa" id="wa" href="#">Kutsu WhatsAppilla</a>
+  </div>
+  <div id="missing" class="missing">
+    <h1>Linkki puuttuu</h1>
+    <p>Avaa Kopioi-nappi uudestaan Krossin sähköpostista.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var code = new URLSearchParams(location.search).get('ref') || '';
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(code)) {
+    document.getElementById('ok').style.display = 'none';
+    document.getElementById('missing').style.display = 'block';
+    return;
+  }
+  var url = 'https://krossi.app/?ref=' + code;
+  var text = 'Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi ja tee profiili: ' + url;
+  document.getElementById('link').textContent = url.replace('https://', '');
+  document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  var btn = document.getElementById('copy');
+  function copied() { btn.textContent = 'Kopioitu!'; btn.classList.add('done'); setTimeout(function () { btn.textContent = 'Kopioi linkki'; btn.classList.remove('done'); }, 2200); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, url.length);
+    try { if (document.execCommand('copy')) copied(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  btn.addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(copied, fallback);
+    else fallback();
+  });
+  if (navigator.share) {
+    var share = document.getElementById('share');
+    share.hidden = false;
+    share.addEventListener('click', function () { navigator.share({ title: 'Krossi', text: text }).catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

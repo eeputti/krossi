@@ -109,6 +109,8 @@ function resolveKrossiAssetPath(pathname) {
   // odotuslista: arvonnan säännöt (kymppikortti + pallotuubit) + tietosuojaseloste (linked under the join form)
   if (pathname === '/arvonta' || pathname === '/arvonta/') return '/krossi-arvonta.html';
   if (pathname === '/tietosuoja' || pathname === '/tietosuoja/') return '/krossi-tietosuoja.html';
+  // odotuslista mails' Kopioi button: one tap copies the player's own invite link
+  if (pathname === '/kutsu' || pathname === '/kutsu/') return '/krossi-kutsu.html';
   if (matchesPath(pathname, '/pelaa', 3)) return '/app.html';
   if (matchesPath(pathname, '/demo', 3)) return '/krossi-demo.html';
   if (matchesPath(pathname, '/varaa', 1)) return '/krossi-varaa.html';
