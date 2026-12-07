@@ -4,6 +4,7 @@
 
 import { CITIES } from '../../lib/constants.js';
 import { ApiError } from '../errors.js';
+import { asksOutcome } from '../../features/gameOutcomes.js';
 import { GAME_DURATION_HOURS, OPEN_GAME_TTL_HOURS } from '../../lib/constants.js';
 import { ME, isExpired } from './rows.js';
 import { run, newId } from './runtime.js';
@@ -62,6 +63,7 @@ export async function pendingOutcomes() {
   return run(() => [...db.games.values()]
     .filter((g) => isMember(g) && ['open', 'filled'].includes(g.status) && g.outcome == null && isExpired(g))
     .map(toGame)
+    .filter(asksOutcome)
     .sort(byPlayedDesc));
 }
 
@@ -170,6 +172,20 @@ export async function cancel(id) {
     if (!game || game.creatorId !== ME) throw new ApiError('Vain pelin luoja voi perua pelin.', { code: 'forbidden' });
     game.status = 'cancelled';
     notify({ type: 'challenge_cancelled', challengeId: id, creatorId: ME });
+  });
+}
+
+export async function setTime(id, iso) {
+  return run(() => {
+    const game = gameRow(id);
+    if (!game || game.creatorId !== ME) throw new ApiError('Vain pelin järjestäjä voi muuttaa aikaa.', { code: 'forbidden' });
+    if (!['open', 'filled'].includes(game.status) || game.outcome != null) throw new ApiError('Tämä peli on jo päättynyt.', { code: 'invalid' });
+    const at = Date.parse(iso);
+    if (!Number.isFinite(at) || at < Date.now() - 5 * 60_000 || at > Date.now() + 60 * 86_400_000) {
+      throw new ApiError('Valitse aika tästä hetkestä kahden kuukauden sisään.', { code: 'invalid' });
+    }
+    game.scheduledAt = new Date(at).toISOString();
+    game.expiresAt = new Date(at + GAME_DURATION_HOURS * 3_600_000).toISOString();
   });
 }
 

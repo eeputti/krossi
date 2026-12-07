@@ -5,7 +5,9 @@
 // Tapping one calls askOutcome(game) / askResult(result), which shows its sheet here:
 //   "Pelasitteko?"
 //     Kyllä, pelattiin  -> recordOutcome('played') + confetti, then offers <MatchResultSheet> ("Kirjaa tulos?", skippable;
-//                          in a singles game the opponent comes prefilled as a Krossi player, who is then asked to confirm)
+//                          in a singles game the opponent comes prefilled as a Krossi player, who is then asked to confirm;
+//                          in doubles the player picks their partner from the game, the rest become opponents;
+//                          pallottelu has no score, so it only records played)
 //     Ei pelattu        -> recordOutcome('not_played')
 //   "Vahvistatko tuloksen?" (ResultConfirm)
 //     Vahvista            -> results.confirm: the result joins my history too
@@ -132,15 +134,21 @@ export function PendingOutcomeCheck() {
     try {
       await api.games.recordOutcome(game.id, outcome);
       notifyGamesChanged();
-      if (outcome === 'played') {
+      if (outcome === 'played' && game.matchType === 'pallottelu') {
+        // Rallying has no score: "played" is all there is to record.
+        confetti();
+        toast('Kiva! Merkitty pelatuksi', { icon: 'check' });
+        afterAsk.current = 'next';
+      } else if (outcome === 'played') {
         confetti();
         const others = othersIn(game, uid);
-        const singles = game.matchType !== 'nelinpeli';
-        setPrefill({
-          format: singles ? 'singles' : 'doubles',
+        const doubles = game.matchType === 'nelinpeli';
+        // Doubles: don't guess who was on my side; the result sheet asks "Kuka oli parisi?".
+        setPrefill(doubles ? { format: 'doubles' } : {
+          format: 'singles',
           opponentName: others[0] ? firstName(others[0].name) : '',
           // One opponent in a singles game: link them, so they confirm the result.
-          opponent: singles && others.length === 1 && others[0].name !== 'Pelaaja' ? others[0] : null,
+          opponent: others.length === 1 && others[0].name !== 'Pelaaja' ? others[0] : null,
         });
         afterAsk.current = 'result';
       } else {
@@ -229,6 +237,7 @@ export function PendingOutcomeCheck() {
         onSaved={() => notifyGamesChanged()}
         initial={prefill}
         title="Kirjaa tulos?"
+        gamePlayers={game ? othersIn(game, uid) : null}
       />
     </>
   );

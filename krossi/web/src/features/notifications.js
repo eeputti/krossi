@@ -16,6 +16,7 @@
 // `at` orders the list and decides what is new: whatever came after the bell was last opened.
 
 import { GAME_DURATION_HOURS } from '../lib/constants.js';
+import { asksOutcome } from './gameOutcomes.js';
 import { dayDiff, firstName, formatGameTime, formatTime } from '../lib/format.js';
 import { centsLabel, giveBackOf, giveBackShort, shareRequestOf } from './booking.js';
 
@@ -151,7 +152,7 @@ export function buildNotifications({
     });
   }
 
-  for (const g of outcomes) {
+  for (const g of outcomes.filter(asksOutcome)) {
     const end = Number.isFinite(ms(g.scheduledAt)) ? ms(g.scheduledAt) + GAME_DURATION_HOURS * HOUR : ms(g.expiresAt);
     items.push({
       id: `outcome:${g.id}`, kind: 'outcome', at: Number.isFinite(end) ? Math.min(end, now) : now, person: null, game: g,

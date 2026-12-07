@@ -9,7 +9,7 @@ import { usePaywall } from '../../app/paywall.jsx';
 import { navigate } from '../../app/router.js';
 import { useSession } from '../../app/session.jsx';
 import { Button, EmptyState, ErrorState, Icon, IconButton, Page, Skeleton, Spinner, useToast } from '../../ui/index.js';
-import { CITIES, COURT_SURFACES, MATCH_TYPES, SKILL_LEVELS, labelOf } from '../../lib/constants.js';
+import { CITIES, COURT_SURFACES, LAUNCH_CITY, MATCH_TYPES, SKILL_LEVELS, labelOf } from '../../lib/constants.js';
 import { cityCenter, requestPosition, withDistance } from '../../lib/geo.js';
 import { PeliseuraHeader } from '../players/PeliseuraHeader.jsx';
 import { GameCard } from '../shared/GameCard.jsx';
@@ -58,7 +58,7 @@ export function GamesScreen({ query }) {
   const { paid, requirePaid, openPaywall } = usePaywall();
   const toast = useToast();
 
-  const homeCity = profile?.city || profile?.areas?.[0] || 'Lahti';
+  const homeCity = profile?.city || profile?.areas?.[0] || LAUNCH_CITY;
   const [storedFilters, setFilters] = useLocalState('krossi_games_filters', EMPTY_FILTERS);
   const filters = { ...EMPTY_FILTERS, ...(storedFilters || {}) };
   const city = filters.city && CITIES.includes(filters.city) ? filters.city : homeCity;
