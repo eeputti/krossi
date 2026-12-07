@@ -156,6 +156,8 @@ function text(b: Block, ctx: Ctx): string[] {
 }
 
 const FOOTER = "Arvonnan säännöt: krossi.app/arvonta. Sait tämän viestin, koska tämä osoite liitettiin Krossin odotuslistalle krossi.app-sivulla. Jos et liittynyt itse, voit jättää viestin huomiotta.";
+// the user's line 7.12.: a safety valve when invites don't show up as lots (e.g. the app's own invite link)
+const MISSING_LOTS = `Jos kutsuit kavereita, mutta arpoja ei näy, laita mulle viestiä tai soita ${PHONE_DISPLAY}.`;
 const UNSUB_LABEL = "En halua enää viestejä Krossilta";
 
 export type Content = { subject: string; preheader: string; blocks: Block[] };
@@ -194,7 +196,7 @@ export function welcomeContent(total: number | null, lots = 1): Content {
       { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
       { t: "title", text: "Sait arpasi!" },
       { t: "text", lines: ["Ui juma, profiilisi on valmis! Ylensin sut Krossin perustajajäseneksi, ja olet mukana arvonnassa."] },
-      { t: "lots", lots: Math.max(1, lots) },
+      { t: "lots", lots: Math.max(1, lots), note: MISSING_LOTS },
       chain(),
       { t: "prizes" },
       { t: "meter", total },
@@ -261,6 +263,7 @@ export function lotContent(lots: number, total: number | null): Content {
       { t: "title", text: "Sait arvan!" },
       { t: "text", lines: ["Kaveri teki Krossi-profiilin sun kutsulinkillä. Kiitos, että kutsuit!"] },
       { t: "lots", lots, note: "Mitä enemmän kutsuja, sitä enemmän arpoja. Arvoilla voitetaan palkintoja, ja arvonta suoritetaan 7.1." },
+      { t: "text", lines: [MISSING_LOTS] },
       { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on sulle yksi arpa." },
       { t: "prizes" },
       { t: "meter", total },
