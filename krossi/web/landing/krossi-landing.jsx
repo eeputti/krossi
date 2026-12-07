@@ -552,9 +552,9 @@ function Maker() {
         <div className="maker-text">
           <span className="maker-eyebrow">Kuka tätä tekee?</span>
           <h2>Moi, olen Eelis!</h2>
-          <p>Pelasin junnuna tennistä ja pelaan edelleen. Opiskelen Aallossa, ja sama juttu toistuu koko ajan: kaveri peruu, eikä uutta pelikaveria löydy mistään. Siksi teen Krossia.</p>
-          <p className="maker-goal">Tavoite: <strong>100 tennispelaajaa Helsingistä</strong> listalle ennen avausta 7.1.</p>
-          <p>Jos tulee kysyttävää tai keksit jotain, missä voisin auttaa, soita tai laita viestiä. Vastaan ihan itse!</p>
+          <p>Pelaan tennistä junnuajoista asti ja opiskelen Aallossa. Kaveri peruu, eikä uutta pelikaveria löydy. Siksi teen Krossia.</p>
+          <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>
+          <p>Kysyttävää? Soita tai laita viestiä, vastaan itse!</p>
           <div className="maker-actions">
             <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />{PHONE_SHOWN}</a>
             <a className="btn-lime maker-join" href="#liity">Muista liittyä listalle</a>
