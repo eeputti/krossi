@@ -801,6 +801,7 @@ export const API_CONTRACT = {
     'leaveWaitlist',       // (id) -> void
     'invite',              // (gameId, userIds[]) -> { invited: id[], alreadyInvited: id[] }   (emits challenge_invite per NEW invite; existing invites can't be re-sent)
     'listInvites',         // () -> GameInvite[]   pending invites to me, for games still open
+    'listSentInvites',     // () -> { gameId, userId }[]   pending invites I sent to my games (last 60 days)
     'respondInvite',       // (inviteId, accept:boolean) -> conversationId|null   (accept = join)
     'pendingOutcomes',     // () -> Game[]   past games I'm in where outcome is still null
     'recordOutcome',       // (id, 'played'|'not_played') -> void

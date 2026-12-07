@@ -442,6 +442,16 @@ test('waitlist, invites and outcomes stay consistent', async () => {
   assert.equal((await api.games.get(pending.id)).outcome, 'played');
 });
 
+test('games.listSentInvites lists my pending invites, not invites to me', async () => {
+  const own = (await api.games.listOpen()).find((g) => g.isMine);
+  const before = await api.games.listSentInvites();
+  const { invited } = await api.games.invite(own.id, ['p-mikko']);
+  const after = await api.games.listSentInvites();
+  if (invited.length > 0) assert.equal(after.length, before.length + 1);
+  assert.ok(after.some((s) => s.gameId === own.id && s.userId === 'p-mikko'));
+  assert.ok(after.every((s) => s.userId !== ME));
+});
+
 test('games.create inserts a game owned by Alex and a local player joins it', async () => {
   const at = new Date(Date.now() + 2 * 86_400_000);
   at.setHours(18, 0, 0, 0);

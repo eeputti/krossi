@@ -359,7 +359,7 @@ export function HomeScreen() {
         <HomeHead next={plan[0]} loading={planLoading} feed={feed} />
         <div className="home-main">
           <AttentionSection invites={invites} requests={requests} outcomes={outcomes} toConfirm={toConfirm} />
-          <GameSuggestion mine={mine} />
+          <GameSuggestion mine={mine} invites={invites} />
           <PlanSection mine={mine} bookings={bookings} plan={plan} loading={planLoading} hall={hall} />
           <PastSection past={mine.data?.past || []} />
         </div>

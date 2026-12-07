@@ -24,16 +24,21 @@ function storage() {
   try { return window.localStorage; } catch { return null; }
 }
 
-/** @param {{ mine: { data?: { upcoming: Object[], past: Object[] } } }} props   Koti's own listMine */
-export function GameSuggestion({ mine }) {
+/**
+ * @param {{ mine: { data?: { upcoming: Object[], past: Object[] } }, invites: { data?: Object[] } }} props
+ *   Koti's own listMine and listInvites
+ */
+export function GameSuggestion({ mine, invites }) {
   const { profile } = useSession();
   const city = profile?.city || profile?.areas?.[0] || null;
   const players = useAsync(() => (city ? api.players.list({ city }) : Promise.resolve([])), [city]);
   const partners = useAsync(() => api.players.listPartners().catch(() => []), []);
+  // Reloads with listMine, so a just-sent invite drops the player from the suggestion.
+  const sent = useAsync(() => api.games.listSentInvites().catch(() => []), [mine.data]);
   const [hidden, setHidden] = useState(() => hiddenIds(storage(), Date.now()));
 
   const suggestion = useMemo(() => {
-    if (!profile || !players.data || !mine.data) return null;
+    if (!profile || !players.data || !mine.data || !sent.data) return null;
     const upcoming = mine.data.upcoming || [];
     const [first] = suggestGames(profile, players.data, {
       now: Date.now(),
@@ -42,10 +47,12 @@ export function GameSuggestion({ mine }) {
       upcoming,
       cityVenues: INDOOR_VENUES.filter((v) => v.city === city),
       skip: hidden,
+      invites: invites?.data || [],
+      sentInvites: sent.data || [],
       max: 1,
     });
     return first || null;
-  }, [profile, players.data, partners.data, mine.data, hidden, city]);
+  }, [profile, players.data, partners.data, mine.data, invites?.data, sent.data, hidden, city]);
 
   if (!suggestion) return null;
   const { player, reasons, at, type, place } = suggestion;

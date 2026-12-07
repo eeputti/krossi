@@ -105,9 +105,11 @@ export function suggestedPlace(myGames = [], cityVenues = []) {
  * @param {Object[]} [opts.myGames]    my upcoming + past games (for the place, and who is busy with me)
  * @param {Object[]} [opts.cityVenues]
  * @param {Iterable<string>} [opts.skip]  player ids to leave out (sent / snoozed)
+ * @param {Object[]} [opts.invites]      pending invites to me (GameInvite[]): their creators wait on my answer
+ * @param {{gameId: string, userId: string}[]} [opts.sentInvites]  pending invites I sent: they wait on theirs
  * @returns {{ player: Object, score: number, reasons: Object[], at: Date, type: string, place: {name: string, locationType: string}|null }[]}
  */
-export function suggestGames(me, players, { now, partners, myGames = [], upcoming = [], cityVenues = [], skip = [], max = 3 } = {}) {
+export function suggestGames(me, players, { now, partners, myGames = [], upcoming = [], cityVenues = [], skip = [], invites = [], sentInvites = [], max = 3 } = {}) {
   if (!me) return [];
   const skipIds = new Set(skip);
   // Somebody already in one of my coming games (either side) needs no proposal now.
@@ -116,6 +118,10 @@ export function suggestGames(me, players, { now, partners, myGames = [], upcomin
     if (g?.creator?.id) skipIds.add(g.creator.id);
     for (const p of g?.participants || []) skipIds.add(p.id);
   }
+  // An invite still waiting for an answer, either way, is already a proposal: don't make another.
+  for (const inv of invites) if (inv?.game?.creator?.id) skipIds.add(inv.game.creator.id);
+  const comingIds = new Set(upcoming.filter((g) => g?.status !== 'cancelled').map((g) => g?.id));
+  for (const s of sentInvites) if (s && comingIds.has(s.gameId)) skipIds.add(s.userId);
   const pool = (players || []).filter((p) => p && p.id !== me.id && !skipIds.has(p.id));
   const place = suggestedPlace(myGames, cityVenues);
   const type = suggestedType(me);
