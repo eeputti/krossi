@@ -193,7 +193,7 @@ ${body}
 
 // ── The player mails ─────────────────────────────────────────────────────────
 // Short on purpose (the user 7.12.: "tekstit mahollisimma simppeleiks eikä todellakaa liia pitkiks").
-export type Kind = "welcome" | "reminder" | "launch" | "profile_nudge" | "lastcall";
+export type Kind = "welcome" | "reminder" | "launch" | "profile_nudge" | "lastcall" | "xmas";
 
 const SIGN = "Krossi löytää sulle oman tasoisen pelikaverin. Laitan viestin heti, kun pääset pelaamaan!";
 
@@ -283,36 +283,51 @@ export function launchContent(lots: number, total: number | null): Content {
   };
 }
 
-// "Viikko aikaa!" (31.12.2026 10.00, the launch plan 7.12.): once to everyone on the list, a week
-// before the opening and the draw. With a profile: your lots + invite; without: finish the profile.
+// "Hyvää uutta vuotta!" (31.12.2026 10.00, the launch plan 7.12.; the user: the 31.12. mail is the New
+// Year mail): once to everyone on the list, a week before the opening and the draw. With a profile:
+// your lots + invite; without: finish the profile. Kind stays "lastcall" (migration krossi_waitlist_lastcall).
 export function lastCallContent(lots: number, total: number | null, profileToken: string): Content {
   if (lots > 0) {
     return {
-      subject: "Viikko aikaa! 🎾",
+      subject: "Hyvää uutta vuotta! Viikko aikaa 🎾",
       preheader: `Krossi aukeaa 7.1. Sulla on ${lotWord(lots)}. Kutsu kavereita, niin saat lisää.`,
       blocks: [
         { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
-        { t: "title", text: "Viikko aikaa!" },
-        { t: "text", lines: ["Krossi aukeaa Helsingissä ja arvonta on to 7.1."] },
+        { t: "title", text: "Hyvää uutta vuotta!" },
+        { t: "text", lines: ["Viikko aikaa! Krossi aukeaa Helsingissä ja arvonta on to 7.1."] },
         { t: "lots", lots, note: "Arvat lasketaan 6.1. klo 23.59 asti." },
         { t: "invite", title: "Vielä ehdit kutsua", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää." },
         { t: "prizes" },
         { t: "meter", total },
-        { t: "eelis", sign: "Hyvää uutta vuotta! Nähdään kentällä 7.1." },
+        { t: "eelis", sign: "Nähdään kentällä 7.1.!" },
       ],
     };
   }
   return {
-    subject: "Viikko aikaa tehdä profiili 🎾",
+    subject: "Hyvää uutta vuotta! Viikko aikaa tehdä profiili 🎾",
     preheader: "Tee profiili, niin olet mukana arvonnassa 7.1.",
     blocks: [
       { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
-      { t: "title", text: "Viikko aikaa!" },
-      { t: "text", lines: ["Tee profiili, niin olet mukana arvonnassa 7.1."] },
+      { t: "title", text: "Hyvää uutta vuotta!" },
+      { t: "text", lines: ["Viikko aikaa! Tee profiili, niin olet mukana arvonnassa 7.1."] },
       { t: "button", label: "Tee profiili", href: finishUrl(profileToken) },
       { t: "prizes" },
       { t: "meter", total },
       { t: "eelis", sign: SIGN },
+    ],
+  };
+}
+
+// "Hyvää joulua!" (23.12.2026 10.00, the user 7.12.: "jouluna ei myydä", only a greeting): no invite,
+// no prizes, no lots. Migration krossi_waitlist_xmas.
+export function xmasContent(): Content {
+  return {
+    subject: "Hyvää joulua! 🎄",
+    preheader: "Kiitos, että olet mukana Krossissa.",
+    blocks: [
+      { t: "title", text: "Hyvää joulua! 🎄" },
+      { t: "text", lines: ["Kiitos, että liityit Krossiin jo ennen avausta.", "Rauhallista joulua ja hyviä pelejä ensi vuonna!"] },
+      { t: "eelis", sign: "Hyvää joulua toivottaa Eelis" },
     ],
   };
 }
@@ -340,6 +355,7 @@ export function contentFor(kind: Kind, total: number | null, lots = 0, profileTo
     case "launch": return launchContent(lots, total);
     case "profile_nudge": return profileNudgeContent(total, profileToken);
     case "lastcall": return lastCallContent(lots, total, profileToken);
+    case "xmas": return xmasContent();
     default: return welcomeContent(total, lots);
   }
 }

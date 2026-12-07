@@ -127,3 +127,27 @@ export async function drawRun(save) {
 export async function drawReplace(resultId) {
   return (await drawRpc('krossi_draw_replace', { result_id_input: resultId }, 'Uuden voittajan arvonta epäonnistui.')) || [];
 }
+
+// ── Viikkoraportti (Monday mail to the owner, migration krossi_weekly_report) ──────────
+
+/**
+ * @typedef {Object} WeeklyReport
+ * @property {string} weekStart   Monday, yyyy-mm-dd (Helsinki)
+ * @property {string} weekEnd     Sunday
+ * @property {number} joined      new rows on the odotuslista that week (own test accounts and admins left out)
+ * @property {number} profiles    of those, finished a profile
+ * @property {number} adJoined    of those, came from a Meta ad (?ref=meta-…)
+ * @property {number} spend       ad spend typed in for that week, €
+ * @property {number} total
+ * @property {number} helsinki    the krossi.app X/100 counter
+ * @property {{ source: string, joined: number, profiles: number, eur: number|null }[]} sources
+ */
+export async function weeklyReport(weekStart) {
+  await requireUid();
+  return (await rpc('krossi_weekly_report', { week_start_input: weekStart || null }, 'Viikkoraporttia ei voitu ladata.')) || {};
+}
+
+export async function setAdSpend(weekStart, ad, eur) {
+  await requireUid();
+  await rpc('krossi_ad_spend_set', { week_start_input: weekStart, ad_input: ad, eur_input: eur ?? null }, 'Mainoskulujen tallennus epäonnistui.');
+}
