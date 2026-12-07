@@ -59,6 +59,16 @@ export function AuthScreen() {
 
   useEffect(() => () => clearTimeout(oauthTimer.current), []);
 
+  // krossi.app's "tai jatka Googlella / Applella": /pelaa/liity?with=google|apple goes straight to the
+  // provider (the ?with is dropped first, so Back from the provider doesn't start it again).
+  useEffect(() => {
+    const provider = route.name === 'join' ? route.query?.with : null;
+    if (provider !== 'google' && provider !== 'apple') return;
+    try { window.history.replaceState(window.history.state, '', window.location.pathname); } catch { /* ignore */ }
+    oauth(provider);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const token = route.name === 'join' ? route.query?.t : null;
     if (!token) { if (email && route.name === 'join') setTimeout(() => pwRef.current?.focus(), 80); return undefined; }
