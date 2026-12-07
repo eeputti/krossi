@@ -9,6 +9,7 @@
 // UPDATE the client may do on a game is the creator setting status = 'cancelled'.
 
 import { db, requireUid, selectIn, isUuid, isDuplicate, isRlsViolation, isMissingFunction } from './client.js';
+import { asksOutcome } from '../../features/gameOutcomes.js';
 import { GAME_COLUMNS, PERSON_COLUMNS, gameIsPast, mapGame, mapPublicPreview } from './map.js';
 import { emit } from './notifications.js';
 import { ApiError, toApiError, unwrap } from '../errors.js';
@@ -134,7 +135,7 @@ export async function pendingOutcomes() {
   const rows = (await loadMyGameRows(uid)).filter(
     (r) => ['open', 'filled'].includes(r.status) && r.outcome == null && gameIsPast(r, nowIso),
   );
-  return (await hydrate(rows, uid)).sort(byPlayedDesc);
+  return (await hydrate(rows, uid)).filter(asksOutcome).sort(byPlayedDesc);
 }
 
 /** What a logged-out visitor of a shared link sees. Works without a session. */
@@ -156,7 +157,7 @@ function createError(error, isEvent) {
   if (isRlsViolation(error)) {
     return isEvent
       ? new ApiError('Sinulla ei ole oikeutta luoda tapahtumia tähän kaupunkiin.', { cause: error, code: 'forbidden' })
-      : new ApiError('Pelin luominen vaatii Krossin avaamisen.', { cause: error, code: 'payment_required' });
+      : new ApiError('Pelin luonti ei onnistunut. Viimeistele pelaajaprofiilisi ja yritä uudelleen.', { cause: error, code: 'forbidden' });
   }
   if (message.includes('challenges_city_check')) {
     return new ApiError('Tähän kaupunkiin ei voi vielä luoda pelejä.', { cause: error, code: 'invalid' });
@@ -276,6 +277,21 @@ export async function cancel(id) {
   // RLS filters instead of erroring: zero rows means this wasn't my game.
   if (!rows?.length) throw new ApiError('Vain pelin luoja voi perua pelin.', { code: 'forbidden' });
   emit({ type: 'challenge_cancelled', challengeId: id, creatorId: uid });
+}
+
+/** The creator sets (or moves) the game's time: an "Aika sovitaan" game gets its agreed time. */
+export async function setTime(id, iso) {
+  await requireUid();
+  const at = new Date(iso);
+  if (!isUuid(id) || Number.isNaN(at.getTime())) throw new ApiError('Tarkista pelin ajankohta.', { code: 'invalid' });
+  const { error } = await db().rpc('krossi_set_challenge_time', { challenge_id_input: id, scheduled_at_input: at.toISOString() });
+  if (!error) return;
+  if (isMissingFunction(error)) throw new ApiError('Ajan lisääminen ei ole vielä käytössä.', { cause: error, code: 'unavailable' });
+  const message = String(error.message || '');
+  if (/invalid time/i.test(message)) throw new ApiError('Valitse aika tästä hetkestä kahden kuukauden sisään.', { cause: error, code: 'invalid' });
+  if (/closed/i.test(message)) throw new ApiError('Tämä peli on jo päättynyt.', { cause: error, code: 'invalid' });
+  if (/only the creator/i.test(message)) throw new ApiError('Vain pelin järjestäjä voi muuttaa aikaa.', { cause: error, code: 'forbidden' });
+  throw toApiError(error, 'Ajan tallennus epäonnistui.');
 }
 
 export async function joinWaitlist(id) {

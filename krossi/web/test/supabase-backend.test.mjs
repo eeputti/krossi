@@ -96,14 +96,14 @@ test('games.create builds the legacy payload and announces the game', async () =
   assert.deepEqual(fake.log.invoked[0].body, { type: 'new_area_challenge', challengeId: GAME, creatorId: UID, area: 'Lahti' });
 });
 
-test('games.create maps an RLS refusal to the paywall', async () => {
+test('games.create maps an RLS refusal to a neutral message (no paywall)', async () => {
   const fake = fakeClient(({ target }) => target === 'challenges'
     ? { data: null, error: { code: '42501', message: 'new row violates row-level security policy for table "challenges"' } }
     : undefined);
   setClientForTests(fake);
   await assert.rejects(
     backend.games.create({ kind: 'open', matchType: 'kaksinpeli', locationType: 'sisätennis', locationName: 'X', city: 'Lahti' }),
-    (err) => err.code === 'payment_required',
+    (err) => err.code === 'forbidden' && !/avaamisen|maksu/i.test(err.userMessage),
   );
 });
 

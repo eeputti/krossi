@@ -108,6 +108,8 @@ test('asksOpponent: new questions only', () => {
   assert.equal(asksOpponent({ ...pending, confirmation: 'disputed' }, pending), true, 'corrected after a dispute');
   assert.equal(asksOpponent(pending, pending), false, 'still the same question');
   assert.equal(asksOpponent(pending, { ...pending, opponentId: 'c' }), true, 'someone else now');
+  assert.equal(asksOpponent({ ...pending, sets: [{ my: 6, opp: 4 }] }, { ...pending, sets: [{ my: 6, opp: 3 }] }), true, 'only the score changed');
+  assert.equal(asksOpponent({ ...pending, sets: [{ my: 6, opp: 4 }] }, { ...pending, sets: [{ my: 6, opp: 4 }] }), false, 'same score again');
   assert.equal(asksOpponent(null, { confirmation: null }), false, 'typed names only');
 });
 
