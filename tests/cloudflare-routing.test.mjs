@@ -11,6 +11,7 @@ import worker, {
   resolveAssetPath,
   resolveNewKoutsiPath,
   shareTargetFor,
+  VARAA_SITE_OPEN,
 } from '../src/worker.js';
 // Byte-for-byte copy of src/worker.js from before the Krossi web rebuild
 // (git show caa4059:src/worker.js). Koutsi hosts must keep behaving exactly like it.
@@ -342,13 +343,14 @@ test('the renewed Koutsi is staged next to the old one', async () => {
 test('every routed HTML file exists in the staged deployment', async () => {
   const output = join(import.meta.dirname, '..', 'cloudflare-dist');
   for (const assetPath of new Set(routes.map(([, path]) => path))) {
+    if (!VARAA_SITE_OPEN && assetPath === '/krossi-varaa.html') continue; // closed: not shipped
     await access(join(output, assetPath.slice(1)));
   }
 });
 
 test('staged deployment ships the new Krossi web bundle and drops the old app', async () => {
   const output = join(import.meta.dirname, '..', 'cloudflare-dist');
-  for (const file of ['app.html', 'krossi-demo.html', 'krossi-varaa.html', 'krossi.webmanifest', 'krossi/app.js', 'krossi/demo.js', 'krossi/app.css']) {
+  for (const file of ['app.html', 'krossi-demo.html', 'krossi.webmanifest', 'krossi/app.js', 'krossi/demo.js', 'krossi/app.css']) {
     await access(join(output, file));
   }
   await assert.rejects(access(join(output, 'lib/krossi-web-app.jsx')));
@@ -664,4 +666,24 @@ test('demo.krossi.app serves the Krossi demo under /demo, sends everything else 
   const landing = await worker.fetch(new Request('https://krossi.app/'), echoAsset);
   assert.equal(await landing.text(), '/index.html');
   assert.equal(landing.headers.get('x-robots-tag'), null);
+});
+
+// ── krossi.app/varaa closed until the halls (7.12.2026) ────────────────────────────────────────
+
+test('krossi.app/varaa and its shell redirect to the front page while VARAA_SITE_OPEN is false', async () => {
+  for (const url of [
+    'https://krossi.app/varaa', 'https://krossi.app/varaa/', 'https://www.krossi.app/varaa/lahden-ulkokentat?varaus=bk-1',
+    'https://krossi.app/krossi-varaa.html',
+  ]) {
+    const response = await worker.fetch(new Request(url), echoAsset);
+    assert.equal(response.status, 302, url);
+    const to = new URL(response.headers.get('location'));
+    assert.equal(to.pathname, '/', url);
+    assert.equal(to.hostname, new URL(url).hostname, url);
+  }
+  // The app's own booking page (admins only) and the rest of krossi.app are untouched.
+  const app = await worker.fetch(new Request('https://krossi.app/pelaa/varaa'), echoAsset);
+  assert.equal(await app.text(), '/app.html');
+  const landing = await worker.fetch(new Request('https://krossi.app/'), echoAsset);
+  assert.equal(await landing.text(), '/index.html');
 });

@@ -45,7 +45,7 @@ const krossiFiles = [
   ['krossi/web/landing/kutsu.html', 'krossi-kutsu.html'],
   [`${KROSSI_WEB_DIST}/app.html`, 'app.html'],
   [`${KROSSI_WEB_DIST}/krossi-demo.html`, 'krossi-demo.html'],
-  [`${KROSSI_WEB_DIST}/krossi-varaa.html`, 'krossi-varaa.html'],
+  // krossi-varaa.html (the /varaa booking site) is left out while VARAA_SITE_OPEN is false in src/worker.js.
   [`${KROSSI_WEB_DIST}/krossi.webmanifest`, 'krossi.webmanifest'],
   [`${KROSSI_WEB_DIST}/app.js`, 'krossi/app.js'],
   [`${KROSSI_WEB_DIST}/demo.js`, 'krossi/demo.js'],

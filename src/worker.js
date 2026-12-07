@@ -104,6 +104,13 @@ function resolveKoutsiAssetPath(hostname, pathname) {
 // players it runs on the demo's in-memory backend (krossi-varaa.html loads demo.js), so the link
 // can be sent to a club to try without an account; the shell only differs in its title and
 // link preview. Its routes are /varaa and /varaa/<venue>.
+export const VARAA_SITE_OPEN = false;
+
+function isClosedVaraaPath(hostname, pathname) {
+  if (isKoutsiHost(hostname) || hostname === KROSSI_DEMO_HOST) return false; // Koutsi answers stay as they were
+  return pathname === '/krossi-varaa.html' || matchesPath(pathname, '/varaa', 1);
+}
+
 function resolveKrossiAssetPath(pathname) {
   if (pathname === '/') return '/index.html';
   // odotuslista: arvonnan säännöt (kymppikortti + pallotuubit) + tietosuojaseloste (linked under the join form)
@@ -344,6 +351,12 @@ async function handle(request, env) {
     const target = new URL(request.url);
     target.pathname = '/demo';
     return Response.redirect(target.toString(), 302);
+  }
+
+  // The court booking site is closed (7.12.2026) until Krossi talks with the halls, around
+  // 100 players: /varaa and its shell go to the front page. Reopen = VARAA_SITE_OPEN true.
+  if (!VARAA_SITE_OPEN && isClosedVaraaPath(hostname, pathname)) {
+    return Response.redirect(new URL('/', request.url).toString(), 302);
   }
 
   if (isKoutsiHost(hostname)) {
