@@ -721,6 +721,24 @@ document.addEventListener('submit', function (e) {
   .wl-meter .wl-count b { color: #121212; font-weight: 800; }
   .wl-meter .wl-count-sure { margin-top: 2px; }
   .wl-meter .wl-cheer { margin: 0 0 2px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; color: #121212; line-height: 1.3; }
+  /* Pallomeri: one tennis ball per player under the meter (photo or initial), the visitor's own empty one last */
+  .sea { width: 100%; max-width: 460px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 4px; margin-top: 14px; padding: 4px 0 8px; }
+  .sea-ball { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; animation: sea-bob 3.6s ease-in-out infinite; rotate: var(--tilt, 0deg); }
+  .sea-initial { background: var(--lime); color: #121212; }
+  .sea-initial b { position: relative; font-weight: 800; letter-spacing: -0.03em; }
+  .sea-dark { background: #121212; color: var(--lime); }
+  .sea-photo { background: var(--lime); box-shadow: 0 0 0 3px var(--lime); }
+  .sea-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+  .sea-seam { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at -18% 50%, transparent 52%, rgba(255,255,255,.75) 53%, rgba(255,255,255,.75) 57%, transparent 58%),
+                radial-gradient(circle at 118% 50%, transparent 52%, rgba(255,255,255,.75) 53%, rgba(255,255,255,.75) 57%, transparent 58%); }
+  .sea-dark .sea-seam { opacity: .28; }
+  .sea-photo .sea-seam { opacity: .55; }
+  .sea-more { background: #F2F2F2; color: #121212; font-weight: 800; font-size: 15px; }
+  .sea-you { border: 2px dashed #C9C9C9; background: #fff; color: #6A6A6A; font-size: 10.5px; font-weight: 700; line-height: 1.1; text-align: center; text-decoration: none; animation: none; }
+  .sea-you:hover { border-color: #121212; color: #121212; }
+  @keyframes sea-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+  @media (prefers-reduced-motion: reduce) { .sea-ball { animation: none; } }
   .mini-label-icon { display: flex; align-items: center; gap: 7px; }
   .mini-label-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #121212; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 779px) { .feat-card .feat-body { order: -1; } }

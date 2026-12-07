@@ -5,10 +5,10 @@
 // later from the profile. Sticky "Aloitetaan! 🎾" saves, celebrates and drops the player in the app.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/index.js';
-import { INVITE_CODE_KEY, authStore } from '../../app/App.jsx';
+import { INVITE_CODE_KEY, WAITLIST_REF_KEY, authStore } from '../../app/App.jsx';
 import { useBusy, useIsDesktop } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
-import { AGE_RANGES, CITIES, COMPETITION_CLASSES, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS } from '../../lib/constants.js';
+import { AGE_RANGES, CITIES, COMPETITION_CLASSES, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS, isLaunched } from '../../lib/constants.js';
 import { firstName } from '../../lib/format.js';
 import { Avatar, Button, ChipSelect, Icon, Input, ProgressBar, Spinner, Toggle, confetti, useToast } from '../../ui/index.js';
 import { useInviter } from './useInviter.js';
@@ -16,7 +16,16 @@ import { useInviter } from './useInviter.js';
 const cx = (...c) => c.filter(Boolean).join(' ');
 
 // The launch city first; 'Helsinki' covers the whole capital area (Espoo and Vantaa too).
-const CITY_OPTIONS = [LAUNCH_CITY, ...CITIES.filter((c) => c !== LAUNCH_CITY)].map((c) => ({ value: c, label: c }));
+// Before the opening Krossi starts in Helsinki only (krossi.app arvonta), so that is the one choice.
+const PRE_LAUNCH = !isLaunched();
+const CITY_OPTIONS = (PRE_LAUNCH ? [LAUNCH_CITY] : [LAUNCH_CITY, ...CITIES.filter((c) => c !== LAUNCH_CITY)]).map((c) => ({ value: c, label: c }));
+
+// A half-made profile survives a closed tab (like Koutsi's Täydennä profiiliasi): kept in this
+// browser only, per account, and dropped once the profile is saved.
+const draftKey = (uid) => `krossi_onb_draft_${uid}`;
+function readDraft(uid) {
+  try { return JSON.parse(localStorage.getItem(draftKey(uid)) || 'null') || {}; } catch { return {}; }
+}
 const SKILL_OPTIONS = SKILL_LEVELS.map((s) => ({ value: s.value, label: s.label, hint: s.desc }));
 const CLASS_OPTIONS = COMPETITION_CLASSES.map((c) => ({ value: c, label: c }));
 const REQUIRED = [
@@ -94,12 +103,17 @@ export function OnboardingScreen() {
   const [busy, run] = useBusy();
   const isDesktop = useIsDesktop();
   const [signingOut, setSigningOut] = useState(false);
-  const [name, setName] = useState(() => (existing?.name && existing.name !== 'Pelaaja' ? existing.name : prefillName(user)));
-  const [age, setAge] = useState(() => existing?.ageRange || '');
-  const [city, setCity] = useState(() => (CITIES.includes(existing?.city) ? existing.city : ''));
-  const [skill, setSkill] = useState('');
-  const [classes, setClasses] = useState([]);
-  const [styles, setStyles] = useState([]);
+  const draft = useMemo(() => readDraft(user?.id), [user?.id]);
+  const [name, setName] = useState(() => draft.name || (existing?.name && existing.name !== 'Pelaaja' ? existing.name : prefillName(user)));
+  const [age, setAge] = useState(() => draft.age || existing?.ageRange || '');
+  const [city, setCity] = useState(() => (PRE_LAUNCH ? LAUNCH_CITY : CITIES.includes(existing?.city) ? existing.city : ''));
+  const [skill, setSkill] = useState(() => draft.skill || '');
+  const [classes, setClasses] = useState(() => (Array.isArray(draft.classes) ? draft.classes : []));
+  const [styles, setStyles] = useState(() => (Array.isArray(draft.styles) ? draft.styles : []));
+  // krossi.app pallomeri: a ball on the landing page only with "Olen täyttänyt 18 vuotta";
+  // the photo in it only with "Näytä kuvani etusivulla" too.
+  const [adult, setAdult] = useState(() => Boolean(draft.adult));
+  const [face, setFace] = useState(() => Boolean(draft.face));
   const [avatar, setAvatar] = useState({ path: null, preview: existing?.avatarUrl || null, uploading: false });
   const [flagged, setFlagged] = useState(() => new Set());
   const fileInput = useRef(null);
@@ -109,6 +123,11 @@ export function OnboardingScreen() {
   const { inviterName } = useInviter(authStore.get(INVITE_CODE_KEY));
 
   useEffect(() => () => { if (previewUrl.current) URL.revokeObjectURL(previewUrl.current); }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    try { localStorage.setItem(draftKey(user.id), JSON.stringify({ name, age, skill, classes, styles, adult, face })); } catch { /* ignore */ }
+  }, [user?.id, name, age, skill, classes, styles, adult, face]);
 
   useEffect(() => {
     if (!fromKoutsi) return undefined;
@@ -176,8 +195,18 @@ export function OnboardingScreen() {
     run(async () => {
       try {
         const saved = await api.profile.saveMine(user.id, input);
+        // the profile is done: my lot in the krossi.app arvonta (+ the inviter's, if I came with a ?ref)
+        let lotOk = false;
+        try {
+          await api.invites.claimWaitlist({ ref: authStore.get(WAITLIST_REF_KEY), adult, face: adult && face });
+          authStore.remove(WAITLIST_REF_KEY);
+          lotOk = true;
+        } catch { /* the queue screen claims again */ }
+        try { localStorage.removeItem(draftKey(user.id)); } catch { /* ignore */ }
         confetti();
-        toast(`Tervetuloa Krossiin, ${firstName(saved?.name || input.name)}! 🎾`, { icon: 'sparkles', duration: 4200 });
+        toast(PRE_LAUNCH && lotOk
+          ? `Valmista, ${firstName(saved?.name || input.name)}! Olet mukana arvonnassa 🎾`
+          : `Tervetuloa Krossiin, ${firstName(saved?.name || input.name)}! 🎾`, { icon: 'sparkles', duration: 4200 });
         if (saved) setProfile(saved);
         else await refreshProfile();
       } catch (err) {
@@ -220,11 +249,13 @@ export function OnboardingScreen() {
               <span><strong>{inviterName}</strong> kutsui sinut Krossiin 🎾</span>
             </div>
           )}
-          <h1 className="auth-onb-title">{fromKoutsi ? 'Täydennä Krossi-profiilisi' : 'Tervetuloa Krossiin!'}</h1>
+          <h1 className="auth-onb-title">{fromKoutsi ? 'Täydennä Krossi-profiilisi' : PRE_LAUNCH ? 'Luo profiilisi' : 'Tervetuloa Krossiin!'}</h1>
           <p className="auth-onb-lead">
             {fromKoutsi
               ? 'Sinulla on jo Krossi Koutsi -tili, joten osa tiedoista on valmiina. Nimi, kaupunki ja kuva ovat yhteiset Koutsin kanssa.'
-              : 'Pari valintaa, niin löydät tasoisesi pelikaverit. Loput voit täyttää myöhemmin.'}
+              : PRE_LAUNCH
+                ? 'Kun profiili on valmis, olet mukana arvonnassa. Avauspäivänä 7.1. näet heti tasoisesi pelikaverit.'
+                : 'Pari valintaa, niin löydät tasoisesi pelikaverit. Loput voit täyttää myöhemmin.'}
           </p>
           <div className="auth-onb-progress">
             <ProgressBar value={doneCount / REQUIRED.length} tone="lime" label="Profiilin valmius" />
@@ -244,7 +275,7 @@ export function OnboardingScreen() {
               disabled={avatar.uploading}
             >
               {avatar.preview || name.trim() ? (
-                <Avatar key={avatar.preview || 'initials'} src={avatar.preview} name={name.trim()} color="green" size={84} className={avatar.preview ? 'pop' : undefined} />
+                <Avatar key={avatar.preview || 'initials'} src={avatar.preview} name={name.trim()} color="green" size={104} className={avatar.preview ? 'pop' : undefined} />
               ) : (
                 <span className="auth-onb-avatar-empty"><Icon name="user" size={34} strokeWidth={1.8} /></span>
               )}
@@ -279,7 +310,9 @@ export function OnboardingScreen() {
         <Step
           n={3}
           title="Kotikaupunki"
-          hint="Näet ensin tämän kaupungin pelit ja pelaajat. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa."
+          hint={PRE_LAUNCH
+            ? 'Krossi aukeaa ensin Helsingissä. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa.'
+            : 'Näet ensin tämän kaupungin pelit ja pelaajat. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa.'}
           done={valid.city}
           flagged={isFlagged('city')}
           stepRef={refs.city}
@@ -301,8 +334,28 @@ export function OnboardingScreen() {
           <ChipSelect options={PLAY_STYLES} value={styles} onChange={setStyles} multiple ariaLabel="Pelimuodot" />
         </Step>
 
+        {PRE_LAUNCH && (
+          <Step n={6} title="Pallomeri krossi.app-etusivulla" optional hint="Etusivulla näkyy pallo jokaisesta mukana olevasta pelaajasta. Ei nimeä, vain kuva tai alkukirjain." done={adult}>
+            <Toggle
+              checked={adult}
+              onChange={(v) => { setAdult(v); if (!v) setFace(false); }}
+              icon="check-circle"
+              label="Olen täyttänyt 18 vuotta"
+              hint="Vain 18 täyttäneet näkyvät etusivulla."
+            />
+            <Toggle
+              checked={adult && face}
+              onChange={setFace}
+              disabled={!adult}
+              icon="camera"
+              label="Näytä kuvani etusivulla"
+              hint={adult ? 'Ilman tätä pallossa on nimesi alkukirjain. Voit vaihtaa tämän milloin vain.' : 'Valittavissa, kun olet täyttänyt 18 vuotta.'}
+            />
+          </Step>
+        )}
+
         {fromKoutsi && (
-          <Step n={6} title="Näkyvyys" hint="Koutsi-profiilisi on tähän asti ollut yksityinen." done>
+          <Step n={7} title="Näkyvyys" hint="Koutsi-profiilisi on tähän asti ollut yksityinen." done>
             <Toggle
               checked={visible}
               onChange={setVisible}
@@ -315,7 +368,7 @@ export function OnboardingScreen() {
           </Step>
         )}
 
-        <p className="auth-onb-later" style={{ '--i': 7 }}>
+        <p className="auth-onb-later" style={{ '--i': 8 }}>
           <Icon name="sparkles" size={16} />
           <span>Pelivuorot, kätisyyden ja esittelyn voit lisätä myöhemmin profiilista — ei kiirettä.</span>
         </p>
@@ -326,10 +379,10 @@ export function OnboardingScreen() {
           <p className={cx('auth-onb-cta-hint', !missing.length && 'is-ready')} aria-live="polite">
             {missing.length
               ? <>Vielä puuttuu: {missing.map((m) => m.label).join(', ')}</>
-              : <><Icon name="check-circle" size={15} /> Kaikki valmista — mennään pelaamaan!</>}
+              : <><Icon name="check-circle" size={15} /> {PRE_LAUNCH ? 'Kaikki valmista, olet kohta arvonnassa!' : 'Kaikki valmista — mennään pelaamaan!'}</>}
           </p>
           <Button variant="lime" size="lg" block loading={busy} onClick={save} className="auth-onb-submit">
-            Aloitetaan! 🎾
+            {PRE_LAUNCH ? 'Valmis, olen mukana! 🎾' : 'Aloitetaan! 🎾'}
           </Button>
         </div>
       </div>

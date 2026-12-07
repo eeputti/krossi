@@ -55,3 +55,28 @@ export async function waitlist() {
     myNumber: row?.my_number == null ? null : Number(row.my_number),
   };
 }
+
+/**
+ * krossi.app arvonta: my finished profile = my lot. Called after onboarding and on the queue screen.
+ * ref = the ?ref the visitor came to krossi.app with; adult / face = the pallomeri ticks (null keeps).
+ */
+export async function claimWaitlist({ ref = null, adult = null, face = null } = {}) {
+  await requireUid();
+  const { data, error } = await db().rpc('krossi_waitlist_claim', { ref_input: ref || null, adult_input: adult, face_input: face });
+  if (error) throw toApiError(error, 'Arvonnan tietoja ei saatu tallennettua.');
+  return {
+    code: data?.code || null,
+    lots: Number(data?.lots || 0),
+    adult: Boolean(data?.adult),
+    face: Boolean(data?.face),
+  };
+}
+
+/** The "Viimeistele profiilisi" mail link (/pelaa/liity?t=<token>) → the address it was sent to. */
+export async function emailForToken(token) {
+  const t = String(token || '').trim();
+  if (!/^[0-9a-f-]{36}$/i.test(t)) return null;
+  const { data, error } = await db().rpc('krossi_waitlist_email_for_token', { token_input: t });
+  if (error) return null;
+  return typeof data === 'string' && data ? data : null;
+}
