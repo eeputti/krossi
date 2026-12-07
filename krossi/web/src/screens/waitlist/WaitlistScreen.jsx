@@ -89,7 +89,6 @@ export function WaitlistScreen() {
             <span>/ {WAITLIST_GOAL} pelaajaa mukana</span>
           </div>
           <ProgressBar value={count == null ? 0 : count / WAITLIST_GOAL} label="Pelaajia mukana" />
-          <p className="wl-card-text">Kun meitä on 100, arvomme kymppikortin halliin. 10 pallotuubia arvotaan joka tapauksessa.</p>
           <p className="wl-card-text"><strong>Kutsu kaveri:</strong> jokainen kaveri, joka tekee profiilin sinun linkilläsi, on sinulle yksi arpa lisää.</p>
           <Button variant="lime" size="lg" block icon="share" disabled={!link}
             onClick={() => shareLink({ title: 'Krossi', text: SHARE_TEXT, url: link })}>Kutsu kaveri</Button>
