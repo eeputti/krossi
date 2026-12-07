@@ -329,6 +329,7 @@ export function xmasContent(): Content {
     subject: "Hyvää joulua! 🎄",
     preheader: "Kiitos, että olet mukana Krossissa.",
     blocks: [
+      { t: "hero", src: "hero-joulu.png", alt: "Hyvää joulua!" },
       { t: "title", text: "Hyvää joulua! 🎄" },
       { t: "text", lines: ["Kiitos, että liityit Krossiin jo ennen avausta.", "Rauhallista joulua ja hyviä pelejä ensi vuonna!"] },
       { t: "eelis", sign: "Hyvää joulua toivottaa Eelis" },
