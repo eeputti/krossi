@@ -294,7 +294,7 @@ export function lastCallContent(lots: number, total: number | null, profileToken
       subject: "Hyvää uutta vuotta! Viikko aikaa 🎾",
       preheader: `Krossi aukeaa 7.1. Sulla on ${lotWord(lots)}. Kutsu kavereita, niin saat lisää.`,
       blocks: [
-        { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
+        { t: "hero", src: "hero-uusivuosi.png", alt: "Hyvää uutta vuotta!" },
         { t: "title", text: "Hyvää uutta vuotta!" },
         { t: "text", lines: ["Viikko aikaa! Krossi aukeaa Helsingissä ja arvonta on to 7.1."] },
         { t: "lots", lots, note: "Arvat lasketaan 6.1. klo 23.59 asti." },
@@ -309,7 +309,7 @@ export function lastCallContent(lots: number, total: number | null, profileToken
     subject: "Hyvää uutta vuotta! Viikko aikaa tehdä profiili 🎾",
     preheader: "Tee profiili, niin olet mukana arvonnassa 7.1.",
     blocks: [
-      { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
+      { t: "hero", src: "hero-uusivuosi.png", alt: "Hyvää uutta vuotta!" },
       { t: "title", text: "Hyvää uutta vuotta!" },
       { t: "text", lines: ["Viikko aikaa! Tee profiili, niin olet mukana arvonnassa 7.1."] },
       { t: "button", label: "Tee profiili", href: finishUrl(profileToken) },
