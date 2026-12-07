@@ -8,6 +8,7 @@ import {
   Button, Card, Chip, ChipSelect, CountUp, EmptyState, ErrorState, IconButton, Input, Page, ProgressBar,
   Section, Segmented, Skeleton, SkeletonList, StatTile, TopBar, useConfirm, useToast,
 } from '../../ui/index.js';
+import { AdminDraw } from './AdminDraw.jsx';
 import { AdminUserCard } from './AdminUserCard.jsx';
 import { FILTERS, SORTS, STAT_GROUPS, countActive, fmtNum, selectUsers, statValues } from './adminData.js';
 
@@ -97,6 +98,7 @@ export function AdminScreen() {
         <div className="admin-layout">
           <div className="admin-overview">
             <Overview stats={stats} users={users.data} active30d={active30d} />
+            <AdminDraw />
           </div>
 
           <Section

@@ -108,3 +108,29 @@
 .admin-user-clear:disabled { opacity: 0.5; }
 
 .admin-more { margin-top: var(--s3); }
+
+/* ── arvonta ── */
+.admin-draw { display: flex; flex-direction: column; gap: var(--s3); border-radius: var(--r-xl); }
+.admin-draw h3 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.admin-draw-total { font-size: var(--fs-h3); font-weight: 650; color: var(--muted); }
+.admin-draw-total strong { color: var(--ink); font-weight: 850; }
+.admin-draw-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.admin-draw-block { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.admin-draw-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.admin-draw-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.admin-draw-note { margin: 0; font-size: var(--fs-small); color: var(--muted); line-height: 1.45; }
+.admin-draw-trial { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
+.admin-draw-people, .admin-draw-winners { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.admin-draw-people li { display: flex; justify-content: space-between; gap: var(--s3); padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+.admin-draw-people li:last-child { border-bottom: 0; }
+.admin-draw-who { font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-draw-lots { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.admin-draw-winners li { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "prize action" "winner action"; column-gap: var(--s2); padding: 9px 0; border-bottom: 1px solid var(--line); }
+.admin-draw-winners li:last-child { border-bottom: 0; }
+.admin-draw-winners li.is-replaced { opacity: 0.5; }
+.admin-draw-winners li.is-replaced .admin-draw-who { text-decoration: line-through; }
+.admin-draw-prize { grid-area: prize; font-size: 12px; font-weight: 750; color: var(--green-600); text-transform: uppercase; letter-spacing: 0.04em; }
+.admin-draw-winner { grid-area: winner; display: flex; flex-direction: column; min-width: 0; }
+.admin-draw-email { font-size: 13px; color: var(--ink); user-select: all; overflow-wrap: anywhere; }
+.admin-draw-meta { font-size: 12px; color: var(--muted); }
+.admin-draw-winners .btn { grid-area: action; align-self: center; }

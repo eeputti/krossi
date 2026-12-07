@@ -73,3 +73,57 @@ export async function setCityAdmin(userId, cities) {
   await requireUid();
   await rpc('krossi_admin_set_city_admin', { target_user_id_input: userId, cities_input: cities || [] }, 'Oikeuksien tallennus epäonnistui.');
 }
+
+// ── Arvonta (krossi.app/arvonta, drawn 7.1.2027) ────────────────────────────────
+
+/**
+ * @typedef {Object} DrawWinner
+ * @property {number} [id]           saved result id (missing in a dry run)
+ * @property {'kymppikortti'|'pallotuubi'} prize
+ * @property {number} place
+ * @property {string|null} name
+ * @property {string} email
+ * @property {number} lots
+ * @property {number} totalLots      all lots in the draw when this one was picked
+ * @property {number} participants   people in the draw when this one was picked
+ * @property {string} [drawnAt]
+ * @property {number|null} [replaces]
+ * @property {string|null} [replacedAt]
+ *
+ * @typedef {Object} DrawOverview
+ * @property {string} cutoff         ISO time; lots and the Helsinki count are frozen here
+ * @property {boolean} open          the real draw can be saved
+ * @property {number} helsinki       the krossi.app meter as at the cutoff
+ * @property {boolean} mainPrize     kymppikortti is drawn (helsinki >= 100)
+ * @property {{ name: string|null, email: string, lots: number }[]} participants   most lots first
+ * @property {DrawWinner[]} results  saved results, replaced ones included
+ */
+const DRAW_ERRORS = {
+  too_early: 'Arvonnan voi tallentaa vasta 7.1.2027. Kokeilla voi jo nyt.',
+  already_drawn: 'Arvonta on jo tehty. Tulokset ovat alla.',
+  already_replaced: 'Tälle voittajalle on jo arvottu uusi tilalle.',
+  nobody_left: 'Arvonnassa ei ole enää ketään, joka ei olisi jo voittanut.',
+  not_found: 'Voittajaa ei löytynyt. Päivitä sivu.',
+};
+
+async function drawRpc(name, args, fallback) {
+  await requireUid();
+  const { data, error } = await db().rpc(name, args);
+  if (error) {
+    const known = DRAW_ERRORS[String(error.message || '').trim()];
+    throw known ? new ApiError(known, { cause: error, code: 'invalid' }) : toApiError(error, fallback);
+  }
+  return data;
+}
+
+export async function drawOverview() {
+  return (await drawRpc('krossi_draw_overview', undefined, 'Arvonnan tietoja ei voitu ladata.')) || {};
+}
+
+export async function drawRun(save) {
+  return drawRpc('krossi_draw_run', { save_input: Boolean(save) }, 'Arvonta epäonnistui.');
+}
+
+export async function drawReplace(resultId) {
+  return (await drawRpc('krossi_draw_replace', { result_id_input: resultId }, 'Uuden voittajan arvonta epäonnistui.')) || [];
+}
