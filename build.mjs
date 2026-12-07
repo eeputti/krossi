@@ -77,6 +77,10 @@ const PAGES = {
     'lib/koutsi-player-phone.jsx',
     'lib/koutsi-landing.jsx',
   ],
+  // krossi.app landing (krossi/web/landing/index.html): the same move away from in-browser Babel.
+  'krossi-landing': [
+    'krossi/web/landing/krossi-landing.jsx',
+  ],
 };
 
 async function transform(file) {
