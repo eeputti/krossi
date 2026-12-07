@@ -66,24 +66,24 @@ function html(b: Block, ctx: Ctx): string {
         <td style="background:${INK};border-radius:18px;padding:14px 22px"><img src="${IMG}/ikoni-voita.png" width="40" height="40" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:12px"><span style="vertical-align:middle;font-weight:800;font-size:28px;letter-spacing:-0.6px;color:${LIME}">${e(lotWord(b.lots))}</span></td>
       </tr></table>`, 2, 18);
     case "steps": {
-      const row = (icon: string, n: string, head: string, sub: string, done = false) => `<tr>
-        <td width="52" valign="top" style="padding:0 14px 14px 0"><img src="${IMG}/${icon}" width="44" height="44" alt="" style="display:block;border:0"></td>
-        <td valign="top" style="padding:2px 0 14px"><div style="font-size:16px;font-weight:800;color:${INK};line-height:1.3">${e(n)} ${e(head)}${done ? ` <span style="display:inline-block;background:${LIME};border-radius:999px;padding:1px 8px;font-size:12px;vertical-align:2px">Tehty ✓</span>` : ""}</div>
-        <div style="font-size:14px;color:${MUTED};line-height:1.45">${e(sub)}</div></td></tr>`;
-      return pad(`<div style="margin:0 0 12px">${eyebrow("Näin voitat")}</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-        ${row("ikoni-liity.png", "1.", "Liity listalle", "Olet perustajajäsen, Krossi on sulle ilmainen.", b.joined)}
-        ${row("ikoni-kutsu.png", "2.", "Kutsu kaverit", "Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa.")}
-        ${row("ikoni-voita.png", "3.", "Voita 7.1.", "Arvomme voittajat, kun Krossi aukeaa Helsingissä.")}
-        </table>`, 6, 8);
+      // The three things that matter most, first (the user, 7.12.): free Krossi, invite, win. No numbers.
+      const row = (icon: string, head: string, sub: string) => `<tr>
+        <td width="62" valign="middle" style="padding:0 14px 14px 0"><img src="${IMG}/${icon}" width="52" height="52" alt="" style="display:block;border:0"></td>
+        <td valign="middle" style="padding:0 0 14px"><div style="font-size:19px;font-weight:800;letter-spacing:-0.3px;color:${INK};line-height:1.25">${e(head)}</div>
+        <div style="font-size:15px;color:${MUTED};line-height:1.45">${e(sub)}</div></td></tr>`;
+      return pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${row("ikoni-liity.png", "Saat Krossin ilmaiseksi", b.joined ? "Olet perustajajäsen. Krossi aukeaa Helsingissä 7.1." : "Kun liityt nyt, Krossi on sulle ilmainen.")}
+        ${row("ikoni-kutsu.png", "Kutsu kavereita", "Jokainen kutsu = yksi arpa.")}
+        ${row("ikoni-voita.png", "Voita palkintoja", "Arvonta suoritetaan 7.1.")}
+        </table>`, 4, 8);
     }
     case "prizes":
       return `<tr><td style="padding:0 18px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:2px solid ${LIME};border-radius:20px;border-collapse:separate;overflow:hidden">
-        <tr><td style="padding:18px 20px 0">${eyebrow("Pääpalkinto")}
-          <div style="margin:10px 0 4px;font-size:24px;font-weight:800;letter-spacing:-0.5px;line-height:1.15;color:${INK}">Kymppikortti halliin!</div>
-          <div style="font-size:15px;line-height:1.5;color:${INK}">Sun valitsemaan halliin pääkaupunkiseudulla. Arvotaan, kun listalla on ${LOT_GOAL} pelaajaa.</div></td></tr>
+        <tr><td style="padding:18px 20px 0">${eyebrow("Palkinnot")}
+          <div style="margin:10px 0 4px;font-size:24px;font-weight:800;letter-spacing:-0.5px;line-height:1.15;color:${INK}">Kymppikortti halliin + 10 pallotuubia!</div>
+          <div style="font-size:15px;line-height:1.5;color:${INK}">Pääpalkinto on kymppikortti sun valitsemaan halliin pääkaupunkiseudulla. Se arvotaan, kun listalla on ${LOT_GOAL} pelaajaa. 10 pallotuubia arvotaan joka tapauksessa.</div></td></tr>
         <tr><td style="padding:4px 0 0"><img src="${IMG}/palkinnot.png" width="480" alt="Kymppikortti ja pallotuubi" style="display:block;width:100%;max-width:480px;height:auto;border:0"></td></tr>
-        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">+ 10 pallotuubia</b> arvotaan joka tapauksessa!</td></tr></table></td></tr>
+        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta suoritetaan 7.1.</b> Jokainen kutsu = yksi arpa.</td></tr></table></td></tr>
       </table></td></tr>`;
     case "meter": {
       if (b.total == null) return "";
@@ -129,8 +129,8 @@ function text(b: Block, ctx: Ctx): string[] {
     case "title": return [b.text, ""];
     case "text": return b.lines.flatMap((l) => [l, ""]);
     case "lots": return [`Sulla on nyt ${lotWord(b.lots)} arvonnassa.`, ""];
-    case "steps": return ["Näin voitat:", "1. Liity listalle", "2. Kutsu kaverit: jokainen kaveri sun linkillä = yksi arpa", "3. Voita 7.1., kun Krossi aukeaa", ""];
-    case "prizes": return [`Pääpalkinto: kymppikortti halliin (arvotaan, kun listalla on ${LOT_GOAL} pelaajaa). Lisäksi 10 pallotuubia arvotaan joka tapauksessa.`, ""];
+    case "steps": return ["Saat Krossin ilmaiseksi.", "Kutsu kavereita: jokainen kutsu = yksi arpa.", "Voita palkintoja: arvonta suoritetaan 7.1.", ""];
+    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun listalla on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa. Arvonta suoritetaan 7.1.`, ""];
     case "meter": return b.total == null ? [] : [`Pelaajia listalla: ${b.total}/${LOT_GOAL}`, ""];
     case "invite": return [b.lead, `Sun oma kutsulinkki: ${inviteUrl(ctx.inviteCode)}`, ""];
     case "eelis": return [b.sign, "", "Eelis, Krossi", `Kysyttävää? Soita ${PHONE_DISPLAY} tai vastaa tähän viestiin.`, ""];
@@ -174,15 +174,12 @@ export function welcomeContent(total: number | null): Content {
     blocks: [
       { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
       { t: "title", text: "Ui juma, tervetuloa!" },
-      { t: "text", lines: [
-        "Ylensin sut Krossin perustajajäseneksi. Kiitos, että liityit!",
-        "Krossi löytää sulle oman tasoisen pelikaverin. Se aukeaa Helsingissä 7.1., saat sen ilmaiseksi, ja laitan sulle viestin heti, kun pääset pelaamaan.",
-      ] },
+      { t: "text", lines: ["Ylensin sut Krossin perustajajäseneksi. Kiitos, että liityit!"] },
       { t: "steps", joined: true },
       { t: "prizes" },
       { t: "meter", total },
       { t: "invite", lead: "Kaverikin saa Krossin ilmaiseksi, ja mitä useampi liittyy, sitä parempia pelejä heti alussa. Kaikki voittaa!" },
-      { t: "eelis", sign: "Hyviä pelejä, ja parempia pelejä tiedossa ;)" },
+      { t: "eelis", sign: "Krossi löytää sulle oman tasoisen pelikaverin. Laitan viestin heti, kun pääset pelaamaan!" },
     ],
   };
 }
@@ -194,13 +191,11 @@ export function reminderContent(total: number | null): Content {
     blocks: [
       { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
       { t: "title", text: "Haluatko pelata tennistä?" },
-      { t: "text", lines: [
-        "Krossi aukeaa Helsingissä 7.1. Kerätään porukka kasaan, niin Krossi ei aukea tyhjänä ja saadaan kunnon pelit heti alkuun!",
-        "Sulla ei vielä ole arpoja. Yksi kaveri riittää, niin olet mukana arvonnassa.",
-      ] },
+      { t: "text", lines: ["Krossi aukeaa Helsingissä 7.1. Kerätään porukka kasaan, niin saadaan kunnon pelit heti alkuun!"] },
+      { t: "steps", joined: true },
       { t: "prizes" },
       { t: "meter", total },
-      { t: "invite", lead: "Jokainen, joka liittyy sun linkillä, saa Krossin ilmaiseksi ja on sulle yksi arpa." },
+      { t: "invite", lead: "Sulla ei vielä ole arpoja. Yksi kaveri riittää! Kaverikin saa Krossin ilmaiseksi." },
       { t: "eelis", sign: "Nähdään kentällä!" },
     ],
   };
@@ -217,7 +212,7 @@ export function lotContent(lots: number, total: number | null): Content {
       { t: "lots", lots },
       { t: "meter", total },
       { t: "prizes" },
-      { t: "invite", lead: "Kutsu lisää, niin saat lisää arpoja. Voittajat arvotaan 7.1., kun Krossi aukeaa." },
+      { t: "invite", lead: "Jokainen kutsu = yksi arpa. Arvonta suoritetaan 7.1., kun Krossi aukeaa." },
       { t: "eelis", sign: "Kiitos, että autat saamaan Helsingin pelit käyntiin!" },
     ],
   };
