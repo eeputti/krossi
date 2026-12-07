@@ -6,8 +6,8 @@ import { INVITE_CODE_KEY, LANDING_EMAIL_KEY, authStore, peekAfterAuth } from '..
 import { useRoute } from '../../app/router.js';
 import { AppleMark, Avatar, Button, Field, GoogleMark, Icon, Illustration, Input, Segmented } from '../../ui/index.js';
 import { LegalSheet } from '../shared/LegalSheet.jsx';
-import { isLaunched } from '../../lib/constants.js';
-import { AuthLayout, AuthLinks, Wordmark } from './AuthHero.jsx';
+import { useLaunched } from '../../app/hooks.js';
+import { AuthLayout, Wordmark } from './AuthHero.jsx';
 import { useInviter } from './useInviter.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -19,11 +19,12 @@ const MODES = [
   { value: 'login', label: 'Kirjaudu' },
 ];
 
-const COPY = {
-  register: { title: 'Hei, tervetuloa! 👋', lead: isLaunched() ? 'Luo tili ja löydä pelikaveri jo tällä viikolla.' : 'Luo tili ja profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.', submit: 'Luo tili' },
-  login: { title: 'Kiva nähdä taas! 🎾', lead: isLaunched() ? 'Kirjaudu sisään ja katso, kuka pelaa tällä viikolla.' : 'Kirjaudu sisään ja katso arpasi.', submit: 'Kirjaudu sisään' },
+// Decided at render (useLaunched), so an open sign-in tab switches its texts at the opening too.
+const copyFor = (mode, launched) => ({
+  register: { title: 'Hei, tervetuloa! 👋', lead: launched ? 'Luo tili ja löydä pelikaveri jo tällä viikolla.' : 'Luo tili ja profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.', submit: 'Luo tili' },
+  login: { title: 'Kiva nähdä taas! 🎾', lead: launched ? 'Kirjaudu sisään ja katso, kuka pelaa tällä viikolla.' : 'Kirjaudu sisään ja katso arpasi.', submit: 'Kirjaudu sisään' },
   reset: { title: 'Unohtuiko salasana?', lead: 'Kirjoita tilisi sähköposti, niin lähetämme linkin uuden salasanan asettamiseen.', submit: 'Lähetä palautuslinkki' },
-};
+})[mode];
 
 function Alert({ tone, children }) {
   return (
@@ -36,6 +37,7 @@ function Alert({ tone, children }) {
 
 export function AuthScreen() {
   const route = useRoute();
+  const launched = useLaunched();
   const [mode, setMode] = useState(() => (route.state?.authMode === 'login' || route.query?.tila === 'kirjaudu' ? 'login' : 'register'));
   // krossi.app's e-mail step hands the address over (same origin, this tab only); the
   // "Viimeistele profiilisi" mail link carries ?t=<profile_token> instead.
@@ -145,7 +147,7 @@ export function AuthScreen() {
   };
 
   const openLegal = (doc) => setLegal({ open: true, doc });
-  const copy = COPY[mode];
+  const copy = copyFor(mode, launched);
   const pwOk = password.length >= MIN_PASSWORD;
 
   const hero = (
@@ -292,7 +294,6 @@ export function AuthScreen() {
           </div>
         )}
       </div>
-      {isLaunched() && <AuthLinks />}
       <LegalSheet open={legal.open} doc={legal.doc} onClose={() => setLegal((l) => ({ ...l, open: false }))} />
     </AuthLayout>
   );

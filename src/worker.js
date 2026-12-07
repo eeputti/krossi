@@ -22,6 +22,11 @@ const SUPABASE_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
 const SHARE_META_TIMEOUT_MS = 1500;
 
+// Krossi opens in Helsinki on 7.1.2027 07:00 (same as LAUNCH_AT in krossi/web/src/lib/constants.js).
+// krossi.app's static share tags speak of the arvonta and "Aukeaa 7.1."; from then on the worker
+// swaps them (frontPageMeta) so a link shared after the opening says Krossi is open.
+export const KROSSI_LAUNCH_AT = '2027-01-07T07:00:00+02:00';
+
 // Indexable marketing/legal pages per host. Auth-gated app views (/pelaa,
 // /valmentaja, /pelaaja), the Krossi demo and the interactive demo host are kept out
 // of search results via robots.txt — they have no content for an anonymous crawler
@@ -313,13 +318,34 @@ export async function loadShareMeta(target, fetchImpl = fetch) {
   }
 }
 
+// krossi.app front page after the opening: share tags without the arvonta and the opening date.
+// null before KROSSI_LAUNCH_AT (the page's own tags stay).
+export function frontPageMeta(now = Date.now()) {
+  if (now < Date.parse(KROSSI_LAUNCH_AT)) return null;
+  return {
+    pageTitle: 'Krossi — Löydä uusia pelikavereita',
+    title: 'Krossi on auki Helsingissä! Löydä pelikaveri',
+    description: 'Löydä oman tasoisesi tennisseura ja sovi peli hetkessä. Krossi on ilmainen ja nyt auki Helsingissä, Espoossa ja Vantaalla.',
+    image: 'https://krossi.app/assets/og-image.jpg',
+    imageAlt: 'Krossi. Löydä pelikaveri, sovi peli, pelaa.',
+  };
+}
+
 // Rewrites <title> and the description/Open Graph tags of an HTML response.
-// HTMLRewriter escapes both inner content and attribute values.
+// HTMLRewriter escapes both inner content and attribute values. meta.pageTitle (optional) is the
+// <title> when it differs from the share title; meta.image / imageAlt (optional) swap the picture.
 export function injectShareMeta(response, meta, Rewriter = globalThis.HTMLRewriter) {
   if (!Rewriter) return response;
   const setContent = (value) => ({ element(el) { el.setAttribute('content', value); } });
-  const rewritten = new Rewriter()
-    .on('title', { element(el) { el.setInnerContent(meta.title); } })
+  let rewriter = new Rewriter();
+  if (meta.image) {
+    rewriter = rewriter
+      .on('meta[property="og:image"]', setContent(meta.image))
+      .on('meta[name="twitter:image"]', setContent(meta.image))
+      .on('meta[property="og:image:alt"]', setContent(meta.imageAlt || meta.title));
+  }
+  const rewritten = rewriter
+    .on('title', { element(el) { el.setInnerContent(meta.pageTitle || meta.title); } })
     .on('meta[name="description"]', setContent(meta.description))
     .on('meta[property="og:title"]', setContent(meta.title))
     .on('meta[property="og:description"]', setContent(meta.description))
@@ -369,7 +395,10 @@ async function handle(request, env) {
     ? shareTargetFor(pathname)
     : null;
   // Started before the asset fetch so the two run in parallel.
-  const shareMeta = shareTarget ? loadShareMeta(shareTarget) : null;
+  const frontMeta = assetPath === '/index.html' && request.method === 'GET' && !isKoutsiHost(hostname) && hostname !== KROSSI_DEMO_HOST
+    ? frontPageMeta()
+    : null;
+  const shareMeta = shareTarget ? loadShareMeta(shareTarget) : frontMeta ? Promise.resolve(frontMeta) : null;
 
   const response = await env.ASSETS.fetch(assetPath ? rewriteRequest(request, assetPath) : request);
   if (!shareMeta || response.status !== 200 || !isHtml(response)) return response;

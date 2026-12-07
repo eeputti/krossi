@@ -60,9 +60,6 @@ export function InviteScreen({ params }) {
           <Button variant="lime" size="lg" block iconRight="arrow-right" onClick={() => navigate('/pelaa')}>
             Luo tili ja aloita
           </Button>
-          <Button as="a" href="/demo" variant="outline" size="lg" block icon="play">
-            Kokeile demoa
-          </Button>
         </div>
         <p className="auth-terms">
           Onko sinulla jo tili?{' '}
@@ -71,9 +68,6 @@ export function InviteScreen({ params }) {
           </button>
         </p>
       </div>
-      <a className="auth-koutsi-link" href="https://koutsi.krossi.app">
-        Etsitkö Krossi Koutsia? <span aria-hidden="true">→</span>
-      </a>
     </AuthLayout>
   );
 }

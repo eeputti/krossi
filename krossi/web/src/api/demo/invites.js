@@ -34,6 +34,10 @@ export async function claimWaitlist({ adult = null, face = null } = {}) {
   });
 }
 
+export async function myLots() {
+  return run(() => 3);
+}
+
 export async function emailForToken() {
   return run(() => null);
 }

@@ -12,7 +12,7 @@
 // progress (putket, merkit, koosteet), leagues and inviting a friend are in Profiili — Koti only shows what is mine.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, bookingShown } from '../../api/index.js';
-import { useAsync, useIsDesktop, useNow } from '../../app/hooks.js';
+import { useAsync, useIsDesktop, useLaunched, useNow } from '../../app/hooks.js';
 import { usePaywall } from '../../app/paywall.jsx';
 import { openCreateGame } from '../../app/AppShell.jsx';
 import { Link, navigate } from '../../app/router.js';
@@ -20,8 +20,9 @@ import { useSession } from '../../app/session.jsx';
 import { gamesAndCourts } from '../../features/booking.js';
 import { WEEKDAYS, capitalize, dayDiff, firstName, formatGameTime, greeting } from '../../lib/format.js';
 import {
-  Avatar, AvatarStack, Button, Card, Chip, ErrorState, Icon, Illustration, Page, Section, Skeleton, confetti, useToast,
+  Avatar, AvatarStack, Button, Card, Chip, ErrorState, Icon, Illustration, Page, Section, Skeleton, TennisBall, confetti, useToast,
 } from '../../ui/index.js';
+import { DRAW_CARD_UNTIL, DRAW_DAY_END } from '../../lib/constants.js';
 import { useBookingHall } from '../booking/useBookingHall.js';
 import { GAMES_CHANGED, gameTitle, notifyGamesChanged, placeLine } from '../games/gameUtils.js';
 import { isPlayingNow } from '../players/playerInfo.js';
@@ -209,6 +210,30 @@ function AttentionSection({ invites, requests, outcomes, toConfirm }) {
   );
 }
 
+// ── arvonta (7.1.–14.1.) ─────────────────────────────────────────────────────
+
+// The queue screen is gone after the opening, but the krossi.app arvonta is drawn that day: a week
+// of "Arvonta on tänään, sinulla N arpaa" for players who have lots (read only, never claims one).
+function DrawCard() {
+  const launched = useLaunched();
+  const now = useNow(10 * 60_000);
+  const showing = launched && now < Date.parse(DRAW_CARD_UNTIL);
+  const lots = useAsync(() => (showing ? api.invites.myLots() : Promise.resolve(null)), [showing]);
+  const n = lots.data;
+  if (!showing || !n) return null;
+  const today = now < Date.parse(DRAW_DAY_END);
+  const lotsText = n === 1 ? '1 arpa' : `${n} arpaa`;
+  return (
+    <Card padding="none" className="home-requests home-draw">
+      <span className="home-draw-ball" aria-hidden="true"><TennisBall size={30} /></span>
+      <span className="home-requests-text">
+        <span className="home-requests-title">{today ? 'Arvonta on tänään!' : 'Arvonta tehtiin 7.1.'}</span>
+        <span className="home-requests-msg">{today ? `Sinulla on ${lotsText}. Onnea matkaan!` : `Sinulla oli ${lotsText}. Kiitos, että olit mukana!`}</span>
+      </span>
+    </Card>
+  );
+}
+
 // ── tulevat ──────────────────────────────────────────────────────────────────
 
 // Nothing coming up: the app's two doors.
@@ -358,6 +383,7 @@ export function HomeScreen() {
       <div className="home-layout">
         <HomeHead next={plan[0]} loading={planLoading} feed={feed} />
         <div className="home-main">
+          <DrawCard />
           <AttentionSection invites={invites} requests={requests} outcomes={outcomes} toConfirm={toConfirm} />
           <GameSuggestion mine={mine} invites={invites} />
           <PlanSection mine={mine} bookings={bookings} plan={plan} loading={planLoading} hall={hall} />

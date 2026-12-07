@@ -72,6 +72,19 @@ export async function claimWaitlist({ ref = null, adult = null, face = null } = 
   };
 }
 
+/** My arvonta lots, read only (Koti card after the opening; claimWaitlist would create a row). Never throws. */
+export async function myLots() {
+  try {
+    await requireUid();
+    const { data, error } = await db().rpc('krossi_waitlist_my_lots');
+    if (error || data == null) return null;
+    const n = Number(Array.isArray(data) ? data[0] : data);
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The "Viimeistele profiilisi" mail link (/pelaa/liity?t=<token>) → the address it was sent to. */
 export async function emailForToken(token) {
   const t = String(token || '').trim();

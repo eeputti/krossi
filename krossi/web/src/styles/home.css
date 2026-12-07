@@ -164,3 +164,7 @@
 .home-notif-icon.is-sold { background: var(--success-bg); color: var(--success); }
 .home-notif-icon.is-resultAnswered { background: var(--success-bg); color: var(--success); }
 .home-notif-kind.is-resultConfirm { background: var(--lime); color: var(--ink); }
+
+/* Koti 7.1.–14.1.: my lots in the krossi.app arvonta */
+.home-draw { background: var(--lime-100); }
+.home-draw-ball { width: 38px; height: 38px; display: grid; place-items: center; flex-shrink: 0; }
