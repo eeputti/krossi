@@ -16,6 +16,10 @@
 //   new_area_challenge/_event        one area mail per recipient per 6 h
 //   everything else                  the same event at most once per 10 min
 //
+// play_request_accepted { requestId, accepterId, conversationId } tells the sender of a play
+// request that the receiver accepted it (status 'accepted' within the last hour, both in the
+// conversation). Same preference as play_request.
+//
 // booking_slot_free ("ilmoita kun vapautuu", sent by krossi-booking with the JWT of whoever
 // freed the court — or with the service-role key when a guest without an account freed it) only
 // mails a watch that krossi_booking_watchers_to_notify stamped as notified in the last 10
@@ -88,6 +92,7 @@ const AREA_BROADCAST_MAX_AGE_MINUTES = 120;
 
 type NotifyEvent =
   | { type: "play_request"; senderId: string; receiverId: string }
+  | { type: "play_request_accepted"; requestId: string; accepterId: string; conversationId: string }
   | { type: "new_message"; conversationId: string; senderId: string; hasImage?: boolean; isThumbsUp?: boolean }
   | { type: "new_area_challenge"; challengeId: string; creatorId: string; area: string }
   | { type: "new_area_event"; challengeId: string; creatorId: string; area: string }
@@ -106,6 +111,7 @@ type EventType = NotifyEvent["type"];
 // Id fields every event type must carry (all uuids). `area` is checked separately.
 const REQUIRED_IDS: Record<EventType, string[]> = {
   play_request: ["senderId", "receiverId"],
+  play_request_accepted: ["requestId", "accepterId", "conversationId"],
   new_message: ["conversationId", "senderId"],
   new_area_challenge: ["challengeId", "creatorId"],
   new_area_event: ["challengeId", "creatorId"],
@@ -150,6 +156,8 @@ function actorIdOf(event: NotifyEvent): string | null {
     case "play_request":
     case "new_message":
       return event.senderId;
+    case "play_request_accepted":
+      return event.accepterId;
     case "challenge_join":
       return event.joinerId;
     case "challenge_invite":
@@ -320,6 +328,50 @@ async function planPlayRequest(admin: Admin, event: Extract<NotifyEvent, { type:
       quote: truncate(request.message, 300),
       people: await fetchPeople(admin, [event.senderId]),
       cta: { label: "Vastaa pyyntöön", path: "/pelaa/viestit" },
+    },
+  };
+}
+
+// The receiver accepted (accept_connection_request): tell the sender, who was promised
+// "Saat ilmoituksen, kun … vastaa". Only for a request the caller accepted within the hour,
+// and only when the conversation really is theirs together.
+async function planPlayRequestAccepted(
+  admin: Admin,
+  event: Extract<NotifyEvent, { type: "play_request_accepted" }>,
+): Promise<Delivery | null> {
+  const [{ data: request, error }, { data: participants, error: participantsError }] = await Promise.all([
+    admin
+      .from("connection_requests")
+      .select("id, sender_id, status, updated_at")
+      .eq("id", event.requestId)
+      .eq("receiver_id", event.accepterId)
+      .maybeSingle(),
+    admin.from("conversation_participants").select("user_id").eq("conversation_id", event.conversationId),
+  ]);
+  if (error) throw error;
+  if (participantsError) throw participantsError;
+  if (!request || request.status !== "accepted") return null;
+  const acceptedAt = Date.parse(request.updated_at as string);
+  if (Number.isNaN(acceptedAt) || Date.now() - acceptedAt > 60 * 60_000) return null;
+  const members = new Set((participants ?? []).map((row) => row.user_id as string));
+  const senderId = request.sender_id as string;
+  if (!members.has(senderId) || !members.has(event.accepterId)) return null;
+
+  const accepter = await fetchFirstName(admin, event.accepterId);
+  return {
+    recipientIds: [senderId],
+    audience: "player",
+    prefColumn: "play_requests_enabled",
+    throttle: { kinds: ["play_request_accepted"], refId: event.requestId, windowMinutes: 10 },
+    logRefId: event.requestId,
+    content: {
+      subject: `${accepter} hyväksyi pelipyyntösi 🎾`,
+      preheader: `${accepter} haluaa pelata. Sopikaa peli viesteissä.`,
+      hero: "hero-kutsu",
+      heading: `${accepter} hyväksyi pelipyyntösi`,
+      paragraphs: ["Keskustelu on auki. Sopikaa aika ja paikka viesteissä."],
+      people: await fetchPeople(admin, [event.accepterId]),
+      cta: { label: "Avaa keskustelu", path: `/pelaa/viestit/${event.conversationId}` },
     },
   };
 }
@@ -894,6 +946,8 @@ function planDelivery(admin: Admin, event: NotifyEvent): Promise<Delivery | null
   switch (event.type) {
     case "play_request":
       return planPlayRequest(admin, event);
+    case "play_request_accepted":
+      return planPlayRequestAccepted(admin, event);
     case "new_message":
       return planNewMessage(admin, event);
     case "new_area_challenge":

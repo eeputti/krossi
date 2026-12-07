@@ -131,3 +131,19 @@ export function toLocalInput(iso) {
   const d = new Date(iso);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+const CHAT_MATCH_LABELS = { kaksinpeli: 'Kaksinpeli', nelinpeli: 'Nelinpeli', pallottelu: 'Pallottelu' };
+
+/**
+ * A game chat's name from its `challenges` row: the game's own title, else
+ * 'Nelinpeli pe 11.12.' (or just 'Nelinpeli' without a time). Null without a row.
+ */
+export function gameChatTitle(game) {
+  if (!game) return null;
+  const own = game.title?.trim();
+  if (own) return own;
+  const what = CHAT_MATCH_LABELS[game.match_type] || 'Peli';
+  const at = game.scheduled_at ? new Date(game.scheduled_at) : null;
+  if (!at || Number.isNaN(at.getTime())) return what;
+  return `${what} ${WEEKDAYS_SHORT[at.getDay()]} ${at.getDate()}.${at.getMonth() + 1}.`;
+}

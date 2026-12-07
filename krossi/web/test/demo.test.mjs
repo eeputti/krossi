@@ -26,7 +26,7 @@ const GAME_KEYS = [
   'description', 'minSkillLevel', 'courtPrice', 'creatorCoversFull', 'maxPlayers', 'createdAt', 'isMine',
   'iJoined', 'onWaitlist', 'waitlistCount', 'conversationId',
 ];
-const CONVERSATION_KEYS = ['id', 'isGroup', 'title', 'participants', 'lastMessage', 'updatedAt', 'unread', 'gameId'];
+const CONVERSATION_KEYS = ['id', 'isGroup', 'title', 'participants', 'lastMessage', 'updatedAt', 'unread', 'gameId', 'canDeleteForAll'];
 const MESSAGE_KEYS = ['id', 'conversationId', 'senderId', 'sender', 'kind', 'text', 'imageUrl', 'createdAt', 'meta'];
 const RESULT_KEYS = [
   'id', 'createdAt', 'gameType', 'format', 'partnerName', 'opponentName', 'oppPartnerName', 'sets', 'won',
@@ -530,7 +530,10 @@ test('play requests: accept opens a chat, sending one gets an answer', async () 
   await expectApiError(api.messages.acceptRequest(request.id), null, 'accepting twice');
 
   const target = (await api.players.list({ city: 'Lahti' })).find((p) => p.name === 'Laura');
+  assert.equal(await api.players.requestStatus(target.id), null);
   await api.players.sendPlayRequest(target.id, 'Moi! Pelataanko?');
+  assert.equal(await api.players.requestStatus(target.id), 'sent', 'a sent request is remembered');
+  assert.equal(await api.players.requestStatus(request.from.id), null, 'an accepted one is not pending');
   // They accept: a 1:1 chat opens with Alex's request and their answer.
   const lines = await eventually(async () => {
     const chat = (await api.messages.listConversations()).find((c) => !c.isGroup && c.participants[0].id === target.id);
@@ -539,6 +542,20 @@ test('play requests: accept opens a chat, sending one gets an answer', async () 
     return asked >= 0 && list.slice(asked + 1).some((m) => m.senderId === target.id) && list;
   }, 'the play request is answered');
   assert.equal(lines.at(-1).senderId, target.id);
+});
+
+test('game chats: named after the game, only the creator deletes them for everyone', async () => {
+  const conversations = await api.messages.listConversations();
+  const mine = conversations.find((c) => c.id === 'c-nelinpeli');
+  const theirs = conversations.find((c) => c.id === 'c-joonas-peli');
+  const direct = conversations.find((c) => !c.gameId);
+  assert.equal(mine.canDeleteForAll, true, "my game's chat");
+  assert.equal(theirs.canDeleteForAll, false, "someone else's game chat");
+  assert.equal(direct.canDeleteForAll, true, 'a 1:1 chat');
+  for (const c of [mine, theirs]) assert.notEqual(c.title, 'Ryhmäkeskustelu');
+  await expectApiError(api.messages.deleteConversation(theirs.id), null, "deleting someone else's game chat");
+  await api.messages.deleteConversation(mine.id);
+  assert.ok(!(await api.messages.listConversations()).some((c) => c.id === mine.id));
 });
 
 // ── Errors carry the same codes as production ────────────────────────────────

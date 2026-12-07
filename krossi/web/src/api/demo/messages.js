@@ -6,7 +6,7 @@ import { ME } from './rows.js';
 import {
   run, objectUrlFor, listenConversation, listenInbox, broadcastInboxChange,
 } from './runtime.js';
-import { db, conversationRow, myConversations } from './store.js';
+import { db, conversationRow, gameRow, myConversations } from './store.js';
 import { toConversation, toMessage, toPlayRequest } from './views.js';
 import {
   dbError, forbidden, notify, postMessage, findOrCreateDirect, scheduleReply, scheduleRequestFollowUp,
@@ -51,7 +51,12 @@ export async function getConversation(id) {
 
 export async function deleteConversation(id) {
   return run(() => {
-    if (!myConversation(id)) throw dbError('Keskustelua ei löytynyt tai sinulla ei ole oikeutta poistaa sitä.', 'Keskustelua ei voitu poistaa.');
+    const conversation = myConversation(id);
+    const game = conversation?.gameId ? gameRow(conversation.gameId) : null;
+    // Same rule as delete_conversation_for_all: a game chat only by the game's creator.
+    if (!conversation || (conversation.gameId && game?.creatorId !== ME)) {
+      throw dbError('Keskustelua ei löytynyt tai sinulla ei ole oikeutta poistaa sitä.', 'Keskustelua ei voitu poistaa.');
+    }
     db.conversations.delete(id);
     db.messages.delete(id);
     db.pendingReplies.delete(id);

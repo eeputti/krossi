@@ -225,7 +225,7 @@ export function InboxScreen() {
                   conversation={c}
                   meId={meId}
                   now={now}
-                  actions={actions}
+                  actions={c.canDeleteForAll ? actions : actions.filter((a) => a.key !== 'delete')}
                   openId={openId}
                   setOpenId={setOpenId}
                   onOpen={(conv) => navigate(`/pelaa/viestit/${conv.id}`)}

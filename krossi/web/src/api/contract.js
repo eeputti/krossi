@@ -141,12 +141,13 @@
 // @typedef {Object} Conversation
 // @property {string} id
 // @property {boolean} isGroup
-// @property {string} title                   other person's name, or game title / 'Ryhmäkeskustelu'
+// @property {string} title                   other person's name, or the game ('Nelinpeli pe 11.12.')
 // @property {PersonLite[]} participants      everyone except me
 // @property {{text:string, senderId:string|null, createdAt:string, kind:string}|null} lastMessage
 // @property {string} updatedAt
 // @property {boolean} unread
 // @property {string|null} gameId
+// @property {boolean} canDeleteForAll      1:1 chat, or a game chat I created (others only archive a game chat)
 //
 // @typedef {Object} Message
 // @property {string} id
@@ -261,6 +262,7 @@
 //
 // @typedef {Object} NotifyEvent              same shapes as the send-push-notification edge function
 //   { type:'play_request', senderId, receiverId }
+//   { type:'play_request_accepted', requestId, accepterId, conversationId }   e-mail only (krossi-notify)
 //   { type:'new_message', conversationId, senderId, hasImage, isThumbsUp }
 //   { type:'new_area_challenge', challengeId, creatorId, area }
 //   { type:'new_area_event', challengeId, creatorId, area }
@@ -787,6 +789,7 @@ export const API_CONTRACT = {
     'list',                // ({ city }) -> Profile[]   visible, not hidden, not blocked, not me; requires paid (RLS)
     'get',                 // (id) -> Profile|null
     'sendPlayRequest',     // (toId, message) -> void   (also emits play_request notification)
+    'requestStatus',       // (id) -> 'sent'|'received'|null   a pending play request between us (mine / theirs)
     'listPartners',        // () -> Partner[]   sorted by gamesTogether desc, then lastPlayedAt desc
   ],
   games: [

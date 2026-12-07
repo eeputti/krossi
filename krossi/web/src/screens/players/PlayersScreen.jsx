@@ -9,7 +9,7 @@ import { LockedPreview, usePaywall } from '../../app/paywall.jsx';
 import { navigate } from '../../app/router.js';
 import { useSession } from '../../app/session.jsx';
 import { rankPlayers, reasonLine } from '../../features/matching.js';
-import { AVAILABILITY_SLOTS, CITIES, GENDERS, PLAY_STYLES, SKILL_LEVELS } from '../../lib/constants.js';
+import { AVAILABILITY_SLOTS, CITIES, GENDERS, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS } from '../../lib/constants.js';
 import { plural } from '../../lib/format.js';
 import {
   AvatarStack, Button, Card, ChipSelect, EmptyState, ErrorState, Field, Icon, IconButton, Input, Page,
@@ -51,7 +51,7 @@ export function PlayersScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
-  const homeCity = profile?.city || profile?.areas?.[0] || CITIES[0];
+  const homeCity = profile?.city || profile?.areas?.[0] || LAUNCH_CITY;
   const city = filters.city || homeCity;
   const cityOptions = (CITIES.includes(city) ? CITIES : [city, ...CITIES]).map((c) => ({ value: c, label: c }));
 

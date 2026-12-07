@@ -43,6 +43,17 @@ export async function sendPlayRequest(toId, message) {
   });
 }
 
+export async function requestStatus(id) {
+  return run(() => {
+    for (const r of db.playRequests.values()) {
+      if (r.status !== 'pending') continue;
+      if (r.fromId === ME && r.toId === id) return 'sent';
+      if (r.fromId === id && r.toId === ME) return 'received';
+    }
+    return null;
+  });
+}
+
 export async function listPartners() {
   return run(() => {
     const partners = new Map();

@@ -56,7 +56,7 @@ export function ArchiveScreen() {
               conversation={c}
               meId={user?.id}
               now={now}
-              actions={actions}
+              actions={c.canDeleteForAll ? actions : actions.filter((a) => a.key !== 'delete')}
               persistent
               openId={openId}
               setOpenId={setOpenId}
