@@ -361,3 +361,47 @@ export function contentFor(kind: Kind, total: number | null, lots = 0, profileTo
     default: return welcomeContent(total, lots);
   }
 }
+
+// "Voitit!" (2026-12-07, the user's wish): the 7.1.2027 arvonta winner's mail, one per saved winner
+// (krossi_claim_draw_mails, migration krossi_draw_winner_mails). Replies reach Eelis; the answer
+// time is 14 days from the draw (krossi.app/arvonta §6), so a replacement gets its own date.
+export type Prize = "kymppikortti" | "pallotuubi";
+
+/** drawn_at + 14 days as a Helsinki date, "21.1." */
+export function answerBy(drawnAt: string | Date): string {
+  const d = new Date(new Date(drawnAt).getTime() + 14 * 24 * 3600 * 1000);
+  const [day, month] = d.toLocaleDateString("fi-FI", { timeZone: "Europe/Helsinki", day: "numeric", month: "numeric" }).split(".");
+  return `${Number(day)}.${Number(month)}.`;
+}
+
+export function winContent(prize: Prize, drawnAt: string | Date): Content {
+  const by = answerBy(drawnAt);
+  if (prize === "kymppikortti") {
+    return {
+      subject: "Voitit kymppikortin! 🏆",
+      preheader: "Voitit Krossin arvonnan pääpalkinnon.",
+      blocks: [
+        { t: "title", text: "Voitit kymppikortin! 🏆" },
+        { t: "text", lines: [
+          "Onnea! Voitit Krossin arvonnan pääpalkinnon: kymppikortin haluamaasi tennishalliin pääkaupunkiseudulla.",
+          "Vastaa tähän viestiin ja kerro, mihin halliin haluat kortin ja kenen nimiin se ostetaan.",
+          `Vastaathan viimeistään ${by}, muuten arvomme palkinnolle uuden voittajan.`,
+        ] },
+        { t: "eelis", sign: "Onnea vielä kerran ja hyviä pelejä! Eelis" },
+      ],
+    };
+  }
+  return {
+    subject: "Voitit pallotuubin! 🎾",
+    preheader: "Voitit Krossin arvonnassa pallotuubin.",
+    blocks: [
+      { t: "title", text: "Voitit pallotuubin! 🎾" },
+      { t: "text", lines: [
+        "Onnea! Voitit Krossin arvonnassa pallotuubin.",
+        "Vastaa tähän viestiin ja kerro, haetko tuubin Helsingistä vai postitetaanko se sulle. Jos postitetaan, laita mukaan nimi ja osoite.",
+        `Vastaathan viimeistään ${by}, muuten arvomme tuubille uuden voittajan.`,
+      ] },
+      { t: "eelis", sign: "Onnea vielä kerran ja hyviä pelejä! Eelis" },
+    ],
+  };
+}

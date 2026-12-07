@@ -10,6 +10,8 @@
 //   lastcall  "Hyvää uutta vuotta! Viikko aikaa" once to everyone, from 31.12.2026 10.00 Helsinki until the opening
 //             (krossi_waitlist_lastcall_due(), migration krossi_waitlist_lastcall): lots + invite
 //             link, or "Tee profiili" for those without a profile
+//   win       "Voitit kymppikortin!" / "Voitit pallotuubin!" to each saved arvonta winner, right after the
+//             draw or a replacement (krossi_claim_draw_mails, migration krossi_draw_winner_mails)
 //   launch    "Krossi on auki!" to everyone, from 7.1.2027 9.00 Helsinki (krossi_waitlist_launched(),
 //             migration 20261207172406). After the opening nobody gets a welcome, and a row made
 //             after it gets no mail at all; no owner note or lot notice either (launch audit 7.12.,
@@ -29,7 +31,7 @@
 // Body: { "type": "weekly_report" } (pg_cron 'krossi-weekly-report', Monday 07.00 UTC): last week's report
 //   to the owner (report.ts, migration krossi_weekly_report); "testTo" + optional "week" (yyyy-mm-dd) for a copy.
 // Body: { "type": "waitlist_welcome" }
-//   "testTo": "<address>", "kind": "welcome" | "reminder" | "launch" | "profile_nudge" | "lastcall" | "lastcall_noprofile" | "xmas" | "lot" | "owner"   one example copy, touches no rows
+//   "testTo": "<address>", "kind": "welcome" | "reminder" | "launch" | "profile_nudge" | "lastcall" | "lastcall_noprofile" | "xmas" | "lot" | "owner" | "win_kymppikortti" | "win_pallotuubi"   one example copy, touches no rows
 //   "dryRun": true                                          claims nothing, returns what is waiting
 //
 // Secrets (project-wide, already set for krossi-notify / krossi-reminders):
@@ -51,7 +53,7 @@
 //
 // Response: { sent, failed, retry } — a failing mail goes back to the queue (3 tries, then 'failed').
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { contentFor, escapeHtml, type Kind, lotContent, type Mail, renderBlocks } from "./mail.ts";
+import { contentFor, escapeHtml, type Kind, lotContent, type Mail, type Prize, renderBlocks, winContent } from "./mail.ts";
 import { type Report, renderReportMail } from "./report.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -146,6 +148,37 @@ async function notifyInviters(apiKey: string, from: string, ids: number[]) {
   } catch (error) {
     console.error("krossi-waitlist-welcome: lot notice failed", error); // never fails the run
   }
+}
+
+// ── Arvonta winners: "Voitit!" ───────────────────────────────────────────────
+export function renderWinMail(prize: Prize, drawnAt: string, inviteCode: string, unsubToken: string): Mail {
+  return renderBlocks(winContent(prize, drawnAt), inviteCode, UNSUB_BASE + unsubToken);
+}
+
+const NO_TOKEN = "00000000-0000-0000-0000-000000000000";
+
+async function sendWinnerMails(apiKey: string, from: string): Promise<{ sent: number; retry: number; failed: number }> {
+  const out = { sent: 0, retry: 0, failed: 0 };
+  const { data, error } = await admin.rpc("krossi_claim_draw_mails");
+  if (error) {
+    console.error("krossi-waitlist-welcome: draw mail claim failed", error);
+    return out;
+  }
+  type Win = { id: number; email: string; prize: Prize; drawn_at: string; unsub_token: string | null; invite_code: string | null };
+  for (const [index, w] of ((data ?? []) as Win[]).entries()) {
+    if (index > 0) await pause(550);
+    const token = w.unsub_token ?? NO_TOKEN;
+    if (await sendMail(apiKey, from, w.email, renderWinMail(w.prize, w.drawn_at, w.invite_code ?? "", token), token)) {
+      await admin.from("krossi_draw_results").update({ mail_status: "sent", mail_sent_at: new Date().toISOString() }).eq("id", w.id);
+      out.sent++;
+    } else {
+      const { data: cur } = await admin.from("krossi_draw_results").select("mail_attempts").eq("id", w.id).maybeSingle();
+      const giveUp = ((cur as { mail_attempts: number } | null)?.mail_attempts ?? MAX_TRIES) >= MAX_TRIES;
+      await admin.from("krossi_draw_results").update({ mail_status: giveUp ? "failed" : "pending" }).eq("id", w.id);
+      if (giveUp) out.failed++; else out.retry++;
+    }
+  }
+  return out;
 }
 
 // ── Owner notice: "Uusi jonottaja" ───────────────────────────────────────────
@@ -292,6 +325,11 @@ Deno.serve(async (request) => {
       const ok = await sendMail(apiKey, from, to, renderLotMail(2, await listTotal(), "esimerkki", "00000000-0000-0000-0000-000000000000"), "00000000-0000-0000-0000-000000000000");
       return json({ test: true, kind: "lot", sent: ok ? 1 : 0 });
     }
+    if (body.kind === "win_kymppikortti" || body.kind === "win_pallotuubi") {
+      const prize: Prize = body.kind === "win_kymppikortti" ? "kymppikortti" : "pallotuubi";
+      const ok = await sendMail(apiKey, from, to, renderWinMail(prize, "2027-01-07T10:00:00Z", "esimerkki", NO_TOKEN), NO_TOKEN);
+      return json({ test: true, kind: body.kind, sent: ok ? 1 : 0 });
+    }
     if (body.kind === "xmas") {
       const ok = await sendMail(apiKey, from, to, renderMail("xmas", "esimerkki", "00000000-0000-0000-0000-000000000000"), "00000000-0000-0000-0000-000000000000");
       return json({ test: true, kind: "xmas", sent: ok ? 1 : 0 });
@@ -357,5 +395,6 @@ Deno.serve(async (request) => {
   }
   await notifyInviters(apiKey, from, welcomed);
   await notifyOwner(apiKey, from, welcomed);
-  return json({ sent, failed, retry, owner: welcomed.length > 0 });
+  const winners = await sendWinnerMails(apiKey, from);
+  return json({ sent, failed, retry, owner: welcomed.length > 0, winners });
 });
