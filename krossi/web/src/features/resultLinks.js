@@ -60,11 +60,15 @@ export function linksOfInput(input, uid) {
   return { ids, error: null };
 }
 
+/** What the other side answers about: a change in any of these is a new question (same as the database trigger). */
+const FACTS = ['sets', 'won', 'gameType', 'format', 'partnerId', 'opponentId', 'oppPartnerId'];
+const sameFact = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
 /** Did saving `after` put a new question to the other side (so they should be told)? */
 export function asksOpponent(before, after) {
   if (after?.confirmation !== 'pending') return false;
   if (!before || before.confirmation !== 'pending') return true;
-  return before.opponentId !== after.opponentId || before.oppPartnerId !== after.oppPartnerId;
+  return FACTS.some((f) => !sameFact(before[f], after[f]));
 }
 
 /**

@@ -2,6 +2,7 @@
 // empty slots, and a floating action bar: join / waitlist / chat / invite + share + calendar.
 // Under Paikka the game's creator gets "Varaa kenttä tälle pelille" when the game's city has a
 // bookable hall — or "Kenttä varattu" once a booking of theirs is this game's court.
+// An "Aika sovitaan" game shows its creator "Lisää aika" (SetTimeSheet) until it has one.
 import { useState } from 'react';
 import { api } from '../../api/index.js';
 import { openCreateGame } from '../../app/AppShell.jsx';
@@ -23,6 +24,7 @@ import {
   notifyGamesChanged, placeLine, playersIn, priceLabel, shareText, spotsLabel, surfaceLabel, totalPlayers, venueName,
 } from './gameUtils.js';
 import { InviteToGameSheet } from './InviteToGameSheet.jsx';
+import { SetTimeSheet } from './SetTimeSheet.jsx';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -162,6 +164,7 @@ export function GameScreen({ params }) {
   const now = useNow(30_000);
   const [busy, run] = useBusy();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
   const [justJoined, setJustJoined] = useState(false);
   const { data, error, loading, reload } = useAsync(() => loadGame(id, paid), [id, paid]);
 
@@ -278,8 +281,19 @@ export function GameScreen({ params }) {
   const emptySlots = Math.max(0, game.spotsLeft || 0);
   const shownSlots = Math.min(emptySlots, 4);
   const showWaitlist = (game.isMine || game.iJoined) && game.waitlistCount > 0;
+  const needsTime = game.isMine && !game.scheduledAt && ['open', 'filled'].includes(game.status) && game.outcome == null && game.kind !== 'event';
   const details = (
     <>
+      {needsTime && (
+        <Card className="games-needtime rise">
+          <span className="games-venue-icon"><Icon name="calendar" size={20} /></span>
+          <span className="games-venue-text">
+            <span className="games-venue-name">Aika sovitaan vielä</span>
+            <span className="games-venue-sub">Kun aika on sovittu, lisää se tähän. Muut näkevät sen ja peli pysyy listalla.</span>
+          </span>
+          <Button variant="lime" size="sm" icon="clock" onClick={() => setTimeOpen(true)}>Lisää aika</Button>
+        </Card>
+      )}
       <div className="games-facts stagger">
         <div style={{ '--i': 0 }}><Fact icon="racket" label="Pelimuoto" value={matchLabel(game.matchType)} /></div>
         <div style={{ '--i': 1 }}><Fact icon="users" label="Pelaajia" value={`${playersIn(game)}/${totalPlayers(game)}`} /></div>
@@ -370,6 +384,7 @@ export function GameScreen({ params }) {
           <div className="games-actionbar-main">{primary}</div>
         </div>
       </Page>
+      {game.isMine && <SetTimeSheet open={timeOpen} game={game} onClose={() => setTimeOpen(false)} onSaved={changed} />}
       {game.isMine && paid && (
         <InviteToGameSheet
           open={inviteOpen}

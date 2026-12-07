@@ -1,5 +1,8 @@
 // MatchResultSheet — SHARED component. Owner: profile agent (wave 2). Other screens import it with exactly this interface:
 //   <MatchResultSheet open onClose={fn} onSaved={fn} initial={MatchResult|{format, opponentName, opponent?}|null} title='Lisää tulos' />  — saves via api.results.save(initial?.id ?? null, …)
+//   gamePlayers={PersonLite[]}  optional: the other players of the game being logged. They come first
+//                in the name suggestions, and in doubles "Kuka oli parisi?" picks the partner from them
+//                (the rest become the opponents) instead of guessing who was on which side.
 //
 // `initial` with an `id` edits that result; without one it only prefills (e.g. from a played game).
 // onSaved(result) is called after a successful save (result = the saved fields + id|null); the sheet
@@ -11,7 +14,7 @@ import { api } from '../../api/index.js';
 import { useAsync, useBusy } from '../../app/hooks.js';
 import { useSession } from '../../app/session.jsx';
 import { firstName } from '../../lib/format.js';
-import { Button, ChipSelect, Field, Icon, IconButton, Segmented, Sheet, Stepper, confetti, useToast } from '../../ui/index.js';
+import { Avatar, Button, ChipSelect, Field, Icon, IconButton, Segmented, Sheet, Stepper, confetti, useToast } from '../../ui/index.js';
 import { MAX_SETS, RESULT_FORMATS, RESULT_GAME_TYPES, computeWon, headlineScore, notifyResultsChanged, tally } from '../profile/matchResult.js';
 import { PlayerNameField } from './PlayerNameField.jsx';
 
@@ -53,7 +56,7 @@ function previewOf(form) {
     : { state: 'loss', icon: 'flag', title: tiebreak ? `Hävisit tie-breakin ${score}` : `Hävisit ${score}`, text: detail };
 }
 
-export function MatchResultSheet({ open, onClose, onSaved, initial = null, title }) {
+export function MatchResultSheet({ open, onClose, onSaved, initial = null, title, gamePlayers = null }) {
   const [form, setForm] = useState(() => initialState(initial));
   const [error, setError] = useState('');
   const [busy, run] = useBusy();
@@ -62,10 +65,14 @@ export function MatchResultSheet({ open, onClose, onSaved, initial = null, title
   const { profile } = useSession();
   const editing = Boolean(initial?.id);
   // Krossi players to pick from. A failure only means no suggestions: names can still be typed.
-  const { data: candidates } = useAsync(
+  const { data: found } = useAsync(
     () => (open ? api.results.candidates({ city: profile?.city || null }) : Promise.resolve(null)),
     [open, profile?.city],
   );
+  const fromGame = (gamePlayers || []).filter((p) => p?.id && p.name && p.name !== 'Pelaaja');
+  const candidates = fromGame.length
+    ? { partners: [...fromGame.map((p) => ({ player: p, gamesTogether: 0 })), ...(found?.partners || [])], players: found?.players || [] }
+    : found;
 
   useEffect(() => {
     if (open) { setForm(initialState(initial)); setError(''); }
@@ -82,6 +89,14 @@ export function MatchResultSheet({ open, onClose, onSaved, initial = null, title
     .map((k) => form[k].person?.id).filter(Boolean);
 
   const set = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setError(''); };
+  // Doubles from a game: my partner is one of the game's players, the others were across the net.
+  const pickPartner = (p) => {
+    const rest = fromGame.filter((x) => x.id !== p.id);
+    const slot = (x) => (x ? { name: x.name, person: x } : { name: '', person: null });
+    setForm((f) => ({ ...f, partner: slot(p), opponent: slot(rest[0]), oppPartner: slot(rest[1]) }));
+    setError('');
+  };
+  const askPartner = doubles && !editing && fromGame.length > 0;
   const setGameType = (gameType) => {
     setForm((f) => ({ ...f, gameType, sets: gameType === 'tiebreak' ? f.sets.slice(0, 1) : f.sets }));
     setError('');
@@ -127,7 +142,7 @@ export function MatchResultSheet({ open, onClose, onSaved, initial = null, title
     if (realWin && !(editing && initial?.won)) confetti();
     const asked = saved?.confirmation === 'pending' ? (form.opponent.person || form.oppPartner.person) : null;
     const headline = editing ? 'Tulos päivitetty' : realWin ? 'Voitto kirjattu!' : 'Tulos tallennettu';
-    toast(asked ? `${headline} ${firstName(asked.name)} saa pyynnön vahvistaa sen.` : headline, { icon: realWin ? 'trophy' : undefined });
+    toast(asked ? `${headline}${/[.!?]$/.test(headline) ? '' : '.'} ${firstName(asked.name)} saa pyynnön vahvistaa sen.` : headline, { icon: realWin ? 'trophy' : undefined });
     onSaved?.({ id: saved?.id ?? initial?.id ?? null, ...payload });
     onClose?.();
   });
@@ -156,6 +171,22 @@ export function MatchResultSheet({ open, onClose, onSaved, initial = null, title
         <Field label="Pelityyppi">
           <ChipSelect ariaLabel="Pelityyppi" options={RESULT_GAME_TYPES} value={form.gameType} onChange={(v) => v && setGameType(v)} size="sm" />
         </Field>
+
+        {askPartner && (
+          <Field label="Kuka oli parisi?" hint={fromGame.length > 1 ? 'Muut pelin pelaajat tulevat vastustajiksi. Voit muuttaa nimiä alla.' : null}>
+            <div className="match-result-picks is-wrap" role="group" aria-label="Kuka oli parisi?">
+              {fromGame.map((p) => {
+                const on = form.partner.person?.id === p.id;
+                return (
+                  <button key={p.id} type="button" className={cx('match-result-pick', on && 'is-on')} aria-pressed={on} onClick={() => pickPartner(p)}>
+                    <Avatar person={p} size={24} />
+                    <span className="truncate">{firstName(p.name)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+        )}
 
         <div className={cx('match-result-names', doubles && 'is-doubles')}>
           <PlayerNameField

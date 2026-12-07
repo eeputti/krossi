@@ -797,6 +797,7 @@ export const API_CONTRACT = {
     'join',                // (id) -> conversationId   (emits challenge_join)
     'leave',               // (id) -> void   (emits challenge_spot_available)
     'cancel',              // (id) -> void   (emits challenge_cancelled)
+    'setTime',             // (id, iso) -> void   creator only, open|filled without outcome: sets scheduledAt, expiresAt = +3 h ("Aika sovitaan" -> a time)
     'joinWaitlist',        // (id) -> void
     'leaveWaitlist',       // (id) -> void
     'invite',              // (gameId, userIds[]) -> { invited: id[], alreadyInvited: id[] }   (emits challenge_invite per NEW invite; existing invites can't be re-sent)

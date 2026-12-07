@@ -23,7 +23,7 @@ describe('buildNotifications', () => {
       invites: [{ id: 'i1', game: game('g1', { creator: person('a', 'Aino Virtanen') }) }],
       requests: [{ id: 'r1', from: person('b', 'Mikko'), message: 'Pelataanko la?', createdAt: iso(2026, 10, 14, 8) }],
       conversations: [{ id: 'c1', isGroup: false, title: 'Sofia', participants: [person('s', 'Sofia')], unread: true, updatedAt: iso(2026, 10, 14, 11), lastMessage: { text: 'Moi!', senderId: 's', createdAt: iso(2026, 10, 14, 11), kind: 'text' } }],
-      outcomes: [game('g2', { scheduledAt: iso(2026, 10, 12), iJoined: true })],
+      outcomes: [game('g2', { scheduledAt: iso(2026, 10, 12), iJoined: true, participants: [person('me')] })],
       upcoming: [game('g3', { scheduledAt: iso(2026, 10, 14, 18), isMine: true })],
       open: [game('g4', { creator: person('d', 'Leo'), createdAt: iso(2026, 10, 14, 10) })],
     });
@@ -36,6 +36,19 @@ describe('buildNotifications', () => {
     assert.equal(byKind.outcome.title, 'Pelasitteko? Kaksinpeli');
     assert.equal(byKind.soon.title, 'Peli tänään klo 18');
     assert.equal(byKind.newGame.title, 'Leo avasi pelin');
+  });
+
+  test('Pelasitteko? only for a game someone joined and that had a time', () => {
+    const items = buildNotifications({
+      uid: 'me',
+      now: NOW,
+      outcomes: [
+        game('alone', { scheduledAt: iso(2026, 10, 12), isMine: true }),
+        game('notime', { scheduledAt: null, expiresAt: iso(2026, 10, 13), isMine: true, participants: [person('b')] }),
+        game('played', { scheduledAt: iso(2026, 10, 12), isMine: true, participants: [person('b')] }),
+      ],
+    });
+    assert.deepEqual(items.filter((i) => i.kind === 'outcome').map((i) => i.game.id), ['played']);
   });
 
   test('newest first', () => {

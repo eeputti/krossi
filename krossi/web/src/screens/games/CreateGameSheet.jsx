@@ -18,7 +18,7 @@ import {
   confetti, useShare, useToast,
 } from '../../ui/index.js';
 import {
-  COURT_SURFACES, INDOOR_VENUES, MATCH_TYPES, QUICK_TIME_WINDOWS, SKILL_LEVELS, labelOf,
+  COURT_SURFACES, INDOOR_VENUES, LAUNCH_CITY, MATCH_TYPES, QUICK_TIME_WINDOWS, SKILL_LEVELS, labelOf,
 } from '../../lib/constants.js';
 import { capitalize, firstName, formatEuro, WEEKDAYS_SHORT } from '../../lib/format.js';
 import { cityCenter } from '../../lib/geo.js';
@@ -186,7 +186,7 @@ export function CreateGameSheet({ query }) {
   const [busy, run] = useBusy();
   const eventMode = query.tapahtuma === '1' && canCreateEvents;
   const inviteId = query.kutsu && query.kutsu !== user?.id ? query.kutsu : null;
-  const homeCity = profile?.city || profile?.areas?.[0] || 'Lahti';
+  const homeCity = profile?.city || profile?.areas?.[0] || LAUNCH_CITY;
 
   const today = useMemo(startOfToday, []);
   const days = useMemo(() => dayOptions(today), [today]);
@@ -370,7 +370,7 @@ export function CreateGameSheet({ query }) {
         <ChipSelect options={PLACE_OPTIONS} value={form.locationType} onChange={(v) => setForm((f) => ({ ...f, locationType: v, place: findPlace(city, f.place) ? '' : f.place }))} layout="grid" columns={3} className="games-create-where" ariaLabel="Sisällä vai ulkona" />
         {venueChips && (
           <ChipSelect
-            options={[...venues.map((v) => ({ value: v.name, label: v.name })), { value: OTHER_VENUE, label: 'Muu paikka', icon: 'edit' }]}
+            options={[...places.map((v) => ({ value: v.name, label: v.name })), { value: OTHER_VENUE, label: 'Muu paikka', icon: 'edit' }]}
             value={form.venue}
             onChange={(v) => setForm((f) => ({ ...f, venue: v }))}
             allowEmpty

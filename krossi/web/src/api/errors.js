@@ -12,7 +12,7 @@ export class ApiError extends Error {
 }
 
 const KNOWN = [
-  [/payment required/i, 'Tämä toiminto vaatii Krossin avaamisen.', 'payment_required'],
+  [/payment required/i, 'Tämä ei onnistunut juuri nyt. Yritä hetken päästä uudelleen.', 'payment_required'],
   [/row-level security/i, 'Sinulla ei ole oikeutta tähän.', 'forbidden'],
   [/challenge is full/i, 'Peli ehti täyttyä. Liity jonoon, niin saat paikan jos joku peruu.', 'full'],
   [/challenge is cancelled/i, 'Tämä peli on peruttu.', 'cancelled'],
