@@ -76,7 +76,6 @@ export function PublicGameScreen({ params }) {
         <p className="games-public-lead">Peli on ehkä jo pelattu tai peruttu. Krossissa sovit uuden pelin hetkessä.</p>
         <div className="games-public-ctas">
           <Button as="a" href="https://krossi.app" variant="lime" size="lg" block iconRight="arrow-right">Tutustu Krossiin</Button>
-          <Button as="a" href="/demo" variant="on-dark" size="lg" block>Kokeile demoa</Button>
         </div>
       </div>
     );
@@ -96,7 +95,6 @@ export function PublicGameScreen({ params }) {
         <Summary p={data} />
         <div className="games-public-ctas">
           <Button variant="lime" size="lg" block icon="bolt" onClick={() => navigate('/pelaa')}>{full ? 'Liity Krossiin' : 'Liity Krossiin ja peliin'}</Button>
-          <Button as="a" href="/demo" variant="on-dark" size="lg" block>Kokeile demoa</Button>
         </div>
         <ul className="games-public-perks">
           {PERKS.map((p) => (
@@ -111,7 +109,7 @@ export function PublicGameScreen({ params }) {
     <div className="games-public court-lines on-dark">
       <header className="games-public-top">
         <a href="https://krossi.app" className="games-public-logo" aria-label="Krossi — etusivu">Krossi</a>
-        <a href="/demo" className="games-public-toplink">Kokeile demoa</a>
+        <a href="/pelaa?tila=kirjaudu" className="games-public-toplink">Kirjaudu</a>
       </header>
       <main className="games-public-main">{content}</main>
       <footer className="games-public-foot">Krossi – tennispelit sovittu hetkessä<br />krossi.app</footer>

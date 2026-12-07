@@ -1,11 +1,11 @@
 // ProfileEditScreen — /pelaa/profiili/muokkaa: every profile field + photo, with an unsaved-changes guard.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/index.js';
-import { useBusy, useIsDesktop } from '../../app/hooks.js';
+import { useBusy, useIsDesktop, useLaunched } from '../../app/hooks.js';
 import { goBack } from '../../app/router.js';
 import { useSession } from '../../app/session.jsx';
 import {
-  AGE_RANGES, AVAILABILITY_SLOTS, BACKHAND_TYPES, CITIES, COMPETITION_CLASSES, GENDERS, HANDEDNESS, PLAY_STYLES, SKILL_LEVELS,
+  AGE_RANGES, AVAILABILITY_SLOTS, BACKHAND_TYPES, CITIES, CITIES_LAUNCH_FIRST, COMPETITION_CLASSES, GENDERS, HANDEDNESS, PLAY_STYLES, SKILL_LEVELS,
 } from '../../lib/constants.js';
 import {
   Avatar, Button, ChipSelect, Field, Icon, Input, Page, Skeleton, Spinner, Textarea, Toggle, TopBar, useConfirm, useToast,
@@ -34,6 +34,7 @@ export function ProfileEditScreen() {
   const toast = useToast();
   const confirm = useConfirm();
   const isDesktop = useIsDesktop();
+  const launched = useLaunched();
   const ids = useId();
   const initial = useMemo(() => profileToForm(profile), [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState(initial);
@@ -133,7 +134,9 @@ export function ProfileEditScreen() {
   }
 
   const bioLeft = BIO_MAX - form.bio.length;
-  const otherCities = CITIES.filter((c) => c !== form.city).map((c) => ({ value: c, label: c }));
+  // After the opening Helsinki (open now) comes first; before it the list stays as it was.
+  const cityList = launched ? CITIES_LAUNCH_FIRST : CITIES;
+  const otherCities = cityList.filter((c) => c !== form.city).map((c) => ({ value: c, label: c }));
   const shownAvatar = avatar.preview || profile.avatarUrl;
 
   return (
@@ -168,8 +171,8 @@ export function ProfileEditScreen() {
         </EditCard>
 
         <EditCard title="Missä pelaat" icon="pin">
-          <Field label="Kotikaupunki" error={errors.city}>
-            <ChipSelect ariaLabel="Kotikaupunki" options={CITIES.map((c) => ({ value: c, label: c }))} value={form.city} onChange={setCity} size="sm" />
+          <Field label="Kotikaupunki" error={errors.city} hint={launched ? 'Krossi on nyt auki Helsingissä, eli koko pääkaupunkiseudulla. Voit valita myös oman kaupunkisi.' : undefined}>
+            <ChipSelect ariaLabel="Kotikaupunki" options={cityList.map((c) => ({ value: c, label: c }))} value={form.city} onChange={setCity} size="sm" />
           </Field>
           <Field label="Pelaan myös" optional hint="Näyt myös näiden kaupunkien pelaajille ja peleille.">
             <ChipSelect ariaLabel="Pelaan myös" options={otherCities} value={form.alsoCities} onChange={(v) => set('alsoCities', v)} multiple size="sm" />

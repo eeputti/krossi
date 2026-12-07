@@ -1,5 +1,6 @@
 // hooks.js — small shared React hooks.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LAUNCH_AT, isLaunched } from '../lib/constants.js';
 
 /**
  * useAsync(fn, deps) — runs `fn` on mount and whenever deps change.
@@ -53,6 +54,37 @@ export function useNow(ms = 60_000) {
     return () => clearInterval(t);
   }, [ms]);
   return now;
+}
+
+/**
+ * useLaunched() — isLaunched() that flips by itself at LAUNCH_AT: an open tab or home-screen app
+ * goes from the arvonta view to the full app without a reload. Timers sleep with the tab, so it is
+ * also checked when the tab wakes (visibilitychange / focus / pageshow) and re-armed in ≤1 h steps.
+ */
+export function useLaunched() {
+  const [launched, setLaunched] = useState(() => isLaunched());
+  useEffect(() => {
+    if (launched) return undefined;
+    let timer = null;
+    const check = () => {
+      if (isLaunched()) { setLaunched(true); return; }
+      clearTimeout(timer);
+      const ms = Date.parse(LAUNCH_AT) - Date.now();
+      timer = setTimeout(check, Math.min(Math.max(ms + 250, 250), 60 * 60 * 1000));
+    };
+    const onVisible = () => { if (document.visibilityState !== 'hidden') check(); };
+    check();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', check);
+    };
+  }, [launched]);
+  return launched;
 }
 
 /** useLocalState(key, initial) — useState persisted to localStorage (per browser, best effort). */

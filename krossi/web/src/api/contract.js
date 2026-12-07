@@ -877,6 +877,7 @@ export const API_CONTRACT = {
     'claim',               // (code) -> void   called once after onboarding; ignores own/invalid codes
     'waitlist',            // () -> { total, inCity, city, myNumber }   the launch queue: players so far, in my home city, my place
     'claimWaitlist',       // ({ ref?, adult?, face? }) -> { code, lots, adult, face }   my finished profile = my lot (krossi.app arvonta); null keeps a tick
+    'myLots',              // () -> number|null   my krossi.app arvonta lots, read only (Koti after the opening); null = none / unknown
     'emailForToken',       // (token) -> string|null   the "Viimeistele profiilisi" mail link prefills the sign-up; works without a session
   ],
   payments: [
