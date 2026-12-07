@@ -705,8 +705,11 @@ document.addEventListener('submit', function (e) {
   .wl-prize-text { display: flex; flex-direction: column; gap: 3px; }
   .wl-prize-text strong { font-size: 21px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
   .wl-prize-text > span { font-size: 14.5px; line-height: 1.4; font-weight: 500; }
-  .wl-oauth { margin: -2px 0 0; font-size: 14px; font-weight: 600; color: #6A6A6A; }
-  .wl-oauth a { color: #121212; font-weight: 800; }
+  .wl-oauth { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wl-oauth-btn { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 12px; background: #fff; border: 1.5px solid #E2E2E2; border-radius: 999px; color: #121212; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: border-color .15s, background .15s; }
+  .wl-oauth-btn:hover { border-color: #121212; }
+  .wl-oauth-btn svg { flex: none; }
+  @media (max-width: 360px) { .wl-oauth-btn { font-size: 14px; gap: 7px; padding: 0 8px; } }
   .wl-prize-plus { align-self: flex-start; margin-top: 5px; font-style: normal; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; background: #121212; color: var(--lime); padding: 5px 11px; border-radius: 999px; }
   .wl-center:has(.wl-done) > .wl-prize { display: none; }
   .wl-done .wl-prize { margin-top: 10px; }

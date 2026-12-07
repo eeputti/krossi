@@ -311,7 +311,7 @@ export function OnboardingScreen() {
           n={3}
           title="Kotikaupunki"
           hint={PRE_LAUNCH
-            ? 'Krossi aukeaa ensin Helsingissä. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa.'
+            ? 'Alkuun Helsinki, eli koko pääkaupunkiseutu, myös Espoo ja Vantaa. Muita kaupunkeja tulee myöhemmin.'
             : 'Näet ensin tämän kaupungin pelit ja pelaajat. Helsinki = koko pääkaupunkiseutu, myös Espoo ja Vantaa.'}
           done={valid.city}
           flagged={isFlagged('city')}

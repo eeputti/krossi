@@ -408,6 +408,25 @@ const PRE_MOUNT = (() => {
   } catch { return { emails: [], pending: -1 }; }
 })();
 
+// Same marks as the app's own sign-in (krossi/web/src/ui/Icon.jsx).
+function GoogleMark() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+function AppleMark() {
+  return (
+    <svg width="16" height="19" viewBox="0 0 20 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.7-3-2-3.7-2-1.6-.2-3 .9-3.8.9s-2-.9-3.3-.9c-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.5 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.2-1.2 3.1-2.5.7-1 1-2 1-2-.1 0-2-.8-2-3.3zM13.9 3.5c.7-.9 1.2-2.1 1-3.3-1 0-2.3.7-3 1.5-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3.1-1.4z" />
+    </svg>
+  );
+}
+
 function JoinPill({ slot = 0 }) {
   const [email, setEmail] = React.useState(PRE_MOUNT.emails[slot] || '');
   const [state, setState] = React.useState({ status: 'idle' }); // idle | sending | done | error
@@ -451,7 +470,10 @@ function JoinPill({ slot = 0 }) {
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </label>
-      <p className="wl-oauth">tai jatka <a href={`${PROFILE_URL}?with=google`}>Googlella</a> / <a href={`${PROFILE_URL}?with=apple`}>Applella</a></p>
+      <div className="wl-oauth">
+        <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=google`}><GoogleMark /><span>Jatka Googlella</span></a>
+        <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=apple`}><AppleMark /><span>Jatka Applella</span></a>
+      </div>
       {state.status === 'error'
         ? <p className="wl-note wl-error" role="alert">{state.message}</p>
         : <p className="wl-note wl-legal">Jatkamalla hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>.</p>}
