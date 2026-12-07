@@ -59,17 +59,20 @@ export async function savePrefs(prefs) {
 // The same event goes to both functions: send-push-notification reaches the mobile app,
 // krossi-notify sends email. Each decides recipients and honours preferences itself.
 const NOTIFY_FUNCTIONS = ['send-push-notification', 'krossi-notify'];
+// Events only krossi-notify knows (the push function would answer 400 to them).
+const EMAIL_ONLY = new Set(['play_request_accepted']);
 
 /**
  * Fire-and-forget: never throws, never rejects. The action that triggered the notification
  * has already succeeded, so a failed notification must not surface as an error.
  */
 export async function emit(event) {
+  const targets = EMAIL_ONLY.has(event?.type) ? ['krossi-notify'] : NOTIFY_FUNCTIONS;
   const results = await Promise.allSettled(
-    NOTIFY_FUNCTIONS.map(async (name) => db().functions.invoke(name, { body: event })),
+    targets.map(async (name) => db().functions.invoke(name, { body: event })),
   );
   results.forEach((result, i) => {
     const failure = result.status === 'rejected' ? result.reason : result.value?.error;
-    if (failure) console.warn(`Ilmoituksen lähetys epäonnistui (${NOTIFY_FUNCTIONS[i]}, ${event?.type})`, failure);
+    if (failure) console.warn(`Ilmoituksen lähetys epäonnistui (${targets[i]}, ${event?.type})`, failure);
   });
 }

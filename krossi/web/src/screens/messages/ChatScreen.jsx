@@ -444,7 +444,9 @@ export function ChatScreen({ params }) {
               />
             )}
             <ListRow icon={isArchived ? 'undo' : 'archive'} title={isArchived ? 'Palauta arkistosta' : 'Arkistoi keskustelu'} subtitle={isArchived ? undefined : 'Piilottaa sen Viesteistä tällä laitteella'} onClick={toggleArchive} chevron={false} />
-            <ListRow icon="trash" title="Poista keskustelu" subtitle="Poistuu kaikilta osallistujilta" tone="danger" onClick={deleteChat} chevron={false} />
+            {conversation.canDeleteForAll && (
+              <ListRow icon="trash" title="Poista keskustelu" subtitle="Poistuu kaikilta osallistujilta" tone="danger" onClick={deleteChat} chevron={false} />
+            )}
           </div>
         </Sheet>
       )}

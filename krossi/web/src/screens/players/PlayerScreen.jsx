@@ -7,7 +7,7 @@ import { useAsync, useNow } from '../../app/hooks.js';
 import { LockedPreview, usePaywall } from '../../app/paywall.jsx';
 import { goBack, navigate } from '../../app/router.js';
 import { useSession } from '../../app/session.jsx';
-import { BACKHAND_TYPES, HANDEDNESS, labelOf } from '../../lib/constants.js';
+import { BACKHAND_TYPES, HANDEDNESS, LAUNCH_CITY, labelOf } from '../../lib/constants.js';
 import { firstName, relativeLong } from '../../lib/format.js';
 import {
   Avatar, AvatarStack, Button, Chip, EmptyState, ErrorState, Icon, IconButton, ListRow, Page, Sheet, Skeleton,
@@ -31,6 +31,7 @@ export function PlayerScreen({ params }) {
   const [requestOpen, setRequestOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Set right after sending, before the stored status below has reloaded.
   const [requested, setRequested] = useState(false);
   const [blocking, setBlocking] = useState(false);
 
@@ -40,6 +41,10 @@ export function PlayerScreen({ params }) {
   const active = paid && !isMe && Boolean(id);
   const { data: player, error, loading, reload } = useAsync(() => (active ? api.players.get(id) : Promise.resolve(null)), [id, active]);
   const partners = useAsync(() => (active ? api.players.listPartners() : Promise.resolve([])), [active]);
+  // A request sent earlier (or theirs waiting for me) is remembered in the database.
+  const pending = useAsync(() => (active ? api.players.requestStatus(id) : Promise.resolve(null)), [id, active]);
+  const sent = requested || pending.data === 'sent';
+  const received = !sent && pending.data === 'received';
 
   if (isMe) return null;
 
@@ -54,7 +59,7 @@ export function PlayerScreen({ params }) {
               title="Pelaajaprofiilit ovat lukittuna"
               text="Avaa Krossi, niin näet pelaajan tason, pelityylin ja milloin hän ehtii — ja voit pyytää häntä pelaamaan."
             >
-              <PlayerHero player={{ ...fake, areas: ['Lahti'], playingThisWeek: true }} now={now} />
+              <PlayerHero player={{ ...fake, areas: [LAUNCH_CITY], playingThisWeek: true }} now={now} />
               <div className="players-panels">
                 <Panel title="Pelityyli" icon="racket"><div className="players-chips"><Chip tone="neutral">Matsit</Chip><Chip tone="neutral">Treenit</Chip></div></Panel>
                 <Panel title="Milloin ehtii" icon="clock"><div className="players-chips"><Chip tone="neutral">Aamuvirkku 6–9</Chip><Chip tone="neutral">Viikonloppuaamut 9–12</Chip></div></Panel>
@@ -175,9 +180,15 @@ export function PlayerScreen({ params }) {
           </div>
 
           <div className="players-actions">
-            <Button variant="lime" size="lg" icon={requested ? 'check' : 'send'} onClick={askToPlay} disabled={requested} className="players-actions-main">
-              {requested ? 'Pyyntö lähetetty' : 'Pyydä pelaamaan'}
-            </Button>
+            {received ? (
+              <Button variant="lime" size="lg" icon="chat" onClick={() => navigate('/pelaa/viestit')} className="players-actions-main">
+                Vastaa pyyntöön
+              </Button>
+            ) : (
+              <Button variant="lime" size="lg" icon={sent ? 'check' : 'send'} onClick={askToPlay} disabled={sent || pending.loading} className="players-actions-main">
+                {sent ? 'Pyyntö lähetetty' : 'Pyydä pelaamaan'}
+              </Button>
+            )}
             <Button variant="dark" size="lg" icon="calendar-plus" onClick={inviteToGame} className="players-actions-alt" aria-label="Kutsu peliin">
               <span className="players-actions-long">Kutsu peliin</span>
               <span className="players-actions-short">Kutsu</span>
@@ -186,7 +197,7 @@ export function PlayerScreen({ params }) {
         </div>
       </Page>
 
-      <PlayRequestSheet open={requestOpen} onClose={() => setRequestOpen(false)} player={player} onSent={() => setRequested(true)} />
+      <PlayRequestSheet open={requestOpen} onClose={() => setRequestOpen(false)} player={player} onSent={() => { setRequested(true); pending.reload(); }} />
       <ReportSheet open={reportOpen} onClose={() => setReportOpen(false)} player={player} />
       <Sheet open={moreOpen} onClose={() => setMoreOpen(false)} size="sm" title={player.name} subtitle="Turvallisuus">
         <div className="list-group">

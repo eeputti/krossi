@@ -10,6 +10,8 @@ import { loadPlayedGames, loadConfirmedLeagueMatches } from './history.js';
 import { emit } from './notifications.js';
 import { unwrap } from '../errors.js';
 
+const PLAYER_LIST_COLUMNS = PROFILE_COLUMNS.replace('tennis_preferences(', 'tennis_preferences!inner(');
+
 async function blockedIds(uid) {
   const rows = unwrap(
     await db().from('blocked_profiles').select('blocked_id').eq('blocker_id', uid),
@@ -20,7 +22,9 @@ async function blockedIds(uid) {
 
 export async function list({ city } = {}) {
   const uid = await requireUid();
-  let query = db().from('profiles').select(PROFILE_COLUMNS).eq('hidden_from_feed', false).neq('id', uid);
+  // Only Krossi players: an account without a tennis_preferences row is a Koutsi-only (or
+  // half-made) account with no level to show, so the inner join leaves it out.
+  let query = db().from('profiles').select(PLAYER_LIST_COLUMNS).eq('hidden_from_feed', false).neq('id', uid);
   // Coarse filter in the database; the exact city match happens below on the parsed list.
   if (city) query = query.ilike('area', `%${city}%`);
   const [rows, blocked] = await Promise.all([
@@ -59,6 +63,26 @@ export async function sendPlayRequest(toId, message) {
     'Pelipyynnön lähetys epäonnistui.',
   );
   emit({ type: 'play_request', senderId: uid, receiverId: toId });
+}
+
+/**
+ * A pending play request between me and `id`: 'sent' (mine, waiting for an answer),
+ * 'received' (theirs, waiting for me) or null. Only one can be pending per pair.
+ */
+export async function requestStatus(id) {
+  if (!isUuid(id)) return null;
+  const uid = await requireUid();
+  const rows = unwrap(
+    await db()
+      .from('connection_requests')
+      .select('sender_id')
+      .eq('status', 'pending')
+      .or(`and(sender_id.eq.${uid},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${uid})`)
+      .limit(1),
+    'Pelipyyntöjä ei voitu ladata.',
+  ) || [];
+  if (!rows.length) return null;
+  return rows[0].sender_id === uid ? 'sent' : 'received';
 }
 
 export async function listPartners() {

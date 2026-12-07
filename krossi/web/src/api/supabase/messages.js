@@ -7,6 +7,7 @@ import {
 import { emit } from './notifications.js';
 import { ApiError, toApiError, unwrap } from '../errors.js';
 import { resizeImage } from '../../lib/image.js';
+import { gameChatTitle } from '../../lib/format.js';
 
 const LOAD_FAIL = 'Viestejä ei voitu ladata.';
 const SEND_FAIL = 'Viestin lähetys epäonnistui. Yritä uudelleen.';
@@ -61,7 +62,7 @@ async function loadConversations(uid, onlyId = null) {
     selectIn(ids, (chunk) =>
       db().from('messages').select('conversation_id, sender_id, created_at, image_url')
         .in('conversation_id', chunk).order('created_at', { ascending: false }).limit(1000), LOAD_FAIL),
-    selectIn(gameIds, (chunk) => db().from('challenges').select('id, title').in('id', chunk), LOAD_FAIL),
+    selectIn(gameIds, (chunk) => db().from('challenges').select('id, title, match_type, scheduled_at, creator_id').in('id', chunk), LOAD_FAIL),
   ]);
 
   const othersByConversation = new Map();
@@ -73,7 +74,7 @@ async function loadConversations(uid, onlyId = null) {
   }
   const latestByConversation = new Map();
   for (const m of latest) if (!latestByConversation.has(m.conversation_id)) latestByConversation.set(m.conversation_id, m);
-  const gameTitle = new Map(games.map((g) => [g.id, g.title?.trim() || null]));
+  const gamesById = new Map(games.map((g) => [g.id, g]));
 
   return rows
     .map((row) => {
@@ -82,9 +83,14 @@ async function loadConversations(uid, onlyId = null) {
       const conv = row.conversation;
       const last = latestByConversation.get(row.conversation_id);
       const isGroup = Boolean(conv.is_group) || others.length > 1;
+      const game = gamesById.get(conv.challenge_id) || null;
       const title = isGroup
-        ? gameTitle.get(conv.challenge_id) || (others.length === 1 ? others[0].name : 'Ryhmäkeskustelu')
+        ? gameChatTitle(game) || (others.length === 1 ? others[0].name : 'Ryhmäkeskustelu')
         : others[0].name;
+      // A game chat is the game's: only its creator removes it from everybody (the others
+      // archive it for themselves). A 1:1 chat either of the two may delete. Same rule as
+      // delete_conversation_for_all (migration 20261207203000).
+      const canDeleteForAll = conv.challenge_id ? Boolean(game && game.creator_id === uid) : !isGroup;
       const unread = Boolean(
         last?.sender_id && last.sender_id !== uid && (!row.last_read_at || new Date(last.created_at) > new Date(row.last_read_at)),
       );
@@ -101,6 +107,7 @@ async function loadConversations(uid, onlyId = null) {
         updatedAt: conv.updated_at,
         unread,
         gameId: conv.challenge_id ?? null,
+        canDeleteForAll,
       };
     })
     .filter(Boolean)
@@ -173,8 +180,14 @@ export async function listRequests() {
 }
 
 export async function acceptRequest(id) {
-  await requireUid();
-  return unwrap(await db().rpc('accept_connection_request', { request_id_input: id }), 'Pyynnön hyväksyminen epäonnistui.');
+  const uid = await requireUid();
+  const conversationId = unwrap(
+    await db().rpc('accept_connection_request', { request_id_input: id }),
+    'Pyynnön hyväksyminen epäonnistui.',
+  );
+  // The sender was promised "Saat ilmoituksen, kun … vastaa".
+  if (conversationId) emit({ type: 'play_request_accepted', requestId: id, accepterId: uid, conversationId });
+  return conversationId;
 }
 
 export async function ignoreRequest(id) {

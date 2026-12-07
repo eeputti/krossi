@@ -1,5 +1,5 @@
 // geo.js — distances and the (opt-in) browser location.
-import { CITY_CENTERS } from './constants.js';
+import { CITY_CENTERS, LAUNCH_CITY } from './constants.js';
 
 export function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371;
@@ -16,7 +16,7 @@ export function formatDistance(km) {
 }
 
 export function cityCenter(city) {
-  return CITY_CENTERS[city] || CITY_CENTERS.Lahti;
+  return CITY_CENTERS[city] || CITY_CENTERS[LAUNCH_CITY];
 }
 
 /** Adds `distanceKm` to every game that has coordinates, measured from `origin` ([lat, lng]). */
