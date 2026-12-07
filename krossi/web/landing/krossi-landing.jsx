@@ -377,7 +377,7 @@ const FLOATERS = [
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
 // The picture stays the tube + ball so people see something real they can win.
-function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Arvotaan, kun meitä on 100. Kutsu kaveri, niin olet arvonnassa. 10 pallotuubia jaossa joka tapauksessa!', children }) {
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Arvotaan, kun meitä on 100. Kutsu kaveri, niin olet arvonnassa.<br />10 pallotuubia jaossa joka tapauksessa!</>, children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
@@ -392,8 +392,8 @@ function PrizeCard({ title = 'Voita kymppikortti halliin!', text = 'Arvotaan, ku
       </span>
     </>
   );
-  // With buttons inside (thank-you view) the card is a plain box; otherwise the whole card opens the rules.
-  return children ? <div className="wl-prize">{inner}</div> : <a className="wl-prize" href="/arvonta">{inner}</a>;
+  // A plain box: the rules are linked under the form, the card itself is not a link (user 7.12.).
+  return <div className="wl-prize">{inner}</div>;
 }
 
 // Kymppikortti drawn as a white gift card wrapped in a satin gold ribbon (both ways) with a bow; same look as the Instagram ad.
