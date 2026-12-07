@@ -40,6 +40,13 @@
   .icon.dark { background: var(--ink); } .icon.dark svg { stroke: var(--lime); }
 
   /* Eelis in the Krossi ball, as on the landing's "Kuka tätä tekee?" */
+
+  .icon [data-ball] svg { width: 34px; height: 34px; }
+  .court { background: #2F64A8; }
+  .court .lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .court .sticker { position: absolute; left: 168px; top: 92px; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 34px; letter-spacing: -1px; padding: 12px 22px; border-radius: 999px; transform: rotate(-4deg); box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  .court .racket { position: absolute; right: 40px; top: 14px; width: 96px; height: 176px; }
+  .court .shoe { position: absolute; left: 330px; top: 168px; width: 78px; height: 78px; transform: rotate(-8deg); }
   /* Eelis inside the Krossi ball: the whole photo (face, hand, racket) in one circle, nothing cut out */
   .maker-wrap { display: inline-block; padding: 2px; }
   .maker-ball { position: relative; width: 160px; height: 160px; }
@@ -83,6 +90,26 @@
   <div class="icon" data-out="ikoni-voita"><svg viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4z" /><path d="M15 6v2.5M15 10.8v2.4M15 15.5V18" /></svg></div>
   <div class="icon dark" data-out="ikoni-puhelin"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg></div>
   <div class="icon dark" data-out="ikoni-viesti"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7 8.5 6 8.5-6" /></svg></div>
+
+  <!-- tennis things for the text (the user, 7.12.: "upottaa tennismailan, pallon, kengät, kentän") -->
+  <div class="icon" data-out="ikoni-maila"><svg viewBox="0 0 24 24"><ellipse cx="9.5" cy="8.5" rx="5.6" ry="6.6" transform="rotate(-38 9.5 8.5)" /><path d="M6.2 6.9 12.6 11M7.6 4.8l6.2 4.4M5.6 9.4l5 3.4M9 3.6l-3.6 5.6M11.6 5.2 7.9 11M13.4 7.6l-3 4.6" stroke-width="1.1" /><path d="m13 13.3 2.4 2.1M14.6 14.6 20.6 20.6" stroke-width="2.6" /></svg></div>
+  <div class="icon dark" data-out="ikoni-pallo"><span data-ball="34"></span></div>
+  <div class="icon" data-out="ikoni-kengat"><svg viewBox="0 0 24 24"><path d="M2 17.5V15c0-.9.7-1.5 1.5-1.5H7l2.6-5 3 1.3 1-1.8 1.9.9c.8 2 2.3 3.4 4.4 4.2 1.2.5 2.1 1.4 2.1 2.6v1.8z" /><path d="M2 17.5h20M2 20h20" /><path d="m11.2 11 1.6.7M10.4 12.6l1.6.7M9.6 14.2l1.6.7" stroke-width="1.6" /></svg></div>
+  <div class="icon" data-out="ikoni-kentta"><svg viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="1" /><path d="M2.5 12h19M7 2.5v19M17 2.5v19M7 7.5h10M7 16.5h10M12 7.5v9" stroke-width="1.5" /></svg></div>
+  <div class="icon" data-out="ikoni-tuubi"><svg viewBox="0 0 24 24"><rect x="6" y="5.5" width="12" height="16" rx="2" /><path d="M5 2.5h14v3H5z" /><circle cx="12" cy="13.5" r="3.2" /></svg></div>
+
+  <!-- 7.1. hero: blue hard court from above, ball, racket, shoes, "Krossi on auki!" -->
+  <div class="hero court" data-out="hero-auki">
+    <svg class="lines" viewBox="0 0 520 250"><g fill="none" stroke="#fff" stroke-width="4" opacity=".92">
+      <rect x="40" y="34" width="440" height="182" /><path d="M40 58h440M40 192h440M150 58v134M370 58v134M150 125h220" /></g>
+      <path d="M260 26v198" stroke="#fff" stroke-width="5" stroke-dasharray="2 7" opacity=".85" /></svg>
+    <div class="sticker">Krossi on auki!</div>
+    <span class="b" data-ball="58" style="left:96px;top:150px"></span>
+    <svg class="racket" viewBox="0 0 120 220"><g transform="rotate(28 60 110)"><ellipse cx="60" cy="62" rx="44" ry="56" fill="rgba(255,255,255,.12)" stroke="#121212" stroke-width="9" />
+      <g stroke="#E9E9E9" stroke-width="1.6" opacity=".9"><path d="M30 30v64M42 14v96M54 8v108M66 8v108M78 14v96M90 30v64M20 40h80M17 54h86M17 68h86M20 82h80M27 96h66M38 108h44" /></g>
+      <path d="M48 116 60 140 72 116" fill="none" stroke="#121212" stroke-width="8" stroke-linejoin="round" /><rect x="53" y="138" width="14" height="74" rx="6" fill="#121212" /><rect x="53" y="168" width="14" height="44" rx="6" fill="#CFE414" /></g></svg>
+    <svg class="shoe" viewBox="0 0 24 24"><path d="M2 17.5V15c0-.9.7-1.5 1.5-1.5H7l2.6-5 3 1.3 1-1.8 1.9.9c.8 2 2.3 3.4 4.4 4.2 1.2.5 2.1 1.4 2.1 2.6v1.8z" fill="#fff" stroke="#121212" stroke-width="1.3" stroke-linejoin="round" /><path d="M2 17.5h20v1.6H2z" fill="#CFE414" stroke="#121212" stroke-width="1.3" /><path d="m11.2 11 1.6.7M10.4 12.6l1.6.7M9.6 14.2l1.6.7" stroke="#121212" stroke-width="1.1" /></svg>
+  </div>
 
   <div class="maker-wrap" data-out="eelis"><div class="maker-ball">
     <span data-ball-fill></span>

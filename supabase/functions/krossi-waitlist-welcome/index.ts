@@ -3,8 +3,10 @@
 // invite box, Eelis + phone); replies go to KROSSI_OWNER_EMAIL.
 //
 //   welcome   "Ui juma! Ylensin sut perustajajäseneksi!" + own invite link, right after joining
-//   reminder  "Haluatko pelata tennistä?" three days later, only if nobody has joined with the
+//   reminder  "Joko oot kutsunut kavereita?" three days later, only if nobody has joined with the
 //             invite link yet (and only 9–20 Helsinki time); one reminder per address, ever
+//   launch    "Krossi on auki!" to everyone, from 7.1.2027 9.00 Helsinki (krossi_waitlist_launched(),
+//             migration 20261207172406); after that a new joiner's welcome is the launch mail
 //
 // Never called by a browser for sending: deploy with verify_jwt = false. Sending is triggered by
 // public.krossi_dispatch_waitlist_welcome() (the AFTER INSERT trigger on krossi_waitlist and the
@@ -18,7 +20,7 @@
 // List-Unsubscribe one-click POST) marks the address unsubscribed. The token is a random uuid.
 //
 // Body: { "type": "waitlist_welcome" }
-//   "testTo": "<address>", "kind": "welcome" | "reminder" | "lot" | "owner"   one example copy, touches no rows
+//   "testTo": "<address>", "kind": "welcome" | "reminder" | "launch" | "lot" | "owner"   one example copy, touches no rows
 //   "dryRun": true                                          claims nothing, returns what is waiting
 //
 // Secrets (project-wide, already set for krossi-notify / krossi-reminders):
@@ -64,9 +66,16 @@ function json(body: Record<string, unknown>, status = 200) {
 
 // The mails themselves (blocks, pictures, texts) live in mail.ts.
 export const DRAW_CLOSES = Date.parse("2027-01-06T21:59:59Z"); // 6.1.2027 23.59 Helsinki (krossi.app/arvonta §2)
+export const LAUNCH_MAIL_AT = Date.parse("2027-01-07T07:00:00Z"); // = krossi_waitlist_launched()
 
-export function renderMail(kind: Kind, inviteCode: string, unsubToken: string, total: number | null = null): Mail {
-  return renderBlocks(contentFor(kind, total), inviteCode, UNSUB_BASE + unsubToken);
+export function renderMail(kind: Kind, inviteCode: string, unsubToken: string, total: number | null = null, lots = 0): Mail {
+  return renderBlocks(contentFor(kind, total, lots), inviteCode, UNSUB_BASE + unsubToken);
+}
+
+async function lotsOf(inviteCode: string): Promise<number> {
+  const { count } = await admin.from("krossi_waitlist").select("id", { count: "exact", head: true })
+    .eq("ref", inviteCode).lte("created_at", new Date(DRAW_CLOSES).toISOString());
+  return count ?? 0;
 }
 
 export function renderLotMail(lots: number, total: number | null, inviteCode: string, unsubToken: string): Mail {
@@ -79,7 +88,8 @@ async function listTotal(): Promise<number | null> {
 }
 
 async function send(apiKey: string, from: string, to: string, kind: Kind, inviteCode: string, unsubToken: string, total: number | null): Promise<boolean> {
-  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken, total), unsubToken);
+  const lots = kind === "launch" ? await lotsOf(inviteCode) : 0;
+  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken, total, lots), unsubToken);
 }
 
 async function sendMail(apiKey: string, from: string, to: string, mail: Mail, unsubToken: string): Promise<boolean> {
@@ -238,7 +248,7 @@ Deno.serve(async (request) => {
       const ok = await sendMail(apiKey, from, to, renderLotMail(2, await listTotal(), "esimerkki", "00000000-0000-0000-0000-000000000000"), "00000000-0000-0000-0000-000000000000");
       return json({ test: true, kind: "lot", sent: ok ? 1 : 0 });
     }
-    const kind: Kind = body.kind === "reminder" ? "reminder" : "welcome";
+    const kind: Kind = body.kind === "reminder" ? "reminder" : body.kind === "launch" ? "launch" : "welcome";
     const ok = await send(apiKey, from, to, kind, "esimerkki", "00000000-0000-0000-0000-000000000000", await listTotal());
     return json({ test: true, kind, sent: ok ? 1 : 0 });
   }
@@ -261,16 +271,22 @@ Deno.serve(async (request) => {
   type Row = { id: number; email: string; kind: Kind; invite_code: string; unsub_token: string };
   for (const [index, row] of ((claimed ?? []) as Row[]).entries()) {
     if (index > 0) await pause(550); // Resend: a couple of requests per second
-    const col = row.kind === "reminder" ? "reminder" : "welcome";
-    if (await send(apiKey, from, row.email, row.kind, row.invite_code, row.unsub_token, total)) {
-      await admin.from("krossi_waitlist").update({ [`${col}_status`]: "sent", [`${col}_sent_at`]: new Date().toISOString() }).eq("id", row.id);
+    const col = row.kind === "reminder" ? "reminder" : row.kind === "launch" ? "launch" : "welcome";
+    // after the opening a new joiner gets the launch mail instead of the welcome (never both)
+    const kind: Kind = col === "welcome" && Date.now() >= LAUNCH_MAIL_AT ? "launch" : row.kind;
+    if (await send(apiKey, from, row.email, kind, row.invite_code, row.unsub_token, total)) {
+      const now = new Date().toISOString();
+      await admin.from("krossi_waitlist").update({
+        [`${col}_status`]: "sent", [`${col}_sent_at`]: now,
+        ...(kind === "launch" && col === "welcome" ? { launch_status: "sent", launch_sent_at: now } : {}),
+      }).eq("id", row.id);
       if (col === "welcome") welcomed.push(row.id);
       sent++;
     } else {
       const { data: current } = await admin.from("krossi_waitlist").select(`${col}_attempts`).eq("id", row.id).maybeSingle();
       const attempts = (current as Record<string, number> | null)?.[`${col}_attempts`] ?? MAX_TRIES;
       const giveUp = attempts >= MAX_TRIES;
-      const back = col === "reminder" ? "waiting" : "pending";
+      const back = col === "welcome" ? "pending" : "waiting";
       await admin.from("krossi_waitlist").update({ [`${col}_status`]: giveUp ? "failed" : back }).eq("id", row.id);
       if (giveUp) failed++; else retry++;
     }
