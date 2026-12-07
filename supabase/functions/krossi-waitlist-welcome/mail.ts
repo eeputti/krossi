@@ -27,7 +27,7 @@ const e = escapeHtml;
 
 export const inviteUrl = (code: string) => `${APP_ORIGIN}/?ref=${encodeURIComponent(code)}`;
 const inviteText = (code: string) =>
-  `Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`;
+  `Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi ja tee profiili, niin saadaan kunnon pelit aikaiseksi: ${inviteUrl(code)}`;
 const whatsappUrl = (code: string) => `https://wa.me/?text=${encodeURIComponent(inviteText(code))}`;
 const mailtoUrl = (code: string) =>
   `mailto:?subject=${encodeURIComponent("Lähdetään pelaamaan tennistä!")}&body=${encodeURIComponent(inviteText(code))}`;
@@ -50,12 +50,16 @@ type Row = { icon: string; head: string; sub: string };
 type Ctx = { inviteCode: string };
 
 export const APP_URL = `${APP_ORIGIN}/pelaa`;
+// "Viimeistele profiilisi" link: profile_token is the row's own secret (not the public ref code).
+export const finishUrl = (profileToken: string) => `${APP_ORIGIN}/pelaa/liity?t=${encodeURIComponent(profileToken)}`;
 
 // The logic of the draw, one step leading to the next (the user, 7.12.: "jotenki et tää ois oikeest
-// looginen"): free Krossi → invite friends → more invites, more lots → lots win prizes ↓ (prizes block).
+// looginen"): free Krossi → own profile = lot → invite friends → more invites, more lots → prizes ↓.
+// Since 7.12. evening a lot comes from a finished profile, not from the e-mail alone (profile plan).
 const CHAIN: Row[] = [
   { icon: "ikoni-maila.png", head: "Saat Krossin ilmaiseksi", sub: "Olet perustajajäsen. Krossi aukeaa Helsingissä 7.1." },
-  { icon: "ikoni-liity.png", head: "Kutsu kavereita", sub: "Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa." },
+  { icon: "ikoni-pallo.png", head: "Oma profiili = yksi arpa", sub: "Kun profiilisi on valmis, olet mukana arvonnassa." },
+  { icon: "ikoni-liity.png", head: "Kutsu kavereita", sub: "Jokainen kaveri, joka tekee profiilin sun linkillä, on sulle yksi arpa lisää." },
   { icon: "ikoni-voita.png", head: "Mitä enemmän kutsuja, sitä enemmän arpoja", sub: "Kutsuja ei ole rajattu. 5 kaveria = 5 arpaa." },
   { icon: "ikoni-tuubi.png", head: "Arvoilla voitetaan palkintoja", sub: "Arvonta suoritetaan 7.1. Tässä palkinnot:" },
 ];
@@ -94,9 +98,9 @@ function html(b: Block, ctx: Ctx): string {
       return `<tr><td style="padding:0 18px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border:2px solid ${LIME};border-radius:20px;border-collapse:separate;overflow:hidden">
         <tr><td style="padding:18px 20px 0">${eyebrow("Palkinnot")}
           <div style="margin:10px 0 4px;font-size:24px;font-weight:800;letter-spacing:-0.5px;line-height:1.15;color:${INK}">Kymppikortti halliin + 10 pallotuubia!</div>
-          <div style="font-size:15px;line-height:1.5;color:${INK}">Pääpalkinto on kymppikortti sun valitsemaan halliin pääkaupunkiseudulla. Se arvotaan, kun listalla on ${LOT_GOAL} pelaajaa. 10 pallotuubia arvotaan joka tapauksessa.</div></td></tr>
+          <div style="font-size:15px;line-height:1.5;color:${INK}">Pääpalkinto on kymppikortti sun valitsemaan halliin pääkaupunkiseudulla. Se arvotaan, kun mukana on ${LOT_GOAL} pelaajaa. 10 pallotuubia arvotaan joka tapauksessa.</div></td></tr>
         <tr><td style="padding:4px 0 0"><img src="${IMG}/palkinnot.png" width="480" alt="Kymppikortti ja pallotuubi" style="display:block;width:100%;max-width:480px;height:auto;border:0"></td></tr>
-        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta suoritetaan 7.1.</b> Jokainen kutsu = yksi arpa.</td></tr></table></td></tr>
+        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta suoritetaan 7.1.</b> Oma profiili ja jokainen kaveri = arpa.</td></tr></table></td></tr>
       </table></td></tr>`;
     case "meter": {
       if (b.total == null) return "";
@@ -107,7 +111,7 @@ function html(b: Block, ctx: Ctx): string {
         <td width="${pct}%" style="background:${LIME};border-radius:999px;height:14px;font-size:0;line-height:0">&nbsp;</td>${full ? "" : `<td style="height:14px;font-size:0;line-height:0">&nbsp;</td>`}</tr></table>`;
       const left = LOT_GOAL - n;
       return pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PALE};border-radius:18px;border-collapse:separate"><tr><td style="padding:18px 20px 20px">
-        <div style="font-size:14px;font-weight:700;color:${INK};margin:0 0 4px">Pelaajia listalla</div>
+        <div style="font-size:14px;font-weight:700;color:${INK};margin:0 0 4px">Pelaajia mukana</div>
         <div style="margin:0 0 12px"><span style="font-size:40px;font-weight:800;letter-spacing:-1.2px;color:${INK};line-height:1">${n}</span><span style="font-size:22px;font-weight:800;color:${MUTED}">/${LOT_GOAL}</span></div>
         ${bar}
         <div style="font-size:14px;line-height:1.45;color:${INK};margin:12px 0 0">${full ? "Tavoite täynnä! Kymppikortti arvotaan 7.1." : `Vielä ${left} pelaajaa, niin kymppikortti arvotaan. Jokainen sun kaveri vie meitä lähemmäs!`}</div>
@@ -144,8 +148,8 @@ function text(b: Block, ctx: Ctx): string[] {
     case "lots": return [`Sulla on ${lotWord(b.lots)} arvonnassa.`, ...(b.note ? [b.note] : []), ""];
     case "rows": return [...(b.label ? [b.label + ":"] : []), ...b.items.map((r) => `${r.head}: ${r.sub}`), ""];
     case "button": return [`${b.label}: ${b.href}`, ""];
-    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun listalla on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa. Arvonta suoritetaan 7.1.`, ""];
-    case "meter": return b.total == null ? [] : [`Pelaajia listalla: ${b.total}/${LOT_GOAL}`, ""];
+    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun mukana on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa. Arvonta suoritetaan 7.1.`, ""];
+    case "meter": return b.total == null ? [] : [`Pelaajia mukana: ${b.total}/${LOT_GOAL}`, ""];
     case "invite": return [b.title ?? "Kutsu kaveri, saat arvan", b.lead, `Sun oma kutsulinkki: ${inviteUrl(ctx.inviteCode)}`, ""];
     case "eelis": return [b.sign, "", "Eelis, Krossi", `Kysyttävää? Soita ${PHONE_DISPLAY} tai vastaa tähän viestiin.`, ""];
   }
@@ -179,16 +183,18 @@ ${body}
 }
 
 // ── The player mails ─────────────────────────────────────────────────────────
-export type Kind = "welcome" | "reminder" | "launch";
+export type Kind = "welcome" | "reminder" | "launch" | "profile_nudge";
 
-export function welcomeContent(total: number | null): Content {
+// "Sait arpasi!": sent when the player's own profile is finished (that profile = their first lot).
+export function welcomeContent(total: number | null, lots = 1): Content {
   return {
-    subject: "Ui juma, olet Krossin perustajajäsen! 🎾",
-    preheader: "Saat Krossin ilmaiseksi. Kutsu kavereita: jokainen kutsu on arpa, ja arvoilla voitetaan palkintoja!",
+    subject: "Sait arpasi! Olet Krossin perustajajäsen 🎾",
+    preheader: "Profiilisi on valmis ja olet mukana arvonnassa. Kutsu kavereita, niin saat lisää arpoja!",
     blocks: [
       { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
-      { t: "title", text: "Ui juma, tervetuloa!" },
-      { t: "text", lines: ["Ylensin sut Krossin perustajajäseneksi. Kiitos, että liityit!"] },
+      { t: "title", text: "Sait arpasi!" },
+      { t: "text", lines: ["Ui juma, profiilisi on valmis! Ylensin sut Krossin perustajajäseneksi, ja olet mukana arvonnassa."] },
+      { t: "lots", lots: Math.max(1, lots) },
       chain(),
       { t: "prizes" },
       { t: "meter", total },
@@ -203,11 +209,11 @@ export function welcomeContent(total: number | null): Content {
 export function reminderContent(total: number | null): Content {
   return {
     subject: "Joko oot kutsunut kavereita? 🎾",
-    preheader: "Sulla ei vielä ole arpoja. Laita oma linkki kavereille: jokainen kutsu on yksi arpa.",
+    preheader: "Laita oma linkki kavereille: jokainen kaveri, joka tekee profiilin, on sulle yksi arpa lisää.",
     blocks: [
       { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
       { t: "title", text: "Joko oot kutsunut kavereita?" },
-      { t: "text", lines: ["Sulla ei vielä ole arpoja. Laita tää linkki kavereille, niin jokainen, joka liittyy, on sulle yksi arpa. Kaverikin saa Krossin ilmaiseksi!"] },
+      { t: "text", lines: ["Sulla on yksi arpa omasta profiilista. Laita tää linkki kavereille, niin jokainen, joka tekee profiilin, on sulle yksi arpa lisää. Kaverikin saa Krossin ilmaiseksi!"] },
       { t: "invite", title: "Sun oma kutsulinkki", lead: "Yksi viesti kaveriporukkaan riittää." },
       chain(),
       { t: "prizes" },
@@ -249,13 +255,13 @@ export function launchContent(lots: number, total: number | null): Content {
 export function lotContent(lots: number, total: number | null): Content {
   return {
     subject: lots === 1 ? "Sait arvan! 🎟️" : `Sait arvan, nyt sulla on ${lots} arpaa! 🎟️`,
-    preheader: `Kaveri liittyi Krossiin sun linkillä. Sulla on nyt ${lotWord(lots)} arvonnassa.`,
+    preheader: `Kaveri teki profiilin sun linkillä. Sulla on nyt ${lotWord(lots)} arvonnassa.`,
     blocks: [
       { t: "hero", src: "hero-arpa.png", alt: "+1 arpa" },
       { t: "title", text: "Sait arvan!" },
-      { t: "text", lines: ["Kaveri liittyi Krossin odotuslistalle sun kutsulinkillä. Kiitos, että kutsuit!"] },
+      { t: "text", lines: ["Kaveri teki Krossi-profiilin sun kutsulinkillä. Kiitos, että kutsuit!"] },
       { t: "lots", lots, note: "Mitä enemmän kutsuja, sitä enemmän arpoja. Arvoilla voitetaan palkintoja, ja arvonta suoritetaan 7.1." },
-      { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri, joka liittyy sun linkillä, on sulle yksi arpa." },
+      { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri, joka tekee profiilin sun linkillä, on sulle yksi arpa." },
       { t: "prizes" },
       { t: "meter", total },
       { t: "eelis", sign: "Kiitos, että autat saamaan Helsingin pelit käyntiin!" },
@@ -263,6 +269,34 @@ export function lotContent(lots: number, total: number | null): Content {
   };
 }
 
-export function contentFor(kind: Kind, total: number | null, lots = 0): Content {
-  return kind === "reminder" ? reminderContent(total) : kind === "launch" ? launchContent(lots, total) : welcomeContent(total);
+// "Viimeistele profiilisi" (profile plan, 7.12.): once, an hour after an e-mail-only join, and to
+// everyone already on the list without a profile. One job: finish the profile.
+export function profileNudgeContent(total: number | null, profileToken: string): Content {
+  return {
+    subject: "Viimeistele profiilisi, niin olet arvonnassa 🎾",
+    preheader: "Vielä yksi askel: tee profiili, niin saat arvan ja olet mukana palkintojen arvonnassa 7.1.",
+    blocks: [
+      { t: "hero", src: "hero-tervetuloa.png", alt: "Krossi perustajajäsen" },
+      { t: "title", text: "Vielä yksi askel!" },
+      { t: "text", lines: ["Olet Krossin listalla, mutta profiilisi puuttuu vielä. Arpa tulee vasta valmiista profiilista, ja se vie pari minuuttia."] },
+      { t: "button", label: "Viimeistele profiili", href: finishUrl(profileToken) },
+      { t: "rows", label: "Profiiliin tulee", items: [
+        { icon: "ikoni-maila.png", head: "Nimi ja kuva", sub: "Niin pelikaveri tunnistaa sut kentällä." },
+        { icon: "ikoni-pallo.png", head: "Tasosi", sub: "Krossi ehdottaa sulle oman tasoisia pelaajia." },
+        { icon: "ikoni-kentta.png", head: "Missä pelaat", sub: "Krossi aukeaa ensin Helsingissä 7.1." },
+      ] },
+      { t: "prizes" },
+      { t: "meter", total },
+      { t: "eelis", sign: "Profiilin kanssa pääset pelaamaan heti, kun Krossi aukeaa. Nähdään kentällä!" },
+    ],
+  };
+}
+
+export function contentFor(kind: Kind, total: number | null, lots = 0, profileToken = ""): Content {
+  switch (kind) {
+    case "reminder": return reminderContent(total);
+    case "launch": return launchContent(lots, total);
+    case "profile_nudge": return profileNudgeContent(total, profileToken);
+    default: return welcomeContent(total, lots);
+  }
 }

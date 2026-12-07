@@ -20,7 +20,7 @@
 // List-Unsubscribe one-click POST) marks the address unsubscribed. The token is a random uuid.
 //
 // Body: { "type": "waitlist_welcome" }
-//   "testTo": "<address>", "kind": "welcome" | "reminder" | "launch" | "lot" | "owner"   one example copy, touches no rows
+//   "testTo": "<address>", "kind": "welcome" | "reminder" | "launch" | "profile_nudge" | "lot" | "owner"   one example copy, touches no rows
 //   "dryRun": true                                          claims nothing, returns what is waiting
 //
 // Secrets (project-wide, already set for krossi-notify / krossi-reminders):
@@ -68,14 +68,15 @@ function json(body: Record<string, unknown>, status = 200) {
 export const DRAW_CLOSES = Date.parse("2027-01-06T21:59:59Z"); // 6.1.2027 23.59 Helsinki (krossi.app/arvonta §2)
 export const LAUNCH_MAIL_AT = Date.parse("2027-01-07T07:00:00Z"); // = krossi_waitlist_launched()
 
-export function renderMail(kind: Kind, inviteCode: string, unsubToken: string, total: number | null = null, lots = 0): Mail {
-  return renderBlocks(contentFor(kind, total, lots), inviteCode, UNSUB_BASE + unsubToken);
+export function renderMail(kind: Kind, inviteCode: string, unsubToken: string, total: number | null = null, lots = 0, profileToken = ""): Mail {
+  return renderBlocks(contentFor(kind, total, lots, profileToken), inviteCode, UNSUB_BASE + unsubToken);
 }
 
+// own finished profile = 1 lot + every friend who finished a profile with this ref (SQL, profile plan)
 async function lotsOf(inviteCode: string): Promise<number> {
-  const { count } = await admin.from("krossi_waitlist").select("id", { count: "exact", head: true })
-    .eq("ref", inviteCode).lte("created_at", new Date(DRAW_CLOSES).toISOString());
-  return count ?? 0;
+  const { data, error } = await admin.rpc("krossi_waitlist_lots", { code_input: inviteCode });
+  if (error) console.error("krossi-waitlist-welcome: lots failed", error);
+  return typeof data === "number" ? data : 0;
 }
 
 export function renderLotMail(lots: number, total: number | null, inviteCode: string, unsubToken: string): Mail {
@@ -87,9 +88,9 @@ async function listTotal(): Promise<number | null> {
   return typeof data === "number" ? data : null;
 }
 
-async function send(apiKey: string, from: string, to: string, kind: Kind, inviteCode: string, unsubToken: string, total: number | null): Promise<boolean> {
-  const lots = kind === "launch" ? await lotsOf(inviteCode) : 0;
-  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken, total, lots), unsubToken);
+async function send(apiKey: string, from: string, to: string, kind: Kind, inviteCode: string, unsubToken: string, total: number | null, profileToken = ""): Promise<boolean> {
+  const lots = kind === "launch" || kind === "welcome" ? await lotsOf(inviteCode) : 0;
+  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken, total, lots, profileToken), unsubToken);
 }
 
 async function sendMail(apiKey: string, from: string, to: string, mail: Mail, unsubToken: string): Promise<boolean> {
@@ -125,8 +126,7 @@ async function notifyInviters(apiKey: string, from: string, ids: number[]) {
     const total = await listTotal();
     for (const [index, inviter] of due.entries()) {
       if (index > 0) await pause(550);
-      const { count: lots } = await admin.from("krossi_waitlist").select("id", { count: "exact", head: true })
-        .eq("ref", inviter.invite_code).lte("created_at", new Date(DRAW_CLOSES).toISOString());
+      const lots = await lotsOf(inviter.invite_code);
       if (!lots) continue;
       const mail = renderLotMail(lots, total, inviter.invite_code, inviter.unsub_token);
       if (!(await sendMail(apiKey, from, inviter.email, mail, inviter.unsub_token))) {
@@ -248,8 +248,8 @@ Deno.serve(async (request) => {
       const ok = await sendMail(apiKey, from, to, renderLotMail(2, await listTotal(), "esimerkki", "00000000-0000-0000-0000-000000000000"), "00000000-0000-0000-0000-000000000000");
       return json({ test: true, kind: "lot", sent: ok ? 1 : 0 });
     }
-    const kind: Kind = body.kind === "reminder" ? "reminder" : body.kind === "launch" ? "launch" : "welcome";
-    const ok = await send(apiKey, from, to, kind, "esimerkki", "00000000-0000-0000-0000-000000000000", await listTotal());
+    const kind: Kind = body.kind === "reminder" ? "reminder" : body.kind === "launch" ? "launch" : body.kind === "profile_nudge" ? "profile_nudge" : "welcome";
+    const ok = await send(apiKey, from, to, kind, "esimerkki", "00000000-0000-0000-0000-000000000000", await listTotal(), "00000000-0000-0000-0000-000000000000");
     return json({ test: true, kind, sent: ok ? 1 : 0 });
   }
 
@@ -268,13 +268,17 @@ Deno.serve(async (request) => {
   let sent = 0, failed = 0, retry = 0;
   const total = (claimed ?? []).length ? await listTotal() : null;
   const welcomed: number[] = [];
-  type Row = { id: number; email: string; kind: Kind; invite_code: string; unsub_token: string };
+  type Row = { id: number; email: string; kind: Kind; invite_code: string; unsub_token: string; profile_token?: string | null };
   for (const [index, row] of ((claimed ?? []) as Row[]).entries()) {
     if (index > 0) await pause(550); // Resend: a couple of requests per second
-    const col = row.kind === "reminder" ? "reminder" : row.kind === "launch" ? "launch" : "welcome";
+    const col = row.kind === "reminder" || row.kind === "launch" || row.kind === "profile_nudge" ? row.kind : "welcome";
     // after the opening a new joiner gets the launch mail instead of the welcome (never both)
     const kind: Kind = col === "welcome" && Date.now() >= LAUNCH_MAIL_AT ? "launch" : row.kind;
-    if (await send(apiKey, from, row.email, kind, row.invite_code, row.unsub_token, total)) {
+    if (kind === "profile_nudge" && !row.profile_token) { // no link to send: never a broken button
+      await admin.from("krossi_waitlist").update({ profile_nudge_status: "skipped" }).eq("id", row.id);
+      continue;
+    }
+    if (await send(apiKey, from, row.email, kind, row.invite_code, row.unsub_token, total, row.profile_token ?? "")) {
       const now = new Date().toISOString();
       await admin.from("krossi_waitlist").update({
         [`${col}_status`]: "sent", [`${col}_sent_at`]: now,
