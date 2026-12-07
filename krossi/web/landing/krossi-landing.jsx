@@ -722,7 +722,7 @@ function Maker() {
         <div className="maker-text">
           <span className="maker-eyebrow">Kuka tätä tekee?</span>
           <h2>Moi, olen Eelis!</h2>
-          <p>Pelaan tennistä junnuajoista asti ja opiskelen Aallossa. Kaveri peruu, eikä uutta pelikaveria löydy. Siksi teen Krossia.</p>
+          <p>Oon pelannu tennistä junnuajoista asti ja opiskelen Aallossa kauppista. Joskus kaveri peruu eikä uutta pelikaveria löydy. Siksi teen Krossia.</p>
           {!IS_OPEN && <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>}
           <p>Kysyttävää? Soita tai laita viestiä, vastaan itse!</p>
           <div className="maker-actions">
