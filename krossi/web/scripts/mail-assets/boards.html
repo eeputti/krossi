@@ -39,6 +39,14 @@
   .prizes { width: 520px; height: 300px; position: relative; overflow: hidden; background: #fff; }
   .prizes img { position: absolute; width: 562px; left: -22px; top: -232px; }
 
+  /* winner pictures, 520 × 260, transparent around the lime ball */
+  .win { width: 520px; height: 260px; position: relative; }
+  .win .blob { position: absolute; width: 240px; height: 240px; border-radius: 50%; background: var(--lime); left: 140px; top: 10px; }
+  .win img { position: absolute; display: block; }
+  .w-tube { height: 236px; left: 214px; top: 6px; transform: rotate(-8deg); filter: drop-shadow(0 12px 16px rgba(0,0,0,.25)); }
+  .w-ball { width: 104px; height: 104px; left: 268px; top: 146px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.22)); }
+  .w-card { width: 300px; left: 110px; top: 40px; transform: rotate(-6deg); filter: drop-shadow(0 16px 22px rgba(0,0,0,.25)); }
+
   /* step icons, 56 × 56 */
   .icon { width: 56px; height: 56px; border-radius: 50%; background: var(--lime); display: grid; place-items: center; }
   .icon svg { width: 28px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -125,6 +133,18 @@
   </div>
 
   <div class="prizes" data-out="palkinnot"><img src="prize-source.png" alt=""></div>
+
+  <!-- "Voitit!" mails (the user, 7.12.: "kuva siit pallotuubist ja pallosta, kymppikortil se kuva"):
+       the prize alone on the lime ball, as in the kymppikortti ad -->
+  <div class="win" data-out="voitto-tuubi">
+    <div class="blob"></div>
+    <img class="w-tube" src="prize-tuubi.png" alt="">
+    <img class="w-ball" src="prize-pallo.png" alt="">
+  </div>
+  <div class="win" data-out="voitto-kymppikortti">
+    <div class="blob"></div>
+    <img class="w-card" src="prize-kymppikortti.svg" alt="">
+  </div>
 
   <div class="icon" data-out="ikoni-liity"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></svg></div>
   <div class="icon" data-out="ikoni-kutsu"><svg viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" /></svg></div>

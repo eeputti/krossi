@@ -18,7 +18,7 @@ if (process.argv[2]) copyFileSync(process.argv[2], join(here, 'prize-source.png'
 if (!existsSync(join(here, 'prize-source.png'))) throw new Error('prize-source.png missing: pass the kymppikortti feed PNG');
 
 // ES modules need http, not file://
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const server = createServer(async (req, res) => {
   try {
     const path = join(repo, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -37,8 +37,11 @@ await page.goto(`http://localhost:${port}/krossi/web/scripts/mail-assets/boards.
 await page.waitForFunction('window.ready === true');
 await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
 await page.evaluate(() => { document.body.style.background = 'transparent'; });
+// ONLY=a,b renders just those boards and leaves the other PNGs untouched
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 for (const el of await page.$$('[data-out]')) {
   const name = await el.evaluate((e) => e.dataset.out);
+  if (only && !only.includes(name)) continue;
   await el.screenshot({ path: join(out, `${name}.png`), omitBackground: true });
   console.log(name);
 }

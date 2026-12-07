@@ -34,6 +34,7 @@ export const lotWord = (n: number) => (n === 1 ? "1 arpa" : `${n} arpaa`);
 // ── Blocks ───────────────────────────────────────────────────────────────────
 export type Block =
   | { t: "hero"; src: string; alt: string }
+  | { t: "prize"; src: string; alt: string }
   | { t: "title"; text: string }
   | { t: "text"; lines: string[] }
   | { t: "lots"; lots: number; note?: string }
@@ -78,6 +79,9 @@ function html(b: Block, ctx: Ctx): string {
   switch (b.t) {
     case "hero":
       return `<tr><td style="padding:0"><img src="${IMG}/${b.src}" width="520" alt="${e(b.alt)}" style="display:block;width:100%;max-width:520px;height:auto;border:0;background:${INK}"></td></tr>`;
+    // the won prize on the lime ball (voitto-*.png, 520 × 260, transparent): sits on the white card
+    case "prize":
+      return `<tr><td style="padding:18px 0 0"><img src="${IMG}/${b.src}" width="520" alt="${e(b.alt)}" style="display:block;width:100%;max-width:520px;height:auto;border:0"></td></tr>`;
     case "title":
       return pad(`<h1 style="margin:0;font-size:32px;line-height:1.08;font-weight:800;letter-spacing:-0.8px;color:${INK}">${e(b.text)}</h1>`, 26, 14);
     case "text":
@@ -145,7 +149,7 @@ function html(b: Block, ctx: Ctx): string {
 
 function text(b: Block, ctx: Ctx): string[] {
   switch (b.t) {
-    case "hero": return [];
+    case "hero": case "prize": return [];
     case "title": return [b.text, ""];
     case "text": return b.lines.flatMap((l) => [l, ""]);
     case "lots": return [`Sulla on ${lotWord(b.lots)} arvonnassa.`, ...(b.note ? [b.note] : []), ""];
@@ -379,6 +383,7 @@ export function winContent(prize: Prize, drawnAt: string | Date): Content {
       subject: "Voitit kymppikortin! 🏆",
       preheader: "Voitit Krossin arvonnan pääpalkinnon.",
       blocks: [
+        { t: "prize", src: "voitto-kymppikortti.png", alt: "Kymppikortti" },
         { t: "title", text: "Voitit kymppikortin! 🏆" },
         { t: "text", lines: [
           "Onnea! Voitit Krossin arvonnan pääpalkinnon: kymppikortin haluamaasi tennishalliin pääkaupunkiseudulla.",
@@ -393,10 +398,18 @@ export function winContent(prize: Prize, drawnAt: string | Date): Content {
     subject: "Voitit pallotuubin! 🎾",
     preheader: "Voitit Krossin arvonnassa pallotuubin.",
     blocks: [
+      { t: "prize", src: "voitto-tuubi.png", alt: "Pallotuubi ja tennispallo" },
       { t: "title", text: "Voitit pallotuubin! 🎾" },
       { t: "text", lines: [
-        "Onnea! Voitit Krossin arvonnassa pallotuubin.",
-        "Vastaa tähän viestiin ja kerro, haetko tuubin Helsingistä vai postitetaanko se sulle. Jos postitetaan, laita mukaan nimi ja osoite.",
+        "Onnea! Voitit Krossin arvonnassa pallotuubin. Saat sen kahdella tavalla:",
+      ] },
+      // no posting (the user, 7.12.): Eelis leaves the tube at a hall's desk, or MobilePay 10 € (arvonta §5–6)
+      { t: "rows", items: [
+        { icon: "ikoni-tuubi.png", head: "Hae hallista", sub: "Tuon tuubin sun nimellä Taliin, Taivallahteen, Meilahteen tai Esport Centeriin. Muustakin paikasta voidaan sopia." },
+        { icon: "ikoni-puhelin.png", head: "10 € MobilePaylla", sub: "Jos mikään halli ei sovi, laitan tuubin arvon sulle rahana." },
+      ] },
+      { t: "text", lines: [
+        "Vastaa tähän viestiin ja kerro, mistä haluat hakea tuubin. Jos haluat rahat, laita mukaan puhelinnumerosi.",
         `Vastaathan viimeistään ${by}, muuten arvomme tuubille uuden voittajan.`,
       ] },
       { t: "eelis", sign: "Onnea vielä kerran ja hyviä pelejä! Eelis" },
