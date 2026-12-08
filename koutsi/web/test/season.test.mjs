@@ -7,6 +7,7 @@ import {
   seasonDates, seasonName, seasonNudge, updateDraftGroup, breakDates, rangeLabel,
 } from '../src/domain/season.js';
 import { backend as demo, configureDemo } from '../src/api/demo/index.js';
+import { koutsiAddDays } from '../src/domain/core.js';
 
 const g = (id, day, time, memberIds, extra = {}) => ({ id, name: `Ryhmä ${id}`, level: '', day, time, durationMinutes: 60, memberIds, seasonId: 's1', ...extra });
 const st = (id, extra = {}) => ({ id, name: `Pelaaja ${id}`, isPlaceholder: false, ...extra });
@@ -164,7 +165,8 @@ test('demo: Muokkaa kautta moves the end and the calendar follows', async () => 
   configureDemo({ role: 'coach', latency: 0 });
   const s = await demo.coach.load('demo-coach');
   const season = s.seasons[0];
-  const later = '2026-12-31' > season.endsOn ? '2027-01-10' : season.endsOn;
+  // the demo season ends with its calendar, which moves with today: always push the end two weeks on
+  const later = koutsiAddDays(season.endsOn, 14);
   await demo.seasons.update(season.id, { endsOn: later });
   const g = s.groups.find((x) => x.name === 'Juniorit oranssi');
   await demo.groups.extendSeries(g.id, later, []);
