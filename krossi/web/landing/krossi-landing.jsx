@@ -704,7 +704,7 @@ function Clubs() {
         <div className="clubs-text">
           <h2>Hallille, seuralle tai{' '}<br />valmentajalle?</h2>
           <p>Krossi voi auttaa kokoamaan paikalliset pelaajat, tapahtumat ja ilmoitukset yhteen selkeään kanavaan.</p>
-          <a href="https://koutsi.krossi.app/yhteys" className="btn-outline btn-lg">Ota yhteyttä</a>
+          <a href="#tekija" className="btn-outline btn-lg">Ota yhteyttä</a>
         </div>
         <div className="clubs-deco" aria-hidden="true"><img src={BALL} alt="" /></div>
       </div>
@@ -778,7 +778,7 @@ function SmallFooter() {
       <nav>
         <a className="tl-foot-ig" href={INSTAGRAM_URL} target="_blank" rel="noopener"><InstagramGlyph size={17} />Instagram @krossi.app</a>
         <a href="https://koutsi.krossi.app">Valmentajille: Krossi Koutsi</a>
-        <a href="https://koutsi.krossi.app/yhteys">Ota yhteyttä</a>
+        <a href="#tekija">Ota yhteyttä</a>
         <a href="#" onClick={e => { e.preventDefault(); window.krossiOpenCookieSettings && window.krossiOpenCookieSettings(); }}>Evästeasetukset</a>
       </nav>
       <span>© 2026 Krossi</span>
