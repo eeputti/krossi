@@ -7,6 +7,7 @@ export const SUPABASE_URL = process.env.KROSSI_SUPABASE_URL || 'https://hhybjpgr
 export const SUPABASE_ANON_KEY = process.env.KROSSI_SUPABASE_ANON_KEY || 'sb_publishable_IKLRGbstMLfxKeXwBTavSA_UVYyMgTL';
 export const APP_ORIGIN = 'https://krossi.app';
 export const PRICE_LABEL = '8,99 €';
+export const INSTAGRAM_URL = 'https://www.instagram.com/krossi.app/';
 export const SUPPORT_EMAIL = 'eelispuro@gmail.com';
 
 // Launch (2026-12-04): Krossi is free and only finds tennis company — no court booking, no paywall.

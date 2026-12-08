@@ -308,6 +308,9 @@ document.addEventListener('submit', function (e) {
   .maker-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
   .maker-phone { display: inline-flex; align-items: center; gap: 9px; height: 50px; padding: 0 22px; border-radius: 999px; background: var(--dark); color: #fff; font-weight: 800; font-size: 1.05rem; text-decoration: none; letter-spacing: .01em; }
   .maker-phone svg { color: var(--lime); }
+  .maker-ig { display: inline-flex; align-items: center; gap: 9px; margin-top: 18px; color: var(--ink-2, #3a3a3a); text-decoration: none; font-size: 15px; font-weight: 600; }
+  .maker-ig b { color: var(--ink, #121212); font-weight: 800; }
+  .maker-ig:hover b { text-decoration: underline; }
   .maker-join { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 22px; border-radius: 999px; font-weight: 800; font-size: 1.02rem; text-decoration: none; }
   @media (max-width: 779px) {
     .maker-card { flex-direction: column; align-items: stretch; gap: 6px; }
@@ -658,6 +661,7 @@ document.addEventListener('submit', function (e) {
   .tl-foot nav { display: flex; flex-wrap: wrap; gap: 20px; }
   .tl-foot a { color: rgba(255,255,255,.8); text-decoration: none; }
   .tl-foot a:hover { color: #fff; }
+  .tl-foot-ig { display: inline-flex; align-items: center; gap: 7px; }
   @media (max-width: 760px) {
     .tl-step-list { grid-template-columns: 1fr; gap: 32px; }
     .tl-foot { flex-direction: column; align-items: flex-start; }

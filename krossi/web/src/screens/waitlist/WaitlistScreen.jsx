@@ -8,7 +8,7 @@ import { api } from '../../api/index.js';
 import { WAITLIST_REF_KEY, authStore } from '../../app/App.jsx';
 import { useAsync } from '../../app/hooks.js';
 import { navigate } from '../../app/router.js';
-import { LAUNCH_LABEL, WAITLIST_GOAL } from '../../lib/constants.js';
+import { INSTAGRAM_URL, LAUNCH_LABEL, WAITLIST_GOAL } from '../../lib/constants.js';
 import { Button, Icon, ProgressBar, TennisBall, Toggle, copyText, useShare, useToast } from '../../ui/index.js';
 
 const SHARE_TEXT = 'Liity Krossiin, löydetään tennisseuraa! Luo profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.';
@@ -114,6 +114,12 @@ export function WaitlistScreen() {
             label="Näytä kuvani etusivulla"
             hint={lot?.adult ? 'Ilman tätä pallossa on nimesi alkukirjain.' : 'Valittavissa, kun olet täyttänyt 18 vuotta.'}
           />
+        </div>
+
+        <div className="wl-card wl-card-light">
+          <h2 className="wl-card-title">Seuraa miten Krossi etenee</h2>
+          <p className="wl-card-sub">Instagramissa kerrotaan ensimmäisenä, kun Krossi aukeaa ja kuka voitti arvonnan.</p>
+          <Button as="a" href={INSTAGRAM_URL} target="_blank" rel="noopener" variant="dark" size="lg" block icon="instagram">Seuraa @krossi.app</Button>
         </div>
 
         <Button variant="outline" size="lg" block icon="edit" className="wl-edit" onClick={() => navigate('/pelaa/profiili/muokkaa')}>Muokkaa profiilia</Button>

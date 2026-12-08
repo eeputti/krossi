@@ -4,7 +4,7 @@ import { api } from '../../api/index.js';
 import { useAsync } from '../../app/hooks.js';
 import { navigate } from '../../app/router.js';
 import { useSession } from '../../app/session.jsx';
-import { SUPPORT_EMAIL } from '../../lib/constants.js';
+import { INSTAGRAM_URL, SUPPORT_EMAIL } from '../../lib/constants.js';
 import { Button, ErrorState, ListRow, Page, Skeleton, Toggle, TopBar, useConfirm, useToast } from '../../ui/index.js';
 import { InviteSheet } from '../shared/InviteSheet.jsx';
 import { LegalSheet } from '../shared/LegalSheet.jsx';
@@ -214,6 +214,7 @@ export function SettingsScreen() {
           <div className="list-group">
             <ListRow icon="eye-off" title="Estetyt profiilit" onClick={() => navigate('/pelaa/asetukset/estetyt')} />
             <ListRow icon="chat" title="Ota yhteyttä tukeen" subtitle="Vastaamme yleensä saman päivän aikana" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Krossi-tuki')}`} />
+            <ListRow icon="instagram" title="Seuraa Krossia Instagramissa" subtitle="@krossi.app" href={INSTAGRAM_URL} target="_blank" rel="noopener" />
             <ListRow icon="gift" title="Kutsu kaveri" subtitle="Jaa oma kutsulinkkisi" onClick={() => setInviteOpen(true)} />
           </div>
         </Group>
