@@ -45,15 +45,20 @@ test('"Miten treeni meni?" is asked once a session is over, and not again after 
   assert.equal(checkInCandidate(state, student(), new Set(['t1']), at('19:00')), null, 'not after dismissing it');
 });
 
-test('"Miten meni?" stays for a session when the mood logged after it names another session', () => {
+test('"Miten meni?" opens by itself at most once a week', () => {
   const morning = session('tA', today, '10:00');
   const evening = session('t1', today, '17:00');
   const state = { groups: [group], trainings: [morning, evening], students: [student()] };
-  // rated the morning session late in the evening: that answers the morning, not the evening
+  // rated the morning session: told how it goes this week, so the evening one isn't asked
   const ratedMorning = student({ moods: [{ id: 'm1', score: 4, at: at('18:45').toISOString(), trainingId: 'tA' }] });
-  assert.equal(checkInCandidate(state, ratedMorning, new Set(), at('19:00'))?.id, 't1');
+  assert.equal(checkInCandidate(state, ratedMorning, new Set(), at('19:00')), null);
   const ratedEvening = student({ moods: [{ id: 'm2', score: 5, at: at('18:45').toISOString(), trainingId: 't1' }] });
   assert.equal(checkInCandidate(state, ratedEvening, new Set(), at('19:00')), null);
+  // a mood 5 days before still counts as this week; one from a week ago doesn't
+  const fiveDays = new Date(`${koutsiAddDays(today, -5)}T12:00:00`).toISOString();
+  const weekAgo = new Date(`${koutsiAddDays(today, -7)}T12:00:00`).toISOString();
+  assert.equal(checkInCandidate(state, student({ moods: [{ id: 'm3', score: 3, at: fiveDays }] }), new Set(), at('19:00')), null);
+  assert.equal(checkInCandidate(state, student({ moods: [{ id: 'm4', score: 3, at: weekAgo }] }), new Set(), at('19:00'))?.id, 't1');
 });
 
 test('the calendar alert lists groups whose sessions run out within six weeks', () => {
