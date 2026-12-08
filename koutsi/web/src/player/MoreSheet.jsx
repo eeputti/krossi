@@ -15,6 +15,13 @@ export function groupsSubtitle(groups) {
   return groups.length === 1 ? names[0] : `${groups.length} ryhmää: ${names.join(', ')}`;
 }
 
+// "Valmentajan videot" only once a coach has shared one: the row promises what the page has
+export function exercisesSubtitle(videos = []) {
+  return videos.some((v) => v.addedBy !== 'player')
+    ? `${DRILL_COUNT} harjoitetta, valmentajan videot ja omat videosi`
+    : `${DRILL_COUNT} harjoitetta ja omat videosi`;
+}
+
 export function MoreSheet({ open, onClose, unread, onNotifications, onFeedback, onJoin, invoices = null }) {
   const { state } = useData();
   const me = state.students[0];
@@ -30,7 +37,7 @@ export function MoreSheet({ open, onClose, unread, onNotifications, onFeedback, 
         )}
         <ListRow icon="users" title="Ryhmäsi" subtitle={groupsSubtitle(groups)} onClick={() => go('/pelaaja/ryhma')} />
         <ListRow icon="plus" title="Liity ryhmään" subtitle={groups.length ? 'Liittymiskoodilla uuteen ryhmään' : 'Valmentajan antamalla liittymiskoodilla'} onClick={() => { onClose(); onJoin(); }} />
-        <ListRow icon="play" title="Harjoitteet ja videot" subtitle={`${DRILL_COUNT} harjoitetta, valmentajan videot ja omat videosi`} onClick={() => go('/pelaaja/harjoitteet')} />
+        <ListRow icon="play" title="Harjoitteet ja videot" subtitle={exercisesSubtitle(me.videos)} onClick={() => go('/pelaaja/harjoitteet')} />
         <ListRow icon="bell" title="Ilmoitukset" subtitle={unread ? `${unread} ${unread === 1 ? 'uusi' : 'uutta'}` : 'Ei uusia'}
           right={unread ? <span className="more-badge t-num">{unread > 9 ? '9+' : unread}</span> : undefined}
           onClick={() => { onClose(); onNotifications(); }} />

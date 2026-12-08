@@ -6,12 +6,14 @@
 // The parameters are read once, before signing in can send the page away, kept in
 // sessionStorage until the player app has opened, and removed from the address bar at once.
 // Skips are shared with the Home screen's check-in card; "asked" stops the pop-up from opening
-// by itself twice for the same session.
+// by itself twice for the same session, or more than once a week (8.12.2026).
 
 const PENDING_KEY = 'koutsi_pending_checkin';
 const PENDING_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const SKIP_KEY = (studentId) => `koutsi_checkin_skip_${studentId}`;
 const ASKED_KEY = (studentId) => `koutsi_checkin_asked_${studentId}`;
+const ASKED_AT_KEY = (studentId) => `koutsi_checkin_asked_at_${studentId}`;
+const WEEK_MS = 6 * 24 * 60 * 60 * 1000; // "once a week": not again within 6 days
 
 // `npm run dev:koutsi` → /demo/pelaaja?esikatsele=fiilis opens the pop-up in the demo by itself.
 export const previewCheckIn = process.env.NODE_ENV !== 'production'
@@ -64,7 +66,17 @@ export function markSkipped(studentId, trainingId) {
   return next;
 }
 
-export const wasAsked = (studentId, trainingId) => readSet(ASKED_KEY(studentId)).has(trainingId);
+/** Has the pop-up already opened by itself for this session, or for any session in the last 6 days? */
+export function wasAsked(studentId, trainingId, now = Date.now()) {
+  if (readSet(ASKED_KEY(studentId)).has(trainingId)) return true;
+  try {
+    const last = Number(localStorage.getItem(ASKED_AT_KEY(studentId)) || 0);
+    return now - last < WEEK_MS;
+  } catch {
+    return false;
+  }
+}
 export function markAsked(studentId, trainingId) {
   writeSet(ASKED_KEY(studentId), readSet(ASKED_KEY(studentId)).add(trainingId));
+  try { localStorage.setItem(ASKED_AT_KEY(studentId), String(Date.now())); } catch { /* private mode */ }
 }

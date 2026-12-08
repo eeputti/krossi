@@ -46,6 +46,8 @@ export function upcomingSessions(state, studentId, now = new Date()) {
 /**
  * The session to ask "Miten treeni meni?" about: the latest coach-run session that ended in
  * the last three days, that the player wasn't absent from, with no mood logged since it began.
+ * At most once a week (8.12.2026): a player who told how it goes in the 6 days before the session
+ * (or since) isn't asked — the same rule as the after-session e-mail (koutsi_queue_session_checkins).
  */
 export function checkInCandidate(state, student, dismissed = new Set(), now = new Date()) {
   const today = koutsiTodayStr();
@@ -64,7 +66,10 @@ export function checkInCandidate(state, student, dismissed = new Set(), now = ne
   if (!last) return null;
   // a mood names its session (training_id): rating a later session no longer answers this one
   const answered = (student.moods || []).some((m) => moodAnswers(m, last));
-  return answered ? null : last;
+  if (answered) return null;
+  const weekBefore = new Date(`${koutsiAddDays(last.date, -6)}T${last.time || '00:00'}:00`);
+  const toldThisWeek = (student.moods || []).some((m) => m.at && new Date(m.at) >= weekBefore);
+  return toldThisWeek ? null : last;
 }
 
 /** Themes the player's groups worked on, oldest first, one entry per week (titles merged). */
