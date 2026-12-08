@@ -13,6 +13,15 @@
 
 export const MAIL_ORIGIN = "https://krossi.app";
 const IMG = `${MAIL_ORIGIN}/krossi/static/mail`;
+export const INSTAGRAM_URL = "https://www.instagram.com/krossi.app/";
+export const INSTAGRAM_LABEL = "Seuraa Krossia Instagramissa";
+// Small "Seuraa Krossia Instagramissa @krossi.app" line at the foot of every Krossi mail.
+export function instagramFootHtml(ink: string, muted: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 14px"><tr>
+        <td style="padding:0 8px 0 0;vertical-align:middle"><a href="${INSTAGRAM_URL}" style="text-decoration:none"><img src="${IMG}/ikoni-instagram.png" width="22" height="22" alt="Instagram" style="display:block;border:0"></a></td>
+        <td style="vertical-align:middle;font-size:13px;line-height:1.4;color:${muted}"><a href="${INSTAGRAM_URL}" style="color:${muted};text-decoration:none">${INSTAGRAM_LABEL}</a> <a href="${INSTAGRAM_URL}" style="color:${ink};font-weight:800;text-decoration:none">@krossi.app</a></td>
+      </tr></table>`;
+}
 const INK = "#121212";
 const LIME = "#CFE414";
 const PALE = "#F3F8CC";
@@ -263,7 +272,8 @@ ${parts.join("\n")}
     </td></tr>
     <tr><td style="padding:24px 8px 0" align="center">
       <a href="${MAIL_ORIGIN}/pelaa" style="text-decoration:none"><img src="${IMG}/logo.png" width="98" height="30" alt="Krossi" style="display:block;border:0;margin:0 auto"></a>
-      <div style="font-size:14px;font-weight:700;color:${INK};margin:8px 0 10px">Oman tasoinen tennispelikaveri.</div>
+      <div style="font-size:14px;font-weight:700;color:${INK};margin:8px 0 12px">Oman tasoinen tennispelikaveri.</div>
+      ${instagramFootHtml(INK, MUTED)}
       <div style="font-size:12px;line-height:1.5;color:${MUTED}">${e(footer.reason)}${footLink}</div>
     </td></tr>
   </table>
@@ -284,6 +294,7 @@ ${parts.join("\n")}
     ...(m.outro ? ["", m.outro] : []),
     "",
     "—",
+    `${INSTAGRAM_LABEL}: ${INSTAGRAM_URL}`,
     footer.reason,
     ...(footer.link ? [`${footer.link.label}: ${footer.link.url}`] : []),
   ].filter((line, i, all) => line !== "" || all[i - 1] !== "").join("\n");

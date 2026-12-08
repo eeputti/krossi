@@ -14,6 +14,15 @@ export const LOT_GOAL = 100;
 export const PHONE_DISPLAY = "050 326 0441";
 export const PHONE_TEL = "+358503260441";
 const IMG = `${APP_ORIGIN}/krossi/static/mail`;
+// Same Instagram line as _shared/krossiMail.ts (this file stays self-contained).
+const INSTAGRAM_URL = "https://www.instagram.com/krossi.app/";
+const INSTAGRAM_LABEL = "Seuraa Krossia Instagramissa";
+function instagramFootHtml(ink: string, muted: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 14px"><tr>
+        <td style="padding:0 8px 0 0;vertical-align:middle"><a href="${INSTAGRAM_URL}" style="text-decoration:none"><img src="${IMG}/ikoni-instagram.png" width="22" height="22" alt="Instagram" style="display:block;border:0"></a></td>
+        <td style="vertical-align:middle;font-size:13px;line-height:1.4;color:${muted}"><a href="${INSTAGRAM_URL}" style="color:${muted};text-decoration:none">${INSTAGRAM_LABEL}</a> <a href="${INSTAGRAM_URL}" style="color:${ink};font-weight:800;text-decoration:none">@krossi.app</a></td>
+      </tr></table>`;
+}
 const INK = "#121212";
 const LIME = "#CFE414";
 const PALE = "#F3F8CC";
@@ -186,14 +195,15 @@ ${body}
     </td></tr>
     <tr><td style="padding:26px 8px 0" align="center">
       <a href="${APP_ORIGIN}" style="text-decoration:none"><img src="${IMG}/logo.png" width="98" height="30" alt="Krossi" style="display:block;border:0;margin:0 auto"></a>
-      <div style="font-size:14px;font-weight:700;color:${INK};margin:8px 0 10px">Oman tasoinen tennispelikaveri Helsingistä.</div>
+      <div style="font-size:14px;font-weight:700;color:${INK};margin:8px 0 12px">Oman tasoinen tennispelikaveri Helsingistä.</div>
+      ${instagramFootHtml(INK, MUTED)}
       <div style="font-size:13px;line-height:1.6;margin:0 0 12px"><a href="${APP_ORIGIN}" style="${footLink}">krossi.app</a>&nbsp;&nbsp;&nbsp;<a href="${APP_ORIGIN}/arvonta" style="${footLink}">Arvonnan säännöt</a>&nbsp;&nbsp;&nbsp;<a href="${APP_ORIGIN}/tietosuoja" style="${footLink}">Tietosuoja</a></div>
       <div style="font-size:12px;line-height:1.5;color:${MUTED}">${e(FOOTER)}<br><a href="${e(unsubUrl)}" style="color:${MUTED}">${UNSUB_LABEL}</a></div>
     </td></tr>
   </table>
 </td></tr></table>
 </body></html>`;
-  const plain = [...m.blocks.flatMap((b) => text(b, ctx)), "—", "Krossi, oman tasoinen tennispelikaveri Helsingistä. krossi.app", FOOTER, `${UNSUB_LABEL}: ${unsubUrl}`].join("\n");
+  const plain = [...m.blocks.flatMap((b) => text(b, ctx)), "—", "Krossi, oman tasoinen tennispelikaveri Helsingistä. krossi.app", `${INSTAGRAM_LABEL}: ${INSTAGRAM_URL}`, FOOTER, `${UNSUB_LABEL}: ${unsubUrl}`].join("\n");
   return { subject: m.subject, html: htmlDoc, text: plain };
 }
 
