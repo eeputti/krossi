@@ -519,8 +519,10 @@ function JoinPill({ slot = 0 }) {
 
 const FLOATERS = [
 // Sizes are the ball itself: tennisball.webp is cropped tight (the old PNG had 12 % empty margin on each side).
-  { x: 14, y: 22, s: 49, d: 0 }, { x: 80, y: 17, s: 33, d: 1.2 }, { x: 8, y: 70, s: 30, d: 2.1 },
-  { x: 88, y: 78, s: 55, d: .6 }, { x: 62, y: 84, s: 26, d: 1.7 }, { x: 34, y: 12, s: 21, d: 2.6 },
+// m = the place on a phone (x %, y px from the top): only the strip between the top bar and the title is
+// free of text there, so three small balls sit in it and the rest are hidden (index.html, max-width 640px).
+  { x: 14, y: 22, s: 49, d: 0, m: { x: 20, y: 82, s: 22 } }, { x: 80, y: 17, s: 33, d: 1.2, m: { x: 80, y: 84, s: 20 } }, { x: 8, y: 70, s: 30, d: 2.1 },
+  { x: 88, y: 78, s: 55, d: .6 }, { x: 62, y: 84, s: 26, d: 1.7 }, { x: 34, y: 12, s: 21, d: 2.6, m: { x: 50, y: 76, s: 26 } },
 ];
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
@@ -649,8 +651,8 @@ function WaitHero() {
     <section className="wl-hero" id="top">
       <header className="wl-top"><Wordmark dark size={26} /><TopAccount /></header>
       {FLOATERS.map((f, i) => (
-        <img key={i} className="wl-ball" src="assets/tennisball.webp" alt="" aria-hidden="true" decoding="async"
-          style={{ left: `${f.x}%`, top: `${f.y}%`, width: f.s, height: f.s, animationDelay: `${f.d}s` }} />
+        <img key={i} className={f.m ? 'wl-ball' : 'wl-ball wl-ball-wide'} src="assets/tennisball.webp" alt="" aria-hidden="true" decoding="async"
+          style={{ '--x': `${f.x}%`, '--y': `${f.y}%`, '--s': `${f.s}px`, ...(f.m ? { '--mx': `${f.m.x}%`, '--my': `${f.m.y}px`, '--ms': `${f.m.s}px` } : {}), animationDelay: `${f.d}s` }} />
       ))}
       <div className="wl-center">
         <h1 className="wl-title">Pelataanko?</h1>
@@ -662,8 +664,8 @@ function WaitHero() {
         ) : (
           <>
             <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
-            <PrizeCard />
             <JoinPill slot={0} />
+            <PrizeCard />
             <GoalMeter />
           </>
         )}
