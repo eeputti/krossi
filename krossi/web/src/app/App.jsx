@@ -234,11 +234,10 @@ function Gate() {
     );
   }
   if (session.needsOnboarding) return <OnboardingScreen />;
-  // Before the launch the app is locked: a finished profile is a place in the queue. Admins and
-  // the demo get in (session.isAdmin is null while it's still being checked).
+  // Before the launch the app is locked: a finished profile is a place in the queue. Only the demo
+  // gets in; the owner's own account sees the same queue as everyone else.
   if (isDemo && /[?&]jono\b/.test(window.location.search)) return <WaitlistScreen />; // preview: /demo?jono
-  if (!isDemo && !launched && session.isAdmin !== true) {
-    if (session.isAdmin == null) return <Splash />;
+  if (!isDemo && !launched) {
     // the queue screen's Muokkaa profiilia: own profile can be edited before the opening too
     if (route.name === 'profileEdit') return <ProfileEditScreen />;
     return <WaitlistScreen />;

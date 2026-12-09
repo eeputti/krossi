@@ -52,7 +52,6 @@ export function MoreSheet({ open, onClose, unread, onNotifications, onNotice, on
           <ListRow icon="chat" title="Anna palautetta" subtitle="Kerro, mikä toimii ja mikä ei"
             onClick={() => { track('lisaa.palaute'); onClose(); onFeedback(); }} />
         )}
-        {isAdmin && !acting && <ListRow icon="shield" title="Ylläpito" subtitle="Käyttäjät, palaute, käyttö" onClick={() => go('/valmentaja/yllapito', 'yllapito')} />}
       </div>
     </Sheet>
   );

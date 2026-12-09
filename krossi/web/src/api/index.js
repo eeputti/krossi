@@ -19,9 +19,9 @@ export function installBackend(impl, { demo = false, launch = false } = {}) {
   isLaunchDemo = demo && launch;
 }
 
-/** Whether court booking shows at all: switched on, an admin, or the full demo (not the launch demo). */
+/** Whether court booking shows at all: switched on, or the full demo (not the launch demo). */
 export function bookingShown(isAdmin) {
-  return BOOKING_ON || Boolean(isAdmin) || (isDemo && !isLaunchDemo);
+  return BOOKING_ON || (isDemo && !isLaunchDemo);
 }
 
 export { ApiError, loginError } from './errors.js';

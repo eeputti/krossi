@@ -29,6 +29,6 @@ test('booking shows in the full demo but not in the launch demo', () => {
   installBackend(backend, { demo: true, launch: true });
   assert.equal(isLaunchDemo, true);
   assert.equal(bookingShown(false), false);
-  assert.equal(bookingShown(true), true); // admins still see it
+  assert.equal(bookingShown(true), false); // admins see what players see
   installBackend(backend, { demo: true });
 });

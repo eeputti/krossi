@@ -60,23 +60,18 @@ function TabBar({ active, unread }) {
 }
 
 function SideNav({ active, unread }) {
-  const { profile, isAdmin } = useSession();
+  const { profile } = useSession();
   return (
     <aside className="sidenav on-dark court-lines">
       <Link to="/pelaa/koti" className="sidenav-logo" aria-label="Krossi — koti">Krossi</Link>
       <nav className="sidenav-links" aria-label="Päävalikko">
-        {TABS.filter((t) => t.id !== 'varaa' || BOOKING_ON || isAdmin).map((t) => (
+        {TABS.filter((t) => t.id !== 'varaa' || BOOKING_ON).map((t) => (
           <Link key={t.id} to={t.path} className={cx('sidenav-link', active === t.id && 'is-active')} aria-current={active === t.id ? 'page' : undefined} data-tour={`tab-${t.id}`}>
             <Icon name={tabIcon(t.icon, active === t.id)} size={20} />
             <span>{t.label}</span>
             {t.id === 'viestit' && unread > 0 && <span className="sidenav-badge">{unread > 9 ? '9+' : unread}</span>}
           </Link>
         ))}
-        {isAdmin && (
-          <Link to="/pelaa/yllapito" className={cx('sidenav-link sidenav-link-sub', active === 'yllapito' && 'is-active')} aria-current={active === 'yllapito' ? 'page' : undefined}>
-            <Icon name="shield" size={20} /><span>Ylläpito</span>
-          </Link>
-        )}
       </nav>
       {profile && (
         <Link to="/pelaa/profiili" className="sidenav-me">
