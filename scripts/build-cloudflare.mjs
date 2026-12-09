@@ -122,12 +122,20 @@ const koutsiWebFiles = [
     .map((file) => [join(KOUTSI_WEB_DIST, 'koutsi-uusi', file), join('koutsi-uusi', file)]),
 ];
 
+// React for the krossi.app landing page, served from our own domain instead of unpkg.com:
+// one connection less before the page becomes interactive, and no third party that can be slow or down.
+const vendorFiles = [
+  ['node_modules/react/umd/react.production.min.js', 'vendor/react.production.min.js'],
+  ['node_modules/react-dom/umd/react-dom.production.min.js', 'vendor/react-dom.production.min.js'],
+];
+
 const files = [
   ...publicFiles.map((file) => [file, file]),
   ...assetFiles.map((file) => [file, file]),
   ...krossiFiles,
   ...krossiStatic,
   ...koutsiWebFiles,
+  ...vendorFiles,
 ];
 for (const [source, published] of files) await copy(source, published);
 
