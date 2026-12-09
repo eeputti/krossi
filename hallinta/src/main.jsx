@@ -8,6 +8,7 @@ import { Mails, Overview, Sources, Waitlist } from './views.jsx';
 import { KoutsiBilling, KoutsiCoaches, KoutsiOverview, KoutsiPlans, KoutsiUsage } from './koutsi-views.jsx';
 import { KOUTSI_RANGES, summarizeKoutsi } from './koutsi.js';
 import { RANGES, fmtWhen, summarize } from './format.js';
+import { Draw, Feedback, Keys, KoutsiUsers, KrossiUsers } from './tools.jsx';
 
 function App() {
   const [state, setState] = useState({ phase: 'loading' });
@@ -90,6 +91,8 @@ const VIEWS = [
   { id: 'odotuslista', label: 'Odotuslista', icon: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.7 2.6 3 5.2', badge: true },
   { id: 'sahkopostit', label: 'Sähköpostit', icon: 'M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5 8.5-6.5' },
   { id: 'lahteet', label: 'Lähteet', icon: 'M5 19V11M10 19V5M15 19v-6M20 19V8' },
+  { id: 'arvonta', label: 'Arvonta', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3' },
+  { id: 'kayttajat', label: 'Käyttäjät', icon: 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.7-3.6 3.4-5.5 7-5.5s6.3 1.9 7 5.5' },
 ];
 const KOUTSI_VIEWS = [
   { id: 'koutsi-yleiskatsaus', label: 'Yleiskatsaus', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 4v3h6V4z' },
@@ -97,7 +100,12 @@ const KOUTSI_VIEWS = [
   { id: 'koutsi-kaytto', label: 'Käyttö', icon: 'M4 18l5-6 4 3 7-9M4 20h16' },
   { id: 'koutsi-tilaukset', label: 'Tilaukset ja avaimet', short: 'Tilaukset', icon: 'M14.5 9.5a4 4 0 1 0-3.4 3.9L14 17h2v2h2v2h3v-3l-6.6-6.6a4 4 0 0 0-.4-1.9zM8.5 8.5h.01' },
   { id: 'koutsi-laskutus', label: 'Laskutus', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
+  { id: 'koutsi-kayttajat', label: 'Käyttäjät', icon: 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.7-3.6 3.4-5.5 7-5.5s6.3 1.9 7 5.5' },
+  { id: 'koutsi-palaute', label: 'Palaute', icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5' },
+  { id: 'koutsi-avaimet', label: 'Avaimet', icon: 'M14.5 9.5a4 4 0 1 0-3.4 3.9L14 17h2v2h2v2h3v-3l-6.6-6.6a4 4 0 0 0-.4-1.9zM8.5 8.5h.01' },
 ];
+// Työkalut load their own data and have no time range.
+const TOOL_IDS = new Set(['arvonta', 'kayttajat', 'koutsi-kayttajat', 'koutsi-palaute', 'koutsi-avaimet']);
 const TITLES = Object.fromEntries([...VIEWS, ...KOUTSI_VIEWS].map((v) => [v.id, v.label]));
 const KOUTSI_IDS = new Set(KOUTSI_VIEWS.map((v) => v.id));
 
@@ -210,7 +218,7 @@ function Shell({ email }) {
             <h1>{TITLES[view]}</h1>
             <button type="button" className="h-btn h-btn-small h-only-phone" onClick={load} disabled={loading}>{loading ? '…' : 'Päivitä'}</button>
           </div>
-          <div className="h-filters">
+          {!TOOL_IDS.has(view) && <div className="h-filters">
             <div className="h-seg" role="group" aria-label="Aikaväli">
               {ranges.map((r) => (
                 <button key={r.value} type="button" className={shownRange === r.value ? 'is-on' : ''} aria-pressed={shownRange === r.value} onClick={() => setRange(r.value)}>
@@ -222,13 +230,18 @@ function Shell({ email }) {
               <input type="checkbox" checked={showOwn} onChange={(e) => setShowOwn(e.target.checked)} />
               <span>Omat testitilit mukaan</span>
             </label>
-          </div>
+          </div>}
         </header>
         <main className="h-main">
-          {!isKoutsi && error && <p className="h-error" role="alert">{error}</p>}
-          {isKoutsi && kerror && <p className="h-error" role="alert">{kerror}</p>}
-          {!isKoutsi && !s && !error && <p className="h-muted">Ladataan…</p>}
-          {isKoutsi && !ks && !kerror && <p className="h-muted">Ladataan…</p>}
+          {view === 'arvonta' && <Draw />}
+          {view === 'kayttajat' && <KrossiUsers />}
+          {view === 'koutsi-kayttajat' && <KoutsiUsers />}
+          {view === 'koutsi-palaute' && <Feedback />}
+          {view === 'koutsi-avaimet' && <Keys />}
+          {!TOOL_IDS.has(view) && !isKoutsi && error && <p className="h-error" role="alert">{error}</p>}
+          {!TOOL_IDS.has(view) && isKoutsi && kerror && <p className="h-error" role="alert">{kerror}</p>}
+          {!TOOL_IDS.has(view) && !isKoutsi && !s && !error && <p className="h-muted">Ladataan…</p>}
+          {!TOOL_IDS.has(view) && isKoutsi && !ks && !kerror && <p className="h-muted">Ladataan…</p>}
           {ks && view === 'koutsi-yleiskatsaus' && <KoutsiOverview k={ks} go={go} />}
           {ks && view === 'koutsi-valmentajat' && <KoutsiCoaches k={ks} />}
           {ks && view === 'koutsi-kaytto' && <KoutsiUsage k={ks} />}
