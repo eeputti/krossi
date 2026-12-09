@@ -393,3 +393,11 @@
 
 /* Koutsi junior notice (OnboardingScreen) */
 .auth-onb-junior-actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* "Tarkoititko …@gmail.com?" under the e-mail field on Luo tili (9.12.) */
+.auth-typo {
+  display: flex; flex-direction: column; gap: 10px; margin-top: -4px;
+  padding: 12px 14px; border: 2px solid var(--lime, #CFE414); border-radius: 16px; background: #fff;
+}
+.auth-typo p { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.auth-typo-btns { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -79,9 +79,12 @@ const PAGES = {
   ],
   // krossi.app landing (krossi/web/landing/index.html): the same move away from in-browser Babel.
   'krossi-landing': [
+    'krossi/web/src/lib/emailTypo.js', // → window.KrossiEmailTypo (the app imports the same module)
     'krossi/web/landing/krossi-landing.jsx',
   ],
 };
+
+const GLOBAL_NAMES = { 'krossi/web/src/lib/emailTypo.js': 'KrossiEmailTypo' };
 
 async function transform(file) {
   const source = await readFile(join(root, file), 'utf8');
@@ -96,6 +99,8 @@ async function transform(file) {
     bundle: false,
     minify: true,
     format: 'iife',
+    // ES modules shared with the bundled apps become one global object here.
+    ...(GLOBAL_NAMES[file] ? { globalName: GLOBAL_NAMES[file] } : {}),
     target: ['es2019', 'safari14'],
     legalComments: 'none',
   });

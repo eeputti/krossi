@@ -439,28 +439,43 @@ function AppleMark() {
   );
 }
 
+// A mistyped address (gmail.con, gmial.com) never gets a mail: before joining, the pill asks
+// "Tarkoititko …?" with one tap to fix it (krossi/web/src/lib/emailTypo.js, also in the app's sign-up).
+const EMAIL_TYPO = window.KrossiEmailTypo || { suggestEmail: () => null, isSurelyWrong: () => false };
+
 function JoinPill({ slot = 0 }) {
   const [email, setEmail] = React.useState(PRE_MOUNT.emails[slot] || '');
-  const [state, setState] = React.useState({ status: 'idle' }); // idle | sending | done | error
+  const [state, setState] = React.useState({ status: 'idle' }); // idle | sending | done | error | suggest
+  const okAsIs = React.useRef('');
   const valid = EMAIL_OK.test(email.trim());
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!valid || state.status === 'sending') { if (!valid) setState({ status: 'error', message: 'Tarkista sähköpostiosoite.' }); return; }
+  const join = async (address) => {
     setState({ status: 'sending' });
     try {
-      const r = await fetch(JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email_input: email.trim(), ref_input: refFromUrl() }) });
+      const r = await fetch(JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email_input: address, ref_input: refFromUrl() }) });
       const res = r.ok ? await r.json() : null;
-      if (!res || !res.code) throw new Error('join failed');
+      if (!res || !res.code) throw new Error(r.status === 400 ? 'typo' : 'join failed');
       // Meta Pixel Lead (for Instagram ads): only when the pixel is loaded = the visitor accepted cookies.
       // Nothing personal goes along, not even the e-mail address.
       try { if (window._krossiPixelLoaded && typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'odotuslista' }); } catch {}
-      try { sessionStorage.setItem(LANDING_EMAIL_KEY, email.trim()); } catch {}
+      try { sessionStorage.setItem(LANDING_EMAIL_KEY, address); } catch {}
       setState({ status: 'done' });
       window.location.assign(PROFILE_URL);
-    } catch {
-      setState({ status: 'error', message: 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
+    } catch (err) {
+      setState({ status: 'error', message: err && err.message === 'typo'
+        ? 'Tarkista sähköpostiosoite. Sen loppu näyttää kirjoitusvirheeltä.'
+        : 'Liittyminen ei onnistunut. Yritä hetken päästä uudelleen.' });
     }
   };
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!valid || state.status === 'sending') { if (!valid) setState({ status: 'error', message: 'Tarkista sähköpostiosoite.' }); return; }
+    const address = email.trim();
+    const fix = EMAIL_TYPO.suggestEmail(address);
+    if (fix && okAsIs.current !== address) { setState({ status: 'suggest', fix, sure: EMAIL_TYPO.isSurelyWrong(address) }); return; }
+    join(address);
+  };
+  const takeFix = () => { setEmail(state.fix); join(state.fix); };
+  const keepAsIs = () => { okAsIs.current = email.trim(); join(email.trim()); };
   React.useEffect(() => {
     if (PRE_MOUNT.pending === slot) { PRE_MOUNT.pending = -1; submit({ preventDefault() {} }); }
   }, []);
@@ -477,11 +492,20 @@ function JoinPill({ slot = 0 }) {
       <label className="wl-pill">
         <span className="sr-only">Sähköpostiosoite</span>
         <input type="email" inputMode="email" autoComplete="email" placeholder="Sähköpostisi" value={email}
-          onChange={(e) => { setEmail(e.target.value); if (state.status === 'error') setState({ status: 'idle' }); }} />
+          onChange={(e) => { setEmail(e.target.value); if (state.status === 'error' || state.status === 'suggest') setState({ status: 'idle' }); }} />
         <button type="submit" className="wl-send" aria-label="Luo profiili" disabled={state.status === 'sending'}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </label>
+      {state.status === 'suggest' && (
+        <div className="wl-typo" role="alert">
+          <p>Tarkoititko <strong>{state.fix}</strong>?</p>
+          <div className="wl-typo-btns">
+            <button type="button" className="wl-typo-yes" onClick={takeFix}>Kyllä, korjaa</button>
+            {!state.sure && <button type="button" className="wl-typo-no" onClick={keepAsIs}>Osoite on oikein</button>}
+          </div>
+        </div>
+      )}
       <div className="wl-oauth">
         <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=google`}><GoogleMark /><span>Jatka Googlella</span></a>
         <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=apple`}><AppleMark /><span>Jatka Applella</span></a>

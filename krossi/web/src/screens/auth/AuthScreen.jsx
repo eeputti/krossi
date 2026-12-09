@@ -9,6 +9,7 @@ import { LegalSheet } from '../shared/LegalSheet.jsx';
 import { useLaunched } from '../../app/hooks.js';
 import { AuthLayout, Wordmark } from './AuthHero.jsx';
 import { useInviter } from './useInviter.js';
+import { suggestEmail } from '../../lib/emailTypo.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,6 +51,9 @@ export function AuthScreen() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [sentTo, setSentTo] = useState(null);
+  // "Tarkoititko …@gmail.com?" before a new account is made with a mistyped address (9.12.)
+  const [typo, setTypo] = useState(null);
+  const okAsIs = useRef('');
   const [legal, setLegal] = useState({ open: false, doc: 'terms' });
   const emailRef = useRef(null);
   const pwRef = useRef(null);
@@ -91,12 +95,12 @@ export function AuthScreen() {
     if (next === 'reset') setTimeout(() => emailRef.current?.focus(), 60);
   };
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const submit = async (e, address) => {
+    e?.preventDefault();
     if (busy) return;
     setError('');
     setInfo('');
-    const mail = email.trim();
+    const mail = (address ?? email).trim();
     if (!EMAIL_RE.test(mail)) {
       setError(mail ? 'Tarkista sähköpostiosoite — siitä puuttuu jotain.' : 'Kirjoita sähköpostiosoitteesi.');
       emailRef.current?.focus();
@@ -112,6 +116,11 @@ export function AuthScreen() {
       pwRef.current?.focus();
       return;
     }
+    if (mode === 'register' && okAsIs.current !== mail) {
+      const fix = suggestEmail(mail);
+      if (fix) { setTypo(fix); return; }
+    }
+    setTypo(null);
     setBusy('form');
     try {
       if (mode === 'login') {
@@ -235,9 +244,18 @@ export function AuthScreen() {
                   spellCheck={false}
                   placeholder="nimi@esimerkki.fi"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); setTypo(null); }}
                 />
               </Field>
+              {typo && (
+                <div className="auth-typo" role="alert">
+                  <p>Tarkoititko <strong>{typo}</strong>?</p>
+                  <div className="auth-typo-btns">
+                    <Button type="button" size="sm" variant="lime" onClick={() => { okAsIs.current = typo; setEmail(typo); submit(null, typo); }}>Kyllä, korjaa</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => { okAsIs.current = email.trim(); submit(null); }}>Osoite on oikein</Button>
+                  </div>
+                </div>
+              )}
               {mode !== 'reset' && (
                 <Field
                   label="Salasana"
