@@ -11,6 +11,7 @@ import { useSession } from '../../app/session.jsx';
 import { AGE_RANGES, CITIES, CITIES_LAUNCH_FIRST, COMPETITION_CLASSES, LAUNCH_CITY, PLAY_STYLES, SKILL_LEVELS, isLaunched } from '../../lib/constants.js';
 import { firstName } from '../../lib/format.js';
 import { Avatar, Button, ChipSelect, Icon, Input, ProgressBar, Spinner, Toggle, confetti, useToast } from '../../ui/index.js';
+import { EmailSheet } from '../profile/EmailSheet.jsx';
 import { useInviter } from './useInviter.js';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -72,6 +73,38 @@ function KoutsiJuniorNotice({ onSignOut, signingOut }) {
   );
 }
 
+/**
+ * Sähköpostisi: a hand-typed address (e-mail sign-up, not Google / Apple) is shown big once, and the
+ * player confirms it or fixes it right here. A typo in the name part (eelis.pruo@…) can't be caught
+ * any other way without a confirmation mail, and sign-ups confirm themselves on purpose.
+ */
+function EmailCheck({ email, confirmed, onConfirm, onFix }) {
+  if (confirmed) {
+    return (
+      <div className="auth-onb-mail is-ok" role="status">
+        <span className="auth-onb-mail-tick" aria-hidden="true">
+          <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" /><path d="M15 27.5l7.5 7.5L38 19" /></svg>
+        </span>
+        <div className="auth-onb-mail-ok">
+          <strong>Hienoa, viestit tulevat perille!</strong>
+          <span className="auth-onb-mail-addr-sm">{email}</span>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="auth-onb-mail">
+      <p className="auth-onb-mail-lead">Lähetämme viestit osoitteeseen</p>
+      <p className="auth-onb-mail-addr">{email}</p>
+      <p className="auth-onb-mail-ask">Tarkistatko vielä, että osoite on oikein?</p>
+      <div className="auth-onb-mail-btns">
+        <Button variant="lime" size="lg" icon="check" onClick={onConfirm}>Kyllä, osoite on oikein</Button>
+        <Button variant="outline" size="lg" onClick={onFix}>Korjaa osoite</Button>
+      </div>
+    </div>
+  );
+}
+
 function Step({ n, title, hint, done, optional, flagged, stepRef, children }) {
   return (
     <section ref={stepRef} className={cx('auth-onb-step', done && 'is-done', flagged && 'is-flagged')} style={{ '--i': n }}>
@@ -118,9 +151,15 @@ export function OnboardingScreen() {
   const [face, setFace] = useState(() => Boolean(draft.face));
   const [avatar, setAvatar] = useState({ path: null, preview: existing?.avatarUrl || null, uploading: false });
   const [flagged, setFlagged] = useState(() => new Set());
+  // Sähköpostisi: only for accounts made with an e-mail + password, never for Koutsi's accounts
+  // (their address has been in use there already). Confirmed = this exact address was checked.
+  const [email, setEmail] = useState(user?.email || '');
+  const needsEmailCheck = Boolean(user?.signedUpWithEmail && email && !fromKoutsi);
+  const [emailOk, setEmailOk] = useState(() => Boolean(draft.emailOk && draft.emailOk === user?.email));
+  const [fixingEmail, setFixingEmail] = useState(false);
   const fileInput = useRef(null);
   const previewUrl = useRef(null);
-  const refs = { name: useRef(null), city: useRef(null), skill: useRef(null) };
+  const refs = { name: useRef(null), city: useRef(null), skill: useRef(null), email: useRef(null) };
 
   const { inviterName } = useInviter(authStore.get(INVITE_CODE_KEY));
 
@@ -128,8 +167,8 @@ export function OnboardingScreen() {
 
   useEffect(() => {
     if (!user?.id) return;
-    try { localStorage.setItem(draftKey(user.id), JSON.stringify({ name, age, skill, classes, styles, adult, face })); } catch { /* ignore */ }
-  }, [user?.id, name, age, skill, classes, styles, adult, face]);
+    try { localStorage.setItem(draftKey(user.id), JSON.stringify({ name, age, skill, classes, styles, adult, face, emailOk: emailOk ? email : '' })); } catch { /* ignore */ }
+  }, [user?.id, name, age, skill, classes, styles, adult, face, emailOk, email]);
 
   useEffect(() => {
     if (!fromKoutsi) return undefined;
@@ -141,9 +180,10 @@ export function OnboardingScreen() {
   // An exact age (Koutsi stores years) isn't one of our ranges: keep it as is and hide the picker.
   const exactAge = age && !AGE_VALUES.has(age);
 
-  const valid = { name: name.trim().length > 0, city: Boolean(city), skill: Boolean(skill) };
-  const missing = REQUIRED.filter((r) => !valid[r.key]);
-  const doneCount = REQUIRED.length - missing.length;
+  const valid = { name: name.trim().length > 0, city: Boolean(city), skill: Boolean(skill), email: emailOk };
+  const required = needsEmailCheck ? [...REQUIRED, { key: 'email', label: 'sähköpostin tarkistus' }] : REQUIRED;
+  const missing = required.filter((r) => !valid[r.key]);
+  const doneCount = required.length - missing.length;
   const isFlagged = (key) => flagged.has(key) && !valid[key];
 
   const input = useMemo(() => ({
@@ -264,8 +304,8 @@ export function OnboardingScreen() {
                 : 'Pari valintaa, niin löydät tasoisesi pelikaverit. Loput voit täyttää myöhemmin.'}
           </p>
           <div className="auth-onb-progress">
-            <ProgressBar value={doneCount / REQUIRED.length} tone="lime" label="Profiilin valmius" />
-            <span className="auth-onb-progress-label t-num">{doneCount}/{REQUIRED.length} valmiina</span>
+            <ProgressBar value={doneCount / required.length} tone="lime" label="Profiilin valmius" />
+            <span className="auth-onb-progress-label t-num">{doneCount}/{required.length} valmiina</span>
           </div>
         </div>
       </header>
@@ -374,11 +414,31 @@ export function OnboardingScreen() {
           </Step>
         )}
 
-        <p className="auth-onb-later" style={{ '--i': 8 }}>
+        {needsEmailCheck && (
+          <Step n={PRE_LAUNCH ? 7 : 6} title="Sähköpostisi" done={emailOk} flagged={isFlagged('email')} stepRef={refs.email}>
+            <EmailCheck
+              email={email}
+              confirmed={emailOk}
+              onConfirm={() => setEmailOk(true)}
+              onFix={() => setFixingEmail(true)}
+            />
+          </Step>
+        )}
+
+        <p className="auth-onb-later" style={{ '--i': 9 }}>
           <Icon name="sparkles" size={16} />
           <span>Pelivuorot, kätisyyden ja esittelyn voit lisätä myöhemmin profiilista — ei kiirettä.</span>
         </p>
       </main>
+
+      {needsEmailCheck && (
+        <EmailSheet
+          open={fixingEmail}
+          onClose={() => setFixingEmail(false)}
+          current={email}
+          onChanged={(next) => { setEmail(next); setEmailOk(true); }}
+        />
+      )}
 
       <div className="auth-onb-cta">
         <div className="auth-onb-cta-inner">

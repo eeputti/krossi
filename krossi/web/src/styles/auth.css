@@ -322,6 +322,42 @@
 .auth-onb-classes { margin-top: 14px; padding: 14px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px dashed var(--line-strong); }
 .auth-onb-sublabel { margin-bottom: 10px; font-size: 13px; font-weight: 750; color: var(--ink-2); }
 
+/* Sähköpostisi: the hand-typed address big, then a drawn tick when it is confirmed */
+.auth-onb-mail-lead { font-size: 14px; color: var(--muted); }
+.auth-onb-mail-addr {
+  margin-top: 4px; font-size: clamp(21px, 6.2vw, 28px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.2;
+  color: var(--ink); overflow-wrap: anywhere;
+}
+.auth-onb-mail-ask { margin-top: 14px; font-size: 15px; font-weight: 650; color: var(--ink-2); }
+.auth-onb-mail-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.auth-onb-mail-btns .btn { flex: 1 1 auto; }
+.auth-onb-mail.is-ok {
+  display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--r-lg);
+  background: var(--lime-100); animation: auth-mail-in 420ms var(--ease-out) both;
+}
+@keyframes auth-mail-in { from { transform: scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.auth-onb-mail-tick {
+  position: relative; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--lime); animation: auth-tick-pop 560ms var(--ease-spring) both;
+}
+.auth-onb-mail-tick::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--lime);
+  animation: auth-tick-ring 900ms var(--ease-out) 200ms both;
+}
+.auth-onb-mail-tick svg { width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.auth-onb-mail-tick circle { stroke: none; }
+.auth-onb-mail-tick path { stroke-dasharray: 36; stroke-dashoffset: 36; animation: auth-tick-draw 420ms var(--ease-out) 260ms forwards; }
+@keyframes auth-tick-pop { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
+@keyframes auth-tick-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes auth-tick-draw { to { stroke-dashoffset: 0; } }
+.auth-onb-mail-ok { min-width: 0; display: flex; flex-direction: column; gap: 2px; animation: auth-mail-in 420ms var(--ease-out) 380ms both; }
+.auth-onb-mail-ok strong { font-size: 16px; font-weight: 800; color: var(--ink); }
+.auth-onb-mail-addr-sm { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-onb-mail.is-ok, .auth-onb-mail-tick, .auth-onb-mail-tick::after, .auth-onb-mail-ok { animation: none; }
+  .auth-onb-mail-tick path { animation: none; stroke-dashoffset: 0; }
+}
+
 .auth-onb-later { display: flex; align-items: center; gap: 10px; padding: 18px 6px 4px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
 .auth-onb-later svg { color: var(--green-600); }
 

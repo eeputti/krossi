@@ -12,7 +12,10 @@ function mapSession(session) {
   // `name` lets onboarding prefill the name Google / Apple already gave us.
   const name = String(meta.full_name || meta.name || meta.display_name || '').trim() || null;
   // bookingProfile: the booking site's quick account (a name only) — onboarding treats it as new.
-  return { user: { id: session.user.id, email: session.user.email ?? null, name, bookingProfile: meta.krossi_booking_profile === true } };
+  // signedUpWithEmail: the account was made with an e-mail + password (not Google / Apple), so the
+  // address was typed by hand and onboarding asks the player to check it once.
+  const signedUpWithEmail = (session.user.app_metadata?.provider || 'email') === 'email';
+  return { user: { id: session.user.id, email: session.user.email ?? null, name, bookingProfile: meta.krossi_booking_profile === true, signedUpWithEmail } };
 }
 
 export async function getSession() {
