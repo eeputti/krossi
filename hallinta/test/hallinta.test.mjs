@@ -60,6 +60,21 @@ test('person mails: sent so far and the next one', () => {
   assert.equal(nextMail({ ...data.people[1], unsubscribedAt: '2026-12-09T00:00:00Z' }), null);
 });
 
+test('mail opens and clicks: counted per person, shown per mail', () => {
+  const withEvents = { people: [
+    { ...data.people[2], mails: mails({ welcome: { status: 'sent', sentAt: '2026-12-08T10:05:00Z', openedAt: '2026-12-08T11:00:00Z', clickedAt: '2026-12-08T11:01:00Z' } }) },
+    { ...data.people[0], mails: mails({ nudge: { status: 'sent', sentAt: '2026-12-09T09:00:00Z', openedAt: '2026-12-09T09:30:00Z' } }) },
+  ], accounts: [] };
+  const s = summarize(withEvents, { now: NOW });
+  const welcome = s.mails.find((m) => m.key === 'welcome');
+  assert.equal(welcome.opened, 1);
+  assert.equal(welcome.clicked, 1);
+  const nudge = s.mails.find((m) => m.key === 'nudge');
+  assert.deepEqual([nudge.opened, nudge.clicked], [1, 0]);
+  const [m] = sentMails(withEvents.people[0]);
+  assert.equal(m.openedAt, '2026-12-08T11:00:00Z');
+});
+
 test('formatting', () => {
   assert.equal(fmtWhen('2026-12-09T12:05:00Z'), '9.12. klo 14.05');
   assert.equal(pct(1, 3), '33 %');

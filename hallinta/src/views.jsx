@@ -108,6 +108,8 @@ export function Mails({ s }) {
                 <th>{MAIL_STATE_LABELS.waiting}</th>
                 <th>{MAIL_STATE_LABELS.skipped}</th>
                 <th>{MAIL_STATE_LABELS.failed}</th>
+                <th>Avattu</th>
+                <th>Klikattu</th>
               </tr>
             </thead>
             <tbody>
@@ -118,6 +120,8 @@ export function Mails({ s }) {
                   <td className="h-num">{m.counts.waiting + m.counts.sending}</td>
                   <td className="h-num h-muted">{m.counts.skipped}</td>
                   <td className={`h-num${m.counts.failed ? ' h-bad' : ' h-muted'}`}>{m.counts.failed}</td>
+                  <td className="h-num">{m.opened}</td>
+                  <td className="h-num">{m.clicked}</td>
                 </tr>
               ))}
             </tbody>
@@ -125,6 +129,7 @@ export function Mails({ s }) {
         </div>
       </div>
       <p className="h-small h-muted">Luvut koskevat valitun aikavälin osoitteita. Sait arpasi! ja kutsumuistutus lähtevät vain profiilin tehneille. Kenelle mikin viesti on lähtenyt, näkyy Odotuslistassa jokaisen kohdalla.</p>
+      <p className="h-small h-muted">Avattu ja Klikattu = montako ihmistä on avannut viestin tai klikannut sen linkkiä. Avausluku on yläraja, koska esimerkiksi iPhone avaa viestit itse taustalla. Klikkaus on luotettavampi. Luvut alkavat kertyä vasta seurannan käyttöönoton jälkeen lähteneistä viesteistä.</p>
     </div>
   );
 }
@@ -188,7 +193,13 @@ function PersonRow({ p, account }) {
       </div>
       <div className="h-row-mails">
         {sent.length === 0 && <span className="h-muted">Ei vielä viestejä</span>}
-        {sent.map((m) => <span key={m.label} className="h-mail is-sent">{m.label}, {fmtWhen(m.sentAt)}</span>)}
+        {sent.map((m) => (
+          <span key={m.label} className="h-mail is-sent">
+            {m.label}, {fmtWhen(m.sentAt)}
+            {m.openedAt && <>, avattu {fmtWhen(m.openedAt)}</>}
+            {m.clickedAt && <>, klikattu {fmtWhen(m.clickedAt)}</>}
+          </span>
+        ))}
         {next && <span className="h-mail">Seuraavaksi: {next.label} ({next.when})</span>}
       </div>
     </li>

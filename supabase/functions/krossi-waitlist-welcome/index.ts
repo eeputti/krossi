@@ -100,12 +100,22 @@ async function listTotal(): Promise<number | null> {
   return typeof data === "number" ? data : null;
 }
 
-async function send(apiKey: string, from: string, to: string, kind: Kind, inviteCode: string, unsubToken: string, total: number | null, profileToken = ""): Promise<boolean> {
+// Resend tags (the webhook krossi-resend-webhook reads them to match opens/clicks to a waitlist row).
+// Mail kind -> tag value; ASCII letters, numbers, _ and - only.
+const TAG_KIND: Record<Kind, string> = {
+  welcome: "welcome", reminder: "reminder", profile_nudge: "nudge", xmas: "xmas", lastcall: "lastcall", launch: "launch",
+};
+
+async function send(apiKey: string, from: string, to: string, kind: Kind, inviteCode: string, unsubToken: string, total: number | null, profileToken = "", waitlistId: number | null = null): Promise<boolean> {
   const lots = kind === "launch" || kind === "welcome" || kind === "lastcall" ? await lotsOf(inviteCode) : 0;
-  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken, total, lots, profileToken), unsubToken);
+  const tags = waitlistId === null ? undefined : [
+    { name: "waitlist_id", value: String(waitlistId) },
+    { name: "kind", value: TAG_KIND[kind] },
+  ];
+  return sendMail(apiKey, from, to, renderMail(kind, inviteCode, unsubToken, total, lots, profileToken), unsubToken, tags);
 }
 
-async function sendMail(apiKey: string, from: string, to: string, mail: Mail, unsubToken: string): Promise<boolean> {
+async function sendMail(apiKey: string, from: string, to: string, mail: Mail, unsubToken: string, tags?: { name: string; value: string }[]): Promise<boolean> {
   try {
     const response = await fetch(RESEND_URL, {
       method: "POST",
@@ -113,6 +123,7 @@ async function sendMail(apiKey: string, from: string, to: string, mail: Mail, un
       body: JSON.stringify({
         from, to: [to], reply_to: [replyTo()], subject: mail.subject, html: mail.html, text: mail.text,
         headers: { "List-Unsubscribe": `<${UNSUB_BASE}${unsubToken}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+        ...(tags ? { tags } : {}),
       }),
     });
     if (!response.ok) console.error("krossi-waitlist-welcome: send rejected", response.status, await response.text().catch(() => ""));
@@ -377,7 +388,7 @@ Deno.serve(async (request) => {
       await admin.from("krossi_waitlist").update({ lastcall_status: "skipped" }).eq("id", row.id);
       continue;
     }
-    if (await send(apiKey, from, row.email, kind, row.invite_code, row.unsub_token, total, row.profile_token ?? "")) {
+    if (await send(apiKey, from, row.email, kind, row.invite_code, row.unsub_token, total, row.profile_token ?? "", row.id)) {
       const now = new Date().toISOString();
       await admin.from("krossi_waitlist").update({
         [`${col}_status`]: "sent", [`${col}_sent_at`]: now,

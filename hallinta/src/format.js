@@ -123,11 +123,16 @@ export function summarize(data, { range = 'all', showOwn = false, now = Date.now
 
   const mails = MAILS.map((m) => {
     const counts = { sent: 0, waiting: 0, sending: 0, skipped: 0, failed: 0 };
+    let opened = 0;
+    let clicked = 0;
     for (const p of people) {
       if (m.onlyProfiles && p.stage !== 'profile') continue; // these come only after a finished profile
-      counts[mailState(p.mails?.[m.key]?.status)] += 1;
+      const mail = p.mails?.[m.key];
+      counts[mailState(mail?.status)] += 1;
+      if (mail?.openedAt) opened += 1; // people, not events; an upper bound (Apple opens mails itself)
+      if (mail?.clickedAt) clicked += 1;
     }
-    return { ...m, counts };
+    return { ...m, counts, opened, clicked };
   });
 
   const bySource = new Map();
@@ -146,7 +151,7 @@ export function summarize(data, { range = 'all', showOwn = false, now = Date.now
 /** The mails a person has already received, newest last: [{ label, sentAt }]. */
 export function sentMails(person) {
   return MAILS
-    .map((m) => ({ label: m.label, sentAt: person.mails?.[m.key]?.sentAt, state: mailState(person.mails?.[m.key]?.status) }))
+    .map((m) => ({ label: m.label, sentAt: person.mails?.[m.key]?.sentAt, openedAt: person.mails?.[m.key]?.openedAt, clickedAt: person.mails?.[m.key]?.clickedAt, state: mailState(person.mails?.[m.key]?.status) }))
     .filter((m) => m.state === 'sent' && m.sentAt)
     .sort((a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt));
 }
