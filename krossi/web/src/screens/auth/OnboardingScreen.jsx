@@ -381,7 +381,7 @@ export function OnboardingScreen() {
         </Step>
 
         {PRE_LAUNCH && (
-          <Step n={6} title="Pallomeri krossi.app-etusivulla" optional hint="Etusivulla näkyy pallo jokaisesta mukana olevasta pelaajasta. Ei nimeä, vain kuva tai alkukirjain." done={adult}>
+          <Step n={6} title="Pallomeri krossi.app-etusivulla" optional hint="Etusivulla näkyy pallo jokaisesta mukana olevasta pelaajasta. Ei nimeä, vain kuva tai alkukirjain. Pallomeri poistuu todennäköisesti, kun 100 pelaajaa on täynnä." done={adult}>
             <Toggle
               checked={adult}
               onChange={(v) => { setAdult(v); if (!v) setFace(false); }}
