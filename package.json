@@ -16,7 +16,10 @@
     "test:krossi": "node --test \"krossi/web/test/*.test.mjs\"",
     "build:koutsi": "node koutsi/web/build.mjs",
     "dev:koutsi": "node koutsi/web/dev.mjs",
-    "test:koutsi": "node --test \"koutsi/web/test/*.test.mjs\""
+    "test:koutsi": "node --test \"koutsi/web/test/*.test.mjs\"",
+    "build:hallinta": "node hallinta/build.mjs",
+    "test:hallinta": "node --test \"hallinta/test/*.test.mjs\"",
+    "deploy:hallinta": "npm run build:hallinta && wrangler deploy -c hallinta/wrangler.jsonc"
   },
   "devDependencies": {
     "esbuild": "^0.25.9",

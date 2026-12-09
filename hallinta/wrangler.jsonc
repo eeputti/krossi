@@ -1,0 +1,21 @@
+{
+  // krossi.app/hallinta — the owner's admin page, its own worker so the Krossi/Koutsi worker
+  // ("krossi", ../wrangler.jsonc) is never rebuilt for it. Deploy: npm run deploy:hallinta
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "krossi-hallinta",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-24",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "krossi.app/hallinta*", "zone_name": "krossi.app" },
+    { "pattern": "www.krossi.app/hallinta*", "zone_name": "krossi.app" },
+    { "pattern": "hallinta.krossi.app", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": true
+  }
+}
