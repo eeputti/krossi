@@ -11,7 +11,19 @@ import { navigate } from '../../app/router.js';
 import { INSTAGRAM_URL, LAUNCH_LABEL, WAITLIST_GOAL } from '../../lib/constants.js';
 import { Button, Icon, ProgressBar, TennisBall, Toggle, copyText, useShare, useToast } from '../../ui/index.js';
 
-const SHARE_TEXT = 'Liity Krossiin, löydetään tennisseuraa! Luo profiili, niin olet mukana arvonnassa. Krossi aukeaa Helsingissä 7.1.';
+// One personal message to the friend the player already plays with: the game first, the draw second.
+// Nothing here that /arvonta does not promise (a finished profile = a lot, for the friend too).
+const SHARE_TEXT = 'Moi! Pelataanko tennistä? Liityin Krossiin, joka löytää oman tasoista peliseuraa Helsingistä. Se on ilmainen ja aukeaa 7.1. Tee profiili tästä linkistä, niin ollaan molemmat mukana arvonnassa (kymppikortti halliin + 10 pallotuubia):';
+
+// Same mark as InviteSheet's, in the button's own ink so it reads on lime.
+function WhatsAppMark({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" />
+      <path fill="var(--lime)" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.6.1l-.9 1.1c-.2.2-.3.2-.6.1a7.6 7.6 0 0 1-3.8-3.3c-.3-.5.3-.5.8-1.6.1-.2 0-.3 0-.5l-.9-2.1c-.2-.5-.5-.5-.6-.5h-.6a1 1 0 0 0-.8.4 3.2 3.2 0 0 0-1 2.4 5.6 5.6 0 0 0 1.2 3c.1.2 2 3 4.8 4.2 1.8.8 2.5.8 3.4.7.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3Z" />
+    </svg>
+  );
+}
 
 export function WaitlistScreen() {
   const toast = useToast();
@@ -36,6 +48,7 @@ export function WaitlistScreen() {
   }, []);
 
   const link = lot?.code ? `https://krossi.app/?ref=${encodeURIComponent(lot.code)}` : null;
+  const waHref = link ? `https://wa.me/?text=${encodeURIComponent(`${SHARE_TEXT} ${link}`)}` : undefined;
 
   const setTicks = async (next) => {
     if (!lot || saving) return;
@@ -86,9 +99,15 @@ export function WaitlistScreen() {
             <span>/ {WAITLIST_GOAL} pelaajaa mukana</span>
           </div>
           <ProgressBar value={count == null ? 0 : count / WAITLIST_GOAL} label="Pelaajia mukana" />
-          <p className="wl-card-text"><strong>Kutsu kaveri:</strong> jokainen kaveri, joka tekee profiilin sinun linkilläsi, on sinulle yksi arpa lisää.</p>
-          <Button variant="lime" size="lg" block icon="share" disabled={!link}
-            onClick={() => shareLink({ title: 'Krossi', text: SHARE_TEXT, url: link })}>Kutsu kaveri</Button>
+          <h2 className="wl-ask">Kenen kanssa pelaat yleensä?</h2>
+          <p className="wl-card-text">Laita hänelle linkki. <strong>Saat yhden arvan lisää jokaisesta kaverista</strong>, joka tekee profiilin sinun linkilläsi, ja kaveri saa oman arpansa.</p>
+          <Button as="a" href={waHref} target="_blank" rel="noopener noreferrer" variant="lime" size="lg" block
+            aria-disabled={!link} className={link ? 'wl-wa' : 'wl-wa wl-off'}>
+            <WhatsAppMark />
+            Lähetä WhatsAppilla
+          </Button>
+          <Button variant="outline" size="lg" block icon="share" className="wl-edit" disabled={!link}
+            onClick={() => shareLink({ title: 'Krossi', text: SHARE_TEXT, url: link })}>Jaa muualla</Button>
           <button type="button" className="wl-link" onClick={copy} disabled={!link}>
             <Icon name={copied ? 'check' : 'copy'} size={15} />
             <span className="truncate">{copied ? 'Linkki kopioitu!' : link ? link.replace(/^https:\/\//, '') : 'Ladataan linkkiä…'}</span>

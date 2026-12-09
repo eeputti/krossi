@@ -31,7 +31,7 @@
   <a class="logo" href="/"><img src="assets/krossi-ball.png" alt="" />Krossi</a>
   <div id="ok">
     <h1>Sun kutsulinkki</h1>
-    <p>Jokainen kaveri, joka tekee profiilin tällä linkillä, on sulle yksi arpa.</p>
+    <p>Kenen kanssa pelaat yleensä? Laita hänelle tämä. Jokainen kaveri, joka tekee profiilin tällä linkillä, on sulle yksi arpa lisää, ja kaveri saa oman arpansa.</p>
     <div class="link" id="link"></div>
     <button id="copy" type="button">Kopioi linkki</button>
     <button id="share" type="button" hidden>Jaa</button>
@@ -51,7 +51,7 @@
     return;
   }
   var url = 'https://krossi.app/?ref=' + code;
-  var text = 'Moi! Liityin Krossiin. Se löytää oman tasoisen tennispelikaverin, ja aukeaa Helsingissä 7.1. Liity sinäkin ilmaiseksi ja tee profiili: ' + url;
+  var text = 'Moi! Pelataanko tennistä? Liityin Krossiin, joka löytää oman tasoista peliseuraa Helsingistä. Se on ilmainen ja aukeaa 7.1. Tee profiili tästä linkistä, niin ollaan molemmat mukana arvonnassa (kymppikortti halliin + 10 pallotuubia): ' + url;
   document.getElementById('link').textContent = url.replace('https://', '');
   document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
   var btn = document.getElementById('copy');
