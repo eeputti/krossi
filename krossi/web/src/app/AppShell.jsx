@@ -72,7 +72,11 @@ function SideNav({ active, unread }) {
             {t.id === 'viestit' && unread > 0 && <span className="sidenav-badge">{unread > 9 ? '9+' : unread}</span>}
           </Link>
         ))}
-        {isAdmin && <Link to="/pelaa/yllapito" className="sidenav-link sidenav-link-sub"><Icon name="shield" size={20} /><span>Ylläpito</span></Link>}
+        {isAdmin && (
+          <Link to="/pelaa/yllapito" className={cx('sidenav-link sidenav-link-sub', active === 'yllapito' && 'is-active')} aria-current={active === 'yllapito' ? 'page' : undefined}>
+            <Icon name="shield" size={20} /><span>Ylläpito</span>
+          </Link>
+        )}
       </nav>
       {profile && (
         <Link to="/pelaa/profiili" className="sidenav-me">
@@ -139,7 +143,7 @@ export function AppShell() {
   return (
     <div className={cx('shell', isDemo && 'has-demo-banner', hideChrome && 'no-chrome')}>
       {isDemo && <DemoBanner />}
-      {isDesktop && <SideNav active={activeTab} unread={unread} />}
+      {isDesktop && <SideNav active={pageMatch?.name === 'admin' ? 'yllapito' : activeTab} unread={unread} />}
       <div className="shell-main">
         <div key={pageKey} className={cx('shell-page', pageMatch?.name && `shell-page-${pageMatch.name}`, transition)}>
           {renderScreen(pageMatch, { query: pageQuery })}
