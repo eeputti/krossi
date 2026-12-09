@@ -19,6 +19,23 @@ export function Overview({ s, range, go }) {
         <Stat label="Tili ilman lomaketta" value={f.extraAccounts} note={f.extraAccounts ? `${f.extraProfiles} profiilia` : ''} quiet />
       </section>
 
+      {s.bounced.length > 0 && (
+        <section className="v-card v-wide">
+          <header className="v-card-head">
+            <h2>Posti ei mene perille <span className="h-count">{s.bounced.length}</span></h2>
+          </header>
+          <ul className="v-mini">
+            {s.bounced.map((p) => (
+              <li key={p.id}>
+                <Email email={p.email} />
+                <span className="h-small h-muted">Posti palautui {fmtWhen(p.bouncedAt)}, liittyi {fmtWhen(p.joinedAt)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="h-small h-muted">Yleensä kirjoitusvirhe osoitteessa, esimerkiksi gmail.con. Korjaa osoite krossi_waitlist-riviin tai kysy ihmiseltä uusi.</p>
+        </section>
+      )}
+
       <section className="v-card v-wide">
         <header className="v-card-head">
           <h2>Uudet sähköpostit päivittäin</h2>
@@ -182,6 +199,7 @@ function PersonRow({ p, account }) {
         {p.name && <span className="h-name">{p.name}</span>}
         {p.own && <span className="h-tag">Oma testitili</span>}
         {p.unsubscribedAt && <span className="h-tag h-tag-warn">Ei halua viestejä</span>}
+        {p.bouncedAt && <span className="h-tag h-tag-bad">Posti palautui</span>}
       </div>
       <div className="h-row-meta">
         <span>Liittyi {fmtWhen(p.joinedAt)}</span>

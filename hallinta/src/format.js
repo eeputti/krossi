@@ -145,7 +145,10 @@ export function summarize(data, { range = 'all', showOwn = false, now = Date.now
   }
   const sources = [...bySource.values()].sort((a, b) => b.emails - a.emails || a.source.localeCompare(b.source));
 
-  return { people, funnel, emailOnly, accountNoProfile, done, extraNoProfile, extraDone, mails, sources };
+  // addresses whose mail bounced: all time, own test accounts left out, newest first
+  const bounced = (data?.people || []).filter((p) => p.bouncedAt && !p.own).sort((a, b) => Date.parse(b.bouncedAt) - Date.parse(a.bouncedAt));
+
+  return { people, bounced, funnel, emailOnly, accountNoProfile, done, extraNoProfile, extraDone, mails, sources };
 }
 
 /** The mails a person has already received, newest last: [{ label, sentAt }]. */

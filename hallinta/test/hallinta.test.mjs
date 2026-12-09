@@ -75,6 +75,17 @@ test('mail opens and clicks: counted per person, shown per mail', () => {
   assert.equal(m.openedAt, '2026-12-08T11:00:00Z');
 });
 
+test('bounced addresses: newest first, own accounts left out, range does not hide them', () => {
+  const b = { people: [
+    { ...data.people[1], bouncedAt: '2026-12-06T10:00:00Z' },
+    { ...data.people[0], bouncedAt: '2026-12-09T10:00:00Z' },
+    { ...data.people[3], bouncedAt: '2026-12-09T11:00:00Z' }, // own
+    data.people[2],
+  ], accounts: [] };
+  const s = summarize(b, { range: '7d', now: NOW });
+  assert.deepEqual(s.bounced.map((p) => p.id), [1, 2]);
+});
+
 test('formatting', () => {
   assert.equal(fmtWhen('2026-12-09T12:05:00Z'), '9.12. klo 14.05');
   assert.equal(pct(1, 3), '33 %');
