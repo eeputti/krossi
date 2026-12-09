@@ -85,8 +85,8 @@ document.addEventListener('submit', function (e) {
 </script>
 
 <link rel="icon" type="image/png" href="assets/krossi-ball.png" />
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous" defer></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous" defer></script>
+<script src="vendor/react.production.min.js" defer></script>
+<script src="vendor/react-dom.production.min.js" defer></script>
 <style>
   /* Same look as the player app (krossi/web/src/styles/tokens.css): flat and high-contrast on
      white — neutral greys, near-black for dark surfaces, lime as the one accent, borders and
@@ -261,7 +261,7 @@ document.addEventListener('submit', function (e) {
   .trust-light .eyebrow-light { color: var(--ink); }
   .trust.trust-light p { color: var(--muted); }
   .closing-photo {
-    background: url('assets/clay-court-left.jpg');
+    background: url('assets/clay-court-left.webp');
     background-size: cover; background-position: center;
     color: #fff;
     padding: clamp(54px,9vw,116px) 22px;
@@ -675,7 +675,7 @@ document.addEventListener('submit', function (e) {
   .wl-me { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--lime); color: #121212; text-decoration: none; box-shadow: 0 0 0 3px var(--lime); overflow: hidden; }
   .wl-me b { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
   .wl-me img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-  .wl-ball { position: absolute; z-index: 1; transform: translate(-50%, -50%); filter: drop-shadow(0 12px 14px rgba(0,0,0,.18)); animation: wl-float 6s ease-in-out infinite; pointer-events: none; }
+  .wl-ball { position: absolute; z-index: 1; transform: translate(-50%, -50%); animation: wl-float 6s ease-in-out infinite; pointer-events: none; }
   @keyframes wl-float { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -14px; rotate: 12deg; } }
   @media (prefers-reduced-motion: reduce) { .wl-ball { animation: none; } }
   .wl-center { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 16px 28px; gap: 16px; }
@@ -759,7 +759,7 @@ document.addEventListener('submit', function (e) {
   .mini-label-icon { display: flex; align-items: center; gap: 7px; }
   .mini-label-ic { width: 22px; height: 22px; border-radius: 50%; background: var(--lime); color: #121212; display: inline-flex; align-items: center; justify-content: center; }
   @media (max-width: 779px) { .feat-card .feat-body { order: -1; } }
-  .wl-end.closing-photo { background: url('assets/clay-court-left.jpg') center / cover no-repeat; color: #fff; aspect-ratio: auto; padding: clamp(80px, 12vw, 140px) 16px; }
+  .wl-end.closing-photo { background: url('assets/clay-court-left.webp') center / cover no-repeat; color: #fff; aspect-ratio: auto; padding: clamp(80px, 12vw, 140px) 16px; }
   .wl-end.closing-photo h2, .wl-end.closing-photo > p { color: #fff; text-shadow: 0 2px 14px rgba(20,6,2,0.45); }
   .wl-end .wl-note { color: #fff; }
   .wl-end .wl-share { border-color: #fff; color: #fff; }
