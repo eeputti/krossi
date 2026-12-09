@@ -40,6 +40,9 @@ function resolve(pathname) {
   if (pathname.startsWith('/assets/')) return join(repo, pathname);
   if (pathname === '/lib/cookie-consent.js') return join(repo, 'lib/cookie-consent.js');
   if (pathname === '/dist/krossi-landing.js') return join(repo, 'dist/krossi-landing.js');
+  // The landing page's React: scripts/build-cloudflare.mjs stages the same two files under /vendor/.
+  if (pathname === '/vendor/react.production.min.js') return join(repo, 'node_modules/react/umd/react.production.min.js');
+  if (pathname === '/vendor/react-dom.production.min.js') return join(repo, 'node_modules/react-dom/umd/react-dom.production.min.js');
   if (pathname === '/' || pathname === '/index.html') return join(here, 'landing/index.html');
   if (pathname === '/arvonta') return join(here, 'landing/arvonta.html');
   if (pathname === '/tietosuoja') return join(here, 'landing/tietosuoja.html');
