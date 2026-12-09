@@ -120,10 +120,10 @@ function MiniAvatar({ initial, hue, size = 30 }) {
 }
 
 // ── feature mini-visuals ────────────────────────────────
-function FeatureShot({ src, sticker, stickerIcon, stickerTone = 'lime' }) {
+function FeatureShot({ src, width, height, sticker, stickerIcon, stickerTone = 'lime' }) {
   return (
     <div className="fm fm-shot">
-      <img src={src} alt="" />
+      <img src={src} alt="" width={width} height={height} loading="lazy" decoding="async" />
       {sticker && (
         <span className={`fm-sticker fm-sticker-${stickerTone}`}>
           {stickerIcon && <LandIcon name={stickerIcon} size={13} />}
@@ -518,8 +518,9 @@ function JoinPill({ slot = 0 }) {
 }
 
 const FLOATERS = [
-  { x: 14, y: 22, s: 64, d: 0 }, { x: 80, y: 17, s: 44, d: 1.2 }, { x: 8, y: 70, s: 40, d: 2.1 },
-  { x: 88, y: 78, s: 72, d: .6 }, { x: 62, y: 84, s: 34, d: 1.7 }, { x: 34, y: 12, s: 28, d: 2.6 },
+// Sizes are the ball itself: tennisball.webp is cropped tight (the old PNG had 12 % empty margin on each side).
+  { x: 14, y: 22, s: 49, d: 0 }, { x: 80, y: 17, s: 33, d: 1.2 }, { x: 8, y: 70, s: 30, d: 2.1 },
+  { x: 88, y: 78, s: 55, d: .6 }, { x: 62, y: 84, s: 26, d: 1.7 }, { x: 34, y: 12, s: 21, d: 2.6 },
 ];
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
@@ -648,7 +649,7 @@ function WaitHero() {
     <section className="wl-hero" id="top">
       <header className="wl-top"><Wordmark dark size={26} /><TopAccount /></header>
       {FLOATERS.map((f, i) => (
-        <img key={i} className="wl-ball" src="assets/tennisball.png" alt="" aria-hidden="true"
+        <img key={i} className="wl-ball" src="assets/tennisball.webp" alt="" aria-hidden="true" decoding="async"
           style={{ left: `${f.x}%`, top: `${f.y}%`, width: f.s, height: f.s, animationDelay: `${f.d}s` }} />
       ))}
       <div className="wl-center">
@@ -675,7 +676,7 @@ const FEATURES = [
   {
     n: '01', side: 'left', kind: 'shot', title: 'Löydä pelikavereita',
     body: 'Löydä oman tasoisesi peliseura läheltä.',
-    media: <FeatureShot src="assets/loyda-pelikavereita.png" sticker="Pelaa nyt" stickerIcon="bolt" />,
+    media: <FeatureShot src="assets/loyda-pelikavereita.webp" width={880} height={1190} sticker="Pelaa nyt" stickerIcon="bolt" />,
   },
   {
     n: '02', side: 'right', kind: 'ui', title: 'Pelataanko?',
@@ -685,7 +686,7 @@ const FEATURES = [
   {
     n: '03', side: 'left', kind: 'shot', title: 'Pelikaverit ja viestit',
     body: 'Lähetä pelipyyntö ja sopikaa loput chatissa.',
-    media: <FeatureShot src="assets/sovi-pelit-helposti.png" />,
+    media: <FeatureShot src="assets/sovi-pelit-helposti.webp" width={880} height={1006} />,
   },
   {
     n: '04', side: 'right', kind: 'ui', title: 'Putket, merkit ja koosteet',
@@ -730,7 +731,7 @@ function Clubs() {
           <p>Krossi voi auttaa kokoamaan paikalliset pelaajat, tapahtumat ja ilmoitukset yhteen selkeään kanavaan.</p>
           <a href="#tekija" className="btn-outline btn-lg">Ota yhteyttä</a>
         </div>
-        <div className="clubs-deco" aria-hidden="true"><img src={BALL} alt="" /></div>
+        <div className="clubs-deco" aria-hidden="true"><img src={BALL} alt="" width="800" height="800" loading="lazy" decoding="async" /></div>
       </div>
     </section>
   );
