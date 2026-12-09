@@ -78,3 +78,14 @@ test('worker routing', () => {
   assert.deepEqual(route(new URL('https://krossi.app/hallintaxyz')), { redirect: 'https://krossi.app/hallinta' });
   assert.deepEqual(route(new URL('https://www.krossi.app/hallinta')), { redirect: 'https://krossi.app/hallinta' });
 });
+
+test('dailySeries: every Helsinki day in the range, profiles apart from the rest', async () => {
+  const { dailySeries, dayKey, dayLabel } = await import('../src/format.js');
+  const s = summarize(data, { range: 'campaign', now: NOW });
+  const days = dailySeries(s.people, 'campaign', NOW);
+  assert.deepEqual(days.map((d) => d.day), ['2026-12-08', '2026-12-09']);
+  assert.deepEqual(days.map((d) => [d.profile, d.rest]), [[1, 0], [0, 1]]);
+  assert.equal(dayKey('2026-12-08T22:30:00Z'), '2026-12-09'); // 00.30 Helsinki
+  assert.equal(dayLabel('2026-12-09'), '9.12.');
+  assert.equal(dailySeries([], 'all', NOW).length, 1);
+});

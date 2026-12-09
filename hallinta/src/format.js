@@ -140,7 +140,7 @@ export function summarize(data, { range = 'all', showOwn = false, now = Date.now
   }
   const sources = [...bySource.values()].sort((a, b) => b.emails - a.emails || a.source.localeCompare(b.source));
 
-  return { funnel, emailOnly, accountNoProfile, done, extraNoProfile, extraDone, mails, sources };
+  return { people, funnel, emailOnly, accountNoProfile, done, extraNoProfile, extraDone, mails, sources };
 }
 
 /** The mails a person has already received, newest last: [{ label, sentAt }]. */
@@ -157,4 +157,45 @@ export function nextMail(person) {
   const order = person.stage === 'profile' ? MAILS : MAILS.filter((m) => !m.onlyProfiles);
   const next = order.find((m) => ['waiting', 'sending'].includes(mailState(person.mails?.[m.key]?.status)));
   return next ? { label: next.label, when: next.when } : null;
+}
+
+const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Helsinki', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Helsinki calendar day of an instant: '2026-12-09'. */
+export function dayKey(msOrIso) {
+  const t = typeof msOrIso === 'number' ? msOrIso : Date.parse(msOrIso || '');
+  return Number.isFinite(t) ? dayKeyFmt.format(new Date(t)) : '';
+}
+
+/** '2026-12-09' -> '9.12.' */
+export function dayLabel(key) {
+  const [, m, d] = String(key).split('-').map(Number);
+  return `${d}.${m}.`;
+}
+
+const MAX_DAYS = 90;
+
+/**
+ * New addresses per Helsinki day in the range, split into finished profiles and the rest:
+ * [{ day, profile, rest }], oldest first, every day present (zeros included).
+ */
+export function dailySeries(people, range, now = Date.now()) {
+  const start = rangeStart(range, now);
+  const firstJoin = Math.min(...people.map((p) => Date.parse(p.joinedAt)).filter(Number.isFinite));
+  let from = start != null ? start : firstJoin;
+  if (!Number.isFinite(from)) from = now;
+  from = Math.max(from, now - (MAX_DAYS - 1) * DAY);
+  const days = [];
+  // step in 12 h pieces so DST changes never skip or repeat a Helsinki day
+  for (let t = from; dayKey(t) <= dayKey(now); t += DAY / 2) {
+    const k = dayKey(t);
+    if (days[days.length - 1]?.day !== k) days.push({ day: k, profile: 0, rest: 0 });
+  }
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  for (const p of people) {
+    const d = byDay.get(dayKey(p.joinedAt));
+    if (!d) continue;
+    if (p.stage === 'profile') d.profile += 1; else d.rest += 1;
+  }
+  return days;
 }
