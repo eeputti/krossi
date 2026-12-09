@@ -86,7 +86,7 @@ export function SessionProvider({ children }) {
       paid: !PAYWALL_ON || Boolean(profile?.paidAt),
       isAdmin,
       eventCities,
-      canCreateEvents: Boolean(isAdmin) || eventCities.length > 0,
+      canCreateEvents: eventCities.length > 0,
       // No profile yet, or a profile Krossi Koutsi created (shared table) without Krossi player data.
       needsOnboarding: Boolean(user && !loading && !profileError && (!profile || profile.isKrossiPlayer === false)),
       refreshProfile,

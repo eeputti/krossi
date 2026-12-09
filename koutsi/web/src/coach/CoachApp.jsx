@@ -147,12 +147,10 @@ function CoachShell() {
   // the simpler Koutsi (demo): Korvaustunnit instead of the drill bank, Lähetetyt and Laskutus
   const extraLinks = lite() ? [
     { to: '/valmentaja/korvaustunnit', label: 'Korvaustunnit', icon: 'repeat', pages: ['makeups'] },
-    ...(isAdmin ? [{ to: '/valmentaja/yllapito', label: 'Ylläpito', icon: 'shield', pages: ['admin'] }] : []),
   ] : [
     { to: '/valmentaja/harjoitteet', label: state.sendsReady ? 'Harjoitteet ja videot' : 'Harjoitepankki', icon: 'book', pages: ['exercises', 'exercise'] },
     ...(state.sendsReady ? [{ to: '/valmentaja/lahetetyt', label: 'Lähetetyt', icon: 'send', pages: ['sent'] }] : []),
     ...(billingOn ? [{ to: '/valmentaja/laskutus', label: 'Laskutus', icon: 'euro', pages: ['billing'] }] : []),
-    ...(isAdmin ? [{ to: '/valmentaja/yllapito', label: 'Ylläpito', icon: 'shield', pages: ['admin'] }] : []),
   ];
   return (
     <>

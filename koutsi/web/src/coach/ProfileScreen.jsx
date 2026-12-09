@@ -88,7 +88,7 @@ function BillingRows() {
 
 export function ProfileScreen() {
   const { state } = useData();
-  const { uid, isAdmin } = useCoach();
+  const { uid } = useCoach();
   const [sheet, setSheet] = useState(null);
   const c = state.coach;
   // "Uusi kausi" any time, not only when Koti's card shows up near the season's end
@@ -134,7 +134,6 @@ export function ProfileScreen() {
             <ListRow icon="list" title="Lisää monta kerralla" subtitle="Ryhmät ja pelaajat listasta" onClick={() => setSheet('bulk')} />
             <ListRow icon="calendar" title="Lähetä vuosisuunnitelma" subtitle="Usean ryhmän teemat Excelistä" onClick={() => setSheet('plan')} />
             <ListRow icon="play" title="Katso esittely" subtitle="Mitä on missäkin, puolessa minuutissa" onClick={() => replayIntro()} />
-            {isAdmin && <ListRow icon="shield" title="Ylläpito" subtitle="Käyttäjät, palaute, vuosisuunnitelmat" onClick={() => navigate('/valmentaja/yllapito')} />}
           </div>
         </section>
         <BillingRows />
