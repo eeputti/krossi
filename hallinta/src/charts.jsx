@@ -10,11 +10,11 @@ export const SERIES = [
   { key: 'rest', label: 'Ei vielä profiilia', color: 'var(--s-rest)' },
 ];
 
-export function Legend() {
+export function Legend({ labels = {} }) {
   return (
     <div className="c-legend">
       {SERIES.map((s) => (
-        <span key={s.key}><i style={{ background: s.color }} />{s.label}</span>
+        <span key={s.key}><i style={{ background: s.color }} />{labels[s.key] || s.label}</span>
       ))}
     </div>
   );
@@ -50,7 +50,9 @@ function useWidth(fallback) {
   return [ref, w];
 }
 
-export function DailyChart({ days }) {
+export function DailyChart({ days, labels = {}, title = 'Uudet sähköpostit päivittäin', noun = 'sähköpostia' }) {
+  const lp = labels.profile || 'Valmis profiili';
+  const lr = labels.rest || 'Ei vielä profiilia';
   const [hover, setHover] = useState(null);
   const [ref, W] = useWidth(720);
   const H = W < 500 ? 180 : 220;
@@ -68,7 +70,7 @@ export function DailyChart({ days }) {
   return (
     <figure className="c-figure">
       <div className="c-plot" ref={ref} onMouseLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Uudet sähköpostit päivittäin, yhteensä ${total}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}, yhteensä ${total}`}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'c-base' : 'c-grid'} />
@@ -92,7 +94,7 @@ export function DailyChart({ days }) {
                 )}
                 <rect
                   x={pad.l + slot * i} y={pad.t} width={slot} height={plotH} fill="transparent"
-                  tabIndex={0} aria-label={`${dayLabel(d.day)}: ${d.profile + d.rest} sähköpostia, ${d.profile} profiilia`}
+                  tabIndex={0} aria-label={`${dayLabel(d.day)}: ${d.profile + d.rest} ${noun}, ${lp} ${d.profile}, ${lr} ${d.rest}`}
                   onMouseEnter={() => setHover({ d, cx })} onFocus={() => setHover({ d, cx })} onBlur={() => setHover(null)}
                 />
               </g>
@@ -103,12 +105,12 @@ export function DailyChart({ days }) {
         {hover && (
           <div className="c-tip" style={{ left: `${(hover.cx / W) * 100}%` }}>
             <strong>{dayLabel(hover.d.day)}</strong>
-            <span><i style={{ background: 'var(--s-rest)' }} />Ei vielä profiilia {hover.d.rest}</span>
-            <span><i style={{ background: 'var(--s-profile)' }} />Valmis profiili {hover.d.profile}</span>
+            <span><i style={{ background: 'var(--s-rest)' }} />{lr} {hover.d.rest}</span>
+            <span><i style={{ background: 'var(--s-profile)' }} />{lp} {hover.d.profile}</span>
           </div>
         )}
       </div>
-      <Legend />
+      <Legend labels={labels} />
     </figure>
   );
 }
@@ -144,5 +146,25 @@ export function SourceChart({ sources }) {
       </ul>
       <Legend />
     </figure>
+  );
+}
+
+/** Plain horizontal bars, one hue (the ink), for a few labelled counts: [{ key, label, n }]. */
+export function CountBars({ rows, unit = '' }) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  return (
+    <ul className="c-hbars">
+      {rows.map((r) => (
+        <li key={r.key} aria-label={`${r.label}: ${r.n}${unit}`}>
+          <span className="c-hlabel">{r.label}</span>
+          <span className="c-htrack">
+            <span className="c-hbar" style={{ width: `${(r.n / max) * 100}%` }}>
+              <span className="c-hseg is-plain" style={{ flexGrow: 1 }} />
+            </span>
+            <span className="c-hval">{r.n}{unit}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

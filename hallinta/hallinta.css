@@ -78,7 +78,6 @@ button { font: inherit; color: inherit; }
 .h-side-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
 .h-side-link.is-on { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .h-side-link.is-on::before { content: ""; position: absolute; left: -16px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--lime); }
-.h-side-link.is-soon { color: rgba(255, 255, 255, 0.4); }
 .h-side-link em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 700; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 2px 8px; }
 .nav-badge { margin-left: auto; min-width: 22px; height: 22px; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: 12px; display: grid; place-items: center; padding: 0 6px; }
 .h-side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 10px 0; color: rgba(255, 255, 255, 0.6); }
@@ -110,6 +109,7 @@ button { font: inherit; color: inherit; }
 .v-grid > .h-funnel, .v-grid > .v-wide { grid-column: 1 / -1; }
 .v-stack { display: flex; flex-direction: column; gap: 14px; }
 .v-card { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 18px rgba(0, 0, 0, 0.04); min-width: 0; }
+.v-pad { padding: 16px 20px 0; margin-bottom: 0; }
 .v-flush { padding: 4px 20px; }
 .v-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .v-link { border: 0; background: none; padding: 0; font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: underline; }
@@ -184,6 +184,8 @@ button { font: inherit; color: inherit; }
 .c-hseg { display: block; height: 100%; flex-basis: 0; min-width: 3px; }
 .c-hseg.is-profile { background: var(--s-profile); }
 .c-hseg.is-rest { background: var(--s-rest); }
+.c-hseg.is-plain { background: var(--ink-2); }
+.h-table th.h-left, .h-table td.h-left { text-align: left; }
 .c-hbar > .c-hseg:last-child { border-radius: 0 4px 4px 0; }
 .c-hval { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -204,10 +206,11 @@ button { font: inherit; color: inherit; }
   .h-stat { padding: 14px 16px; }
   .h-stat-value { font-size: 28px; }
   .v-card { padding: 16px; }
+  .v-pad { padding: 14px 16px 0; }
   .v-flush { padding: 2px 16px; }
   .c-hbars li { grid-template-columns: 1fr; gap: 4px; }
   .h-tabbar {
-    display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
     background: var(--ink); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   }
   .h-tab-link {

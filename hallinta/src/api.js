@@ -40,3 +40,9 @@ export async function krossiData() {
   if (error) throw new Error('Tietoja ei voitu ladata. Yritä hetken päästä uudelleen.');
   return data;
 }
+
+export async function koutsiData() {
+  const { data, error } = await db.rpc('koutsi_hallinta_data');
+  if (error) throw new Error('Koutsin tietoja ei voitu ladata. Yritä hetken päästä uudelleen.');
+  return data;
+}

@@ -3,8 +3,10 @@
 
 import { createRoot } from 'react-dom/client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { currentSession, db, isAdmin, krossiData, signIn, signOutHere } from './api.js';
+import { currentSession, db, isAdmin, koutsiData, krossiData, signIn, signOutHere } from './api.js';
 import { Mails, Overview, Sources, Waitlist } from './views.jsx';
+import { KoutsiBilling, KoutsiCoaches, KoutsiOverview, KoutsiPlans, KoutsiUsage } from './koutsi-views.jsx';
+import { KOUTSI_RANGES, summarizeKoutsi } from './koutsi.js';
 import { RANGES, fmtWhen, summarize } from './format.js';
 
 function App() {
@@ -89,7 +91,15 @@ const VIEWS = [
   { id: 'sahkopostit', label: 'Sähköpostit', icon: 'M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5 8.5-6.5' },
   { id: 'lahteet', label: 'Lähteet', icon: 'M5 19V11M10 19V5M15 19v-6M20 19V8' },
 ];
-const TITLES = Object.fromEntries(VIEWS.map((v) => [v.id, v.label]));
+const KOUTSI_VIEWS = [
+  { id: 'koutsi-yleiskatsaus', label: 'Yleiskatsaus', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 4v3h6V4z' },
+  { id: 'koutsi-valmentajat', label: 'Valmentajat', icon: 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 20c.7-3.6 3.4-5.5 7-5.5s6.3 1.9 7 5.5' },
+  { id: 'koutsi-kaytto', label: 'Käyttö', icon: 'M4 18l5-6 4 3 7-9M4 20h16' },
+  { id: 'koutsi-tilaukset', label: 'Tilaukset ja avaimet', short: 'Tilaukset', icon: 'M14.5 9.5a4 4 0 1 0-3.4 3.9L14 17h2v2h2v2h3v-3l-6.6-6.6a4 4 0 0 0-.4-1.9zM8.5 8.5h.01' },
+  { id: 'koutsi-laskutus', label: 'Laskutus', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
+];
+const TITLES = Object.fromEntries([...VIEWS, ...KOUTSI_VIEWS].map((v) => [v.id, v.label]));
+const KOUTSI_IDS = new Set(KOUTSI_VIEWS.map((v) => v.id));
 
 function viewFromHash() {
   const id = window.location.hash.replace(/^#/, '');
@@ -107,6 +117,8 @@ function Icon({ d }) {
 function Shell({ email }) {
   const [view, setView] = useState(viewFromHash);
   const [data, setData] = useState(null);
+  const [kdata, setKdata] = useState(null);
+  const [kerror, setKerror] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [range, setRange] = useState('all');
@@ -115,13 +127,11 @@ function Shell({ email }) {
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    try {
-      setData(await krossiData());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    setKerror('');
+    const [k, c] = await Promise.allSettled([krossiData(), koutsiData()]);
+    if (k.status === 'fulfilled') setData(k.value); else setError(k.reason.message);
+    if (c.status === 'fulfilled') setKdata(c.value); else setKerror(c.reason.message);
+    setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -133,12 +143,16 @@ function Shell({ email }) {
 
   const go = (id) => { window.location.hash = id; };
   const s = useMemo(() => (data ? summarize(data, { range, showOwn }) : null), [data, range, showOwn]);
+  const ks = useMemo(() => (kdata ? summarizeKoutsi(kdata, { range, showOwn }) : null), [kdata, range, showOwn]);
+  const isKoutsi = KOUTSI_IDS.has(view);
+  const ranges = isKoutsi ? KOUTSI_RANGES : RANGES;
+  const shownRange = isKoutsi && range === 'campaign' ? '30d' : range;
   const badge = s ? s.emailOnly.length + s.accountNoProfile.length : 0;
 
-  const nav = (cls) => VIEWS.map((v) => (
+  const nav = (cls, list = VIEWS) => list.map((v) => (
     <a key={v.id} href={`#${v.id}`} className={`${cls}${view === v.id ? ' is-on' : ''}`} aria-current={view === v.id ? 'page' : undefined}>
       <Icon d={v.icon} />
-      <span>{v.label}</span>
+      <span>{cls.includes('tab') ? (v.short || v.label) : v.label}</span>
       {v.badge && badge > 0 && <b className="nav-badge">{badge}</b>}
     </a>
   ));
@@ -150,10 +164,7 @@ function Shell({ email }) {
         <div className="h-side-group">Krossi</div>
         <nav className="h-side-nav" aria-label="Krossi">{nav('h-side-link')}</nav>
         <div className="h-side-group">Koutsi</div>
-        <span className="h-side-link is-soon">
-          <Icon d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM5.6 6.3c3 2.6 3 8.8 0 11.4M18.4 6.3c-3 2.6-3 8.8 0 11.4" />
-          <span>Koutsi</span><em>Tulossa</em>
-        </span>
+        <nav className="h-side-nav" aria-label="Koutsi">{nav('h-side-link', KOUTSI_VIEWS)}</nav>
         <div className="h-side-foot">
           <button type="button" className="h-side-refresh" onClick={load} disabled={loading}>{loading ? 'Päivitetään…' : 'Päivitä tiedot'}</button>
           {data && <span className="h-small">Päivitetty {fmtWhen(data.generatedAt)}</span>}
@@ -173,8 +184,8 @@ function Shell({ email }) {
           </div>
           <div className="h-filters">
             <div className="h-seg" role="group" aria-label="Aikaväli">
-              {RANGES.map((r) => (
-                <button key={r.value} type="button" className={range === r.value ? 'is-on' : ''} aria-pressed={range === r.value} onClick={() => setRange(r.value)}>
+              {ranges.map((r) => (
+                <button key={r.value} type="button" className={shownRange === r.value ? 'is-on' : ''} aria-pressed={shownRange === r.value} onClick={() => setRange(r.value)}>
                   {r.label}
                 </button>
               ))}
@@ -186,8 +197,15 @@ function Shell({ email }) {
           </div>
         </header>
         <main className="h-main">
-          {error && <p className="h-error" role="alert">{error}</p>}
-          {!s && !error && <p className="h-muted">Ladataan…</p>}
+          {!isKoutsi && error && <p className="h-error" role="alert">{error}</p>}
+          {isKoutsi && kerror && <p className="h-error" role="alert">{kerror}</p>}
+          {!isKoutsi && !s && !error && <p className="h-muted">Ladataan…</p>}
+          {isKoutsi && !ks && !kerror && <p className="h-muted">Ladataan…</p>}
+          {ks && view === 'koutsi-yleiskatsaus' && <KoutsiOverview k={ks} go={go} />}
+          {ks && view === 'koutsi-valmentajat' && <KoutsiCoaches k={ks} />}
+          {ks && view === 'koutsi-kaytto' && <KoutsiUsage k={ks} />}
+          {ks && view === 'koutsi-tilaukset' && <KoutsiPlans k={ks} />}
+          {ks && view === 'koutsi-laskutus' && <KoutsiBilling k={ks} />}
           {s && view === 'yleiskatsaus' && <Overview s={s} range={range} go={go} />}
           {s && view === 'odotuslista' && <Waitlist s={s} />}
           {s && view === 'sahkopostit' && <Mails s={s} />}
@@ -195,7 +213,13 @@ function Shell({ email }) {
         </main>
       </div>
 
-      <nav className="h-tabbar" aria-label="Näkymät">{nav('h-tab-link')}</nav>
+      <nav className="h-tabbar" aria-label="Näkymät">
+        {nav('h-tab-link', isKoutsi ? KOUTSI_VIEWS : VIEWS)}
+        <a href={isKoutsi ? '#yleiskatsaus' : '#koutsi-yleiskatsaus'} className="h-tab-link">
+          <Icon d="M7 7l-4 5 4 5M17 7l4 5-4 5M14 5l-4 14" />
+          <span>{isKoutsi ? 'Krossi' : 'Koutsi'}</span>
+        </a>
+      </nav>
     </div>
   );
 }
