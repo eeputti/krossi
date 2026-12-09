@@ -693,6 +693,14 @@ document.addEventListener('submit', function (e) {
   .wl-pill-done { justify-content: center; padding: 22px; font-size: 19px; color: #121212; font-weight: 600; cursor: default; }
   .wl-note { margin: 0; font-size: 15px; line-height: 1.5; color: #6A6A6A; max-width: 400px; }
   .wl-error { color: #D22F27; font-weight: 700; }
+  /* "Tarkoititko …@gmail.com?" under the pill (9.12.): a mistyped address never gets a mail */
+  .wl-typo { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; background: #fff; border: 2px solid var(--lime); border-radius: 22px; color: #121212; }
+  .wl-typo p { margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+  .wl-typo-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .wl-typo-btns button { min-height: 44px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .wl-typo-yes { background: var(--lime); border: 0; color: #121212; }
+  .wl-typo-no { background: #fff; border: 1.5px solid #E2E2E2; color: #121212; }
+  .wl-typo-no:hover { border-color: #121212; }
   .wl-share { border: 1.5px solid #121212; background: transparent; color: #121212; font: inherit; font-weight: 700; font-size: 16px; padding: 12px 26px; border-radius: 999px; cursor: pointer; }
   .wl-share:hover { background: #121212; color: #fff; }
   a.wl-share { display: inline-block; text-decoration: none; }
