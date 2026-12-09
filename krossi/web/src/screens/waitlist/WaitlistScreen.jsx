@@ -97,7 +97,7 @@ export function WaitlistScreen() {
 
         <div className="wl-card wl-card-light">
           <h2 className="wl-card-title">Pallomeri krossi.app-etusivulla</h2>
-          <p className="wl-card-sub">Etusivulla näkyy pallo jokaisesta mukana olevasta pelaajasta. Ei nimeä, vain kuva tai alkukirjain.</p>
+          <p className="wl-card-sub">Etusivulla näkyy pallo jokaisesta mukana olevasta pelaajasta. Ei nimeä, vain kuva tai alkukirjain. Pallomeri poistuu todennäköisesti, kun 100 pelaajaa on täynnä.</p>
           <Toggle
             checked={Boolean(lot?.adult)}
             disabled={!lot || saving}
