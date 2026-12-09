@@ -92,6 +92,13 @@ button { font: inherit; color: inherit; }
 .h-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
 .h-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .h-only-phone { display: none; }
+.h-only-phone-block { display: none; }
+.h-product { display: flex; background: #EFEFEF; border-radius: 999px; padding: 4px; gap: 2px; }
+.h-product button { flex: 1; border: 0; background: none; border-radius: 999px; min-height: 36px; padding: 0 10px; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--ink-2); white-space: nowrap; }
+.h-product button.is-on { background: var(--ink); color: #fff; }
+.h-product.is-dark { background: rgba(255, 255, 255, 0.08); margin: 14px 0 8px; }
+.h-product.is-dark button { color: rgba(255, 255, 255, 0.7); }
+.h-product.is-dark button.is-on { background: var(--lime); color: var(--ink); }
 
 .h-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .h-seg { display: inline-flex; background: #EFEFEF; border-radius: 999px; padding: 4px; gap: 2px; }
@@ -196,6 +203,7 @@ button { font: inherit; color: inherit; }
   .h-side { display: none; }
   .h-content { padding: 18px 14px 96px; }
   .h-only-phone { display: inline-flex; }
+  .h-only-phone-block { display: block; }
   h1 { font-size: 22px; }
   .h-filters { flex-direction: column; align-items: stretch; gap: 10px; }
   .h-seg { display: grid; grid-template-columns: auto 1fr auto auto; }

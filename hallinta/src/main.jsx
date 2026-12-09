@@ -101,9 +101,33 @@ const KOUTSI_VIEWS = [
 const TITLES = Object.fromEntries([...VIEWS, ...KOUTSI_VIEWS].map((v) => [v.id, v.label]));
 const KOUTSI_IDS = new Set(KOUTSI_VIEWS.map((v) => v.id));
 
+const PRODUCT_KEY = 'hallinta.product';
+const PRODUCTS = [
+  { id: 'krossi', label: 'Krossi', home: 'yleiskatsaus' },
+  { id: 'koutsi', label: 'Krossi Koutsi', home: 'koutsi-yleiskatsaus' },
+];
+
+function savedProduct() {
+  try { return window.localStorage.getItem(PRODUCT_KEY) === 'koutsi' ? 'koutsi' : 'krossi'; } catch { return 'krossi'; }
+}
+
+/** A link to a view decides the product; with no view in the address the last choice is used. */
 function viewFromHash() {
   const id = window.location.hash.replace(/^#/, '');
-  return TITLES[id] ? id : 'yleiskatsaus';
+  if (TITLES[id]) return id;
+  return savedProduct() === 'koutsi' ? 'koutsi-yleiskatsaus' : 'yleiskatsaus';
+}
+
+function ProductSwitch({ product, onPick, dark }) {
+  return (
+    <div className={`h-product${dark ? ' is-dark' : ''}`} role="group" aria-label="Tuote">
+      {PRODUCTS.map((p) => (
+        <button key={p.id} type="button" className={product === p.id ? 'is-on' : ''} aria-pressed={product === p.id} onClick={() => onPick(p)}>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function Icon({ d }) {
@@ -145,6 +169,11 @@ function Shell({ email }) {
   const s = useMemo(() => (data ? summarize(data, { range, showOwn }) : null), [data, range, showOwn]);
   const ks = useMemo(() => (kdata ? summarizeKoutsi(kdata, { range, showOwn }) : null), [kdata, range, showOwn]);
   const isKoutsi = KOUTSI_IDS.has(view);
+  const product = isKoutsi ? 'koutsi' : 'krossi';
+  useEffect(() => {
+    try { window.localStorage.setItem(PRODUCT_KEY, product); } catch { /* private mode: the choice just isn't remembered */ }
+  }, [product]);
+  const pick = (p) => { if (p.id !== product) go(p.home); };
   const ranges = isKoutsi ? KOUTSI_RANGES : RANGES;
   const shownRange = isKoutsi && range === 'campaign' ? '30d' : range;
   const badge = s ? s.emailOnly.length + s.accountNoProfile.length : 0;
@@ -161,10 +190,8 @@ function Shell({ email }) {
     <div className="h-app">
       <aside className="h-side">
         <div className="h-brand h-brand-dark">Krossi <span>hallinta</span></div>
-        <div className="h-side-group">Krossi</div>
-        <nav className="h-side-nav" aria-label="Krossi">{nav('h-side-link')}</nav>
-        <div className="h-side-group">Koutsi</div>
-        <nav className="h-side-nav" aria-label="Koutsi">{nav('h-side-link', KOUTSI_VIEWS)}</nav>
+        <ProductSwitch product={product} onPick={pick} dark />
+        <nav className="h-side-nav" aria-label={isKoutsi ? 'Krossi Koutsi' : 'Krossi'}>{nav('h-side-link', isKoutsi ? KOUTSI_VIEWS : VIEWS)}</nav>
         <div className="h-side-foot">
           <button type="button" className="h-side-refresh" onClick={load} disabled={loading}>{loading ? 'Päivitetään…' : 'Päivitä tiedot'}</button>
           {data && <span className="h-small">Päivitetty {fmtWhen(data.generatedAt)}</span>}
@@ -178,6 +205,7 @@ function Shell({ email }) {
 
       <div className="h-content">
         <header className="h-head">
+          <div className="h-only-phone-block"><ProductSwitch product={product} onPick={pick} /></div>
           <div className="h-head-row">
             <h1>{TITLES[view]}</h1>
             <button type="button" className="h-btn h-btn-small h-only-phone" onClick={load} disabled={loading}>{loading ? '…' : 'Päivitä'}</button>
@@ -215,10 +243,6 @@ function Shell({ email }) {
 
       <nav className="h-tabbar" aria-label="Näkymät">
         {nav('h-tab-link', isKoutsi ? KOUTSI_VIEWS : VIEWS)}
-        <a href={isKoutsi ? '#yleiskatsaus' : '#koutsi-yleiskatsaus'} className="h-tab-link">
-          <Icon d="M7 7l-4 5 4 5M17 7l4 5-4 5M14 5l-4 14" />
-          <span>{isKoutsi ? 'Krossi' : 'Koutsi'}</span>
-        </a>
       </nav>
     </div>
   );
