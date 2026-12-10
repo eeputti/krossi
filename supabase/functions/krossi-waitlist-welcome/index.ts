@@ -3,7 +3,7 @@
 // invite box, Eelis + phone); replies go to KROSSI_OWNER_EMAIL.
 //
 //   welcome   "Ui juma! Ylensin sut perustajajäseneksi!" + own invite link, right after joining
-//   reminder  "Joko oot kutsunut kavereita?" three days later, only if nobody has joined with the
+//   reminder  "Kenen kanssa sä yleensä pelaat?" three days later, only if nobody has joined with the
 //             invite link yet (and only 9–20 Helsinki time); one reminder per address, ever
 //   xmas      "Hyvää joulua!" a greeting only, once to everyone, 23.12.2026 10.00 Helsinki for three days
 //             (krossi_waitlist_xmas_due(), migration krossi_waitlist_xmas)
@@ -38,18 +38,24 @@
 //   RESEND_API_KEY        Resend API key
 //   KROSSI_MAIL_FROM      sender (falls back to KOUTSI_MAIL_FROM, then messages@krossi.app)
 //   KROSSI_MAIL_FROM_NAME (default "Krossi")
-//   KROSSI_OWNER_EMAIL    where "Uusi jonottaja" goes (default: Krossi's support address)
+//   KROSSI_OWNER_EMAIL    where the owner digest "Krossin päivä" goes (default: Krossi's support address)
 //
-// Lot notice "Sait arvan!" (2026-12-07, the user's wish): when someone joins with a friend's invite
-// link, the friend gets one mail saying how many lots they now have and how full the list is
+// Lot notice "Kiitti, että kutsuit!" (2026-12-07 as "Sait arvan!", thanks first since 2026-12-10, the
+// user's wish): when someone joins with a friend's invite
+// link, the friend gets one mail saying thanks, how many lots they now have and how full the list is
 // (the kymppikortti is drawn once the list reaches 100, krossi.app/arvonta §5). Sent in the same
 // run as the joiner's welcome, only for welcomes that went out, so a retry never repeats it; a
 // burst of friends becomes one mail with the new total. Never after the draw closes (6.1.2027
 // 23.59 Helsinki), never to an unsubscribed address.
 //
-// Owner notice (2026-12-04, the user's wish): every run that sent welcomes also sends ONE short
-// mail to the owner naming the new joiners, who invited them and how full the list is. A burst
-// of joins becomes one mail, not one each. Never sent for reminders or test copies.
+// Owner digest "Krossin päivä" (2026-12-10, the user's wish; before that one "Uusi jonottaja" mail per
+// run with welcomes): ONE mail a day to the owner at 22.00 Helsinki (cron krossi-owner-digest, body
+// {"type":"owner_digest"}) naming everyone who joined in the last 24 hours, who invited them and how
+// full the list is. Sent on empty days too, so a silent day is seen. Ends at the opening.
+//
+// Daily cap (same day): krossi_claim_waitlist_mails hands out at most 90 mails per Helsinki day (80 for
+// everything but welcomes), because Resend's free plan stops at 100 a day and a rejected mail is
+// given up after three tries. A big list gets xmas / lastcall / launch over two days, oldest first.
 //
 // Response: { sent, failed, retry } — a failing mail goes back to the queue (3 tries, then 'failed').
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -134,7 +140,7 @@ async function sendMail(apiKey: string, from: string, to: string, mail: Mail, un
   }
 }
 
-// ── Lot notice: "Sait arvan!" ────────────────────────────────────────────────
+// ── Lot notice: "Kiitti, että kutsuit!" ────────────────────────────────────────────────
 async function notifyInviters(apiKey: string, from: string, ids: number[]) {
   if (ids.length === 0 || Date.now() > DRAW_CLOSES || Date.now() >= LAUNCH_MAIL_AT) return;
   try {
@@ -192,28 +198,33 @@ async function sendWinnerMails(apiKey: string, from: string): Promise<{ sent: nu
   return out;
 }
 
-// ── Owner notice: "Uusi jonottaja" ───────────────────────────────────────────
+// ── Owner digest: "Krossin päivä" ────────────────────────────────────────────
 const OWNER_DEFAULT = "eelispuro@gmail.com"; // = SUPPORT_EMAIL in krossi/web/src/lib/constants.js
 // "vastaa tähän viestiin" (2026-12-07): replies to the player mails reach Eelis.
 const replyTo = () => Deno.env.get("KROSSI_OWNER_EMAIL") ?? OWNER_DEFAULT;
 const WAITLIST_GOAL = 100;
+const DIGEST_HOURS = 24;
 
-type Joiner = { email: string; invitedBy: string | null; ref: string | null };
+type Joiner = { email: string; invitedBy: string | null; ref: string | null; profile: boolean };
 
 export function renderOwnerMail(joiners: Joiner[], total: number | null): Mail {
-  const many = joiners.length > 1;
-  const subject = many ? `${joiners.length} uutta jonottajaa Krossiin! 🎾` : "Uusi jonottaja Krossiin! 🎾";
-  const line = (j: Joiner) => j.email + (j.invitedBy ? ` (kutsui ${j.invitedBy})` : j.ref ? ` (linkki: ${j.ref})` : "");
+  const n = joiners.length;
+  const subject = n === 0 ? "Krossin päivä: ei uusia jonottajia" : n === 1 ? "Krossin päivä: 1 uusi jonottaja 🎾" : `Krossin päivä: ${n} uutta jonottajaa 🎾`;
+  const source = (j: Joiner) => (j.invitedBy ? `kutsui ${j.invitedBy}` : j.ref ? `linkki: ${j.ref}` : "");
+  const note = (j: Joiner) => [source(j), j.profile ? "" : "ei profiilia vielä"].filter(Boolean).join(", ");
+  const line = (j: Joiner) => j.email + (note(j) ? ` (${note(j)})` : "");
   const progress = total === null ? null : total < WAITLIST_GOAL
     ? `Jonossa nyt ${total}, tavoitteeseen ${WAITLIST_GOAL} puuttuu ${WAITLIST_GOAL - total}.`
     : `Jonossa nyt ${total}, tavoite ${WAITLIST_GOAL} täynnä!`;
-  const text = [...joiners.map(line), "", ...(progress ? [progress] : [])].join("\n");
+  const empty = "Viimeisen vuorokauden aikana ei tullut uusia jonottajia.";
+  const text = [...(n === 0 ? [empty] : joiners.map(line)), "", ...(progress ? [progress] : [])].join("\n");
   const html = `<!doctype html><html lang="fi"><head><meta charset="utf-8"></head>
 <body style="margin:0;background:#F1F1F1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif;color:#121212">
   <div style="max-width:520px;margin:0 auto;padding:24px 16px">
     <div style="background:#FFFFFF;border-radius:18px;padding:22px 22px 24px">
       <h1 style="margin:0 0 14px;font-size:24px;line-height:1.15;font-weight:800">${escapeHtml(subject)}</h1>
-      ${joiners.map((j) => `<p style="margin:0 0 8px;font-size:16px;line-height:1.5"><b>${escapeHtml(j.email)}</b>${j.invitedBy ? ` <span style="color:#6A6A6A">kutsui ${escapeHtml(j.invitedBy)}</span>` : j.ref ? ` <span style="color:#6A6A6A">linkki: ${escapeHtml(j.ref)}</span>` : ""}</p>`).join("")}
+      ${n === 0 ? `<p style="margin:0 0 8px;font-size:16px;line-height:1.5">${escapeHtml(empty)}</p>` : ""}
+      ${joiners.map((j) => `<p style="margin:0 0 8px;font-size:16px;line-height:1.5"><b>${escapeHtml(j.email)}</b>${note(j) ? ` <span style="color:#6A6A6A">${escapeHtml(note(j))}</span>` : ""}</p>`).join("")}
       ${progress ? `<p style="margin:16px 0 0;font-size:16px;font-weight:700;background:#F3F8CC;border-radius:12px;padding:12px 14px">${escapeHtml(progress)}</p>` : ""}
     </div>
   </div>
@@ -221,30 +232,32 @@ export function renderOwnerMail(joiners: Joiner[], total: number | null): Mail {
   return { subject, html, text };
 }
 
-async function notifyOwner(apiKey: string, from: string, ids: number[]) {
-  if (ids.length === 0 || Date.now() >= LAUNCH_MAIL_AT) return; // the waitlist ends at the opening
-  try {
-    const { data: rows } = await admin.from("krossi_waitlist").select("id, email, ref").in("id", ids).order("id");
-    const refs = [...new Set(((rows ?? []) as { ref: string | null }[]).map((r) => r.ref).filter((r): r is string => Boolean(r)))];
-    const { data: inviters } = refs.length
-      ? await admin.from("krossi_waitlist").select("email, invite_code").in("invite_code", refs)
-      : { data: [] };
-    const byCode = new Map(((inviters ?? []) as { email: string; invite_code: string }[]).map((i) => [i.invite_code, i.email]));
-    const joiners: Joiner[] = ((rows ?? []) as { email: string; ref: string | null }[])
-      .map((r) => ({ email: r.email, ref: r.ref, invitedBy: r.ref ? byCode.get(r.ref) ?? null : null }));
-    if (joiners.length === 0) return;
-    const { data: total } = await admin.rpc("krossi_waitlist_count", { city_input: null });
-    const mail = renderOwnerMail(joiners, typeof total === "number" ? total : null);
-    const to = Deno.env.get("KROSSI_OWNER_EMAIL") ?? OWNER_DEFAULT;
-    const response = await fetch(RESEND_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
-    });
-    if (!response.ok) console.error("krossi-waitlist-welcome: owner notice rejected", response.status, await response.text().catch(() => ""));
-  } catch (error) {
-    console.error("krossi-waitlist-welcome: owner notice failed", error); // never fails the run
+// Everyone who joined in the last 24 hours, in one mail; `test` sends the real digest to another address.
+async function ownerDigest(apiKey: string, from: string, test: string | null = null) {
+  if (Date.now() >= LAUNCH_MAIL_AT) return json({ digest: true, sent: 0, skipped: "launched" }); // the waitlist ends at the opening
+  const since = new Date(Date.now() - DIGEST_HOURS * 3600_000).toISOString();
+  const { data: rows, error } = await admin.from("krossi_waitlist")
+    .select("id, email, ref, profile_done_at").gte("created_at", since).order("id");
+  if (error) {
+    console.error("krossi-waitlist-welcome: owner digest failed", error);
+    return json({ error: "Digest failed." }, 500);
   }
+  type Row = { email: string; ref: string | null; profile_done_at: string | null };
+  const refs = [...new Set(((rows ?? []) as Row[]).map((r) => r.ref).filter((r): r is string => Boolean(r)))];
+  const { data: inviters } = refs.length
+    ? await admin.from("krossi_waitlist").select("email, invite_code").in("invite_code", refs)
+    : { data: [] };
+  const byCode = new Map(((inviters ?? []) as { email: string; invite_code: string }[]).map((i) => [i.invite_code, i.email]));
+  const joiners: Joiner[] = ((rows ?? []) as Row[])
+    .map((r) => ({ email: r.email, ref: r.ref, invitedBy: r.ref ? byCode.get(r.ref) ?? null : null, profile: r.profile_done_at !== null }));
+  const mail = renderOwnerMail(joiners, await listTotal());
+  const response = await fetch(RESEND_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+    body: JSON.stringify({ from, to: [test ?? replyTo()], subject: mail.subject, html: mail.html, text: mail.text }),
+  });
+  if (!response.ok) console.error("krossi-waitlist-welcome: owner digest rejected", response.status, await response.text().catch(() => ""));
+  return json({ digest: true, joiners: joiners.length, sent: response.ok ? 1 : 0 });
 }
 
 // ── Weekly report: "Krossin viikko" ───────────────────────────────────────────────────
@@ -311,7 +324,7 @@ Deno.serve(async (request) => {
   if (keyValid !== true) return json({ error: "Unauthorized." }, 401);
 
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || (body.type !== "waitlist_welcome" && body.type !== "weekly_report")) return json({ error: "Invalid request." }, 400);
+  if (!body || (body.type !== "waitlist_welcome" && body.type !== "weekly_report" && body.type !== "owner_digest")) return json({ error: "Invalid request." }, 400);
 
   const apiKey = Deno.env.get("RESEND_API_KEY");
   if (!apiKey) return json({ error: "RESEND_API_KEY missing." }, 500);
@@ -319,12 +332,20 @@ Deno.serve(async (request) => {
   const from = `${Deno.env.get("KROSSI_MAIL_FROM_NAME") ?? "Krossi"} <${fromAddress}>`;
 
   if (body.type === "weekly_report") return weeklyReport(apiKey, from, body);
+  if (body.type === "owner_digest") {
+    const test = typeof body.testTo === "string" ? body.testTo.trim().toLowerCase() : null;
+    if (test !== null && (!EMAIL_OK.test(test) || test.length > 254)) return json({ error: "Invalid testTo." }, 400);
+    return ownerDigest(apiKey, from, test);
+  }
 
   if (typeof body.testTo === "string") {
     const to = body.testTo.trim().toLowerCase();
     if (!EMAIL_OK.test(to) || to.length > 254) return json({ error: "Invalid testTo." }, 400);
     if (body.kind === "owner") {
-      const mail = renderOwnerMail([{ email: "esimerkki@example.com", ref: "abc123", invitedBy: "kaveri@example.com" }], await listTotal());
+      const mail = renderOwnerMail([
+        { email: "esimerkki@example.com", ref: "abc123", invitedBy: "kaveri@example.com", profile: true },
+        { email: "toinen@example.com", ref: "meta-uutta", invitedBy: null, profile: false },
+      ], await listTotal());
       const response = await fetch(RESEND_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
@@ -405,7 +426,6 @@ Deno.serve(async (request) => {
     }
   }
   await notifyInviters(apiKey, from, welcomed);
-  await notifyOwner(apiKey, from, welcomed);
   const winners = await sendWinnerMails(apiKey, from);
-  return json({ sent, failed, retry, owner: welcomed.length > 0, winners });
+  return json({ sent, failed, retry, winners });
 });

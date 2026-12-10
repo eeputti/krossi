@@ -255,17 +255,18 @@ export function profileNudgeContent(total: number | null, profileToken: string):
   };
 }
 
-// "Joko oot kutsunut kavereita?" (the user, 7.12.): three days after the welcome, only to those whose
-// link nobody has used yet. The invite link first, then the prizes.
+// "Kenen kanssa sä yleensä pelaat?" (the user, 10.12.: the people first, the lot only as a bonus, no
+// pressure; before that "Joko oot kutsunut kavereita?", 7.12.): three days after the welcome, only to
+// those whose link nobody has used yet. No prizes block on purpose.
 export function reminderContent(total: number | null): Content {
   return {
-    subject: "Joko oot kutsunut kavereita? 🎾",
-    preheader: "Jokainen kaveri, joka tekee profiilin sun linkillä, on yksi arpa lisää.",
+    subject: "Kenen kanssa sä yleensä pelaat? 🎾",
+    preheader: "Kutsu hänet mukaan, niin kerätään porukka kasaan ennen avausta.",
     blocks: [
       { t: "hero", src: "hero-muistutus.png", alt: "Kuka lähtee pelaa?" },
-      { t: "title", text: "Joko oot kutsunut kavereita?" },
-      { t: "invite", title: "Sun kutsulinkki", lead: "Jokainen kaveri, joka tekee profiilin, on yksi arpa lisää." },
-      { t: "prizes" },
+      { t: "title", text: "Kenen kanssa sä yleensä pelaat?" },
+      { t: "text", lines: ["Kutsu hänet Krossiin. Mitä enemmän meitä on 7.1., sitä helpommin jokainen löytää oman tasoisen pelikaverin."] },
+      { t: "invite", title: "Sun kutsulinkki", lead: "Laita linkki pelikaverille. Saat samalla arvan lisää, kun hän tekee profiilin." },
       { t: "meter", total },
       { t: "eelis", sign: "Kerätään porukka kasaan, niin Krossi ei aukea tyhjänä. Nähdään kentällä!" },
     ],
@@ -353,16 +354,18 @@ export function xmasContent(): Content {
   };
 }
 
+// "Kiitti, että kutsuit!" (the user, 10.12.: the thanks first, the new lot said in the same mail;
+// before that "Sait arvan!"): to the inviter when a friend finishes a profile with their link.
 export function lotContent(lots: number, total: number | null): Content {
   return {
-    subject: lots === 1 ? "Sait arvan! 🎟️" : `Sait arvan, nyt sulla on ${lots} arpaa! 🎟️`,
-    preheader: `Kaveri teki profiilin sun linkillä. Sulla on nyt ${lotWord(lots)}.`,
+    subject: "Kiitti, että kutsuit! 🎾",
+    preheader: `Kaverisi on nyt mukana. Sait samalla arvan, sulla on nyt ${lotWord(lots)}.`,
     blocks: [
       { t: "hero", src: "hero-arpa.png", alt: "+1 arpa" },
-      { t: "title", text: "Sait arvan!" },
-      { t: "text", lines: ["Kaveri teki profiilin sun linkillä. Sun takataskussa nyt:"] },
+      { t: "title", text: "Kiitti, että kutsuit!" },
+      { t: "text", lines: ["Kaverisi teki profiilin sun linkillä. Sun ansiosta Krossissa on pian paremmat pelit kaikille.", "Sait samalla arvan lisää. Sun takataskussa nyt:"] },
       { t: "lots", lots },
-      { t: "invite", title: "Kutsu lisää, saat lisää arpoja", lead: "Jokainen kaveri on yksi arpa lisää." },
+      { t: "invite", title: "Tuleeko mieleen joku muu?", lead: "Laita linkki hänellekin. Jokainen kaveri on yksi arpa lisää." },
       { t: "prizes" },
       { t: "meter", total },
       { t: "eelis", sign: "Kiitos, että autat saamaan Helsingin pelit käyntiin!" },
