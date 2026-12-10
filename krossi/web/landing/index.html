@@ -42,7 +42,7 @@ document.addEventListener('submit', function (e) {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Krossi — Löydä uusia pelikavereita</title>
-<meta name="description" content="Löydä oman tasoisesi tennisseura. Liity Krossin odotuslistalle." />
+<meta name="description" content="Löydä oman tasoisesi tennispelikaveri Helsingistä. Liity Krossin odotuslistalle." />
 <link rel="canonical" href="https://krossi.app/" />
 
 <!-- Open Graph -->
@@ -675,7 +675,13 @@ document.addEventListener('submit', function (e) {
   .wl-me { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--lime); color: #121212; text-decoration: none; box-shadow: 0 0 0 3px var(--lime); overflow: hidden; }
   .wl-me b { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
   .wl-me img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-  .wl-ball { position: absolute; z-index: 1; transform: translate(-50%, -50%); animation: wl-float 6s ease-in-out infinite; pointer-events: none; }
+  .wl-ball { position: absolute; z-index: 1; left: var(--x); top: var(--y); width: var(--s); height: var(--s); transform: translate(-50%, -50%); animation: wl-float 6s ease-in-out infinite; pointer-events: none; }
+  /* phones: the text fills the width, so balls stay in the strip above the title and never sit on text */
+  @media (max-width: 640px) {
+    .wl-ball { left: var(--mx); top: var(--my); width: var(--ms); height: var(--ms); animation-name: wl-float-s; }
+    .wl-ball-wide { display: none; }
+  }
+  @keyframes wl-float-s { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -6px; rotate: 12deg; } }
   @keyframes wl-float { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -14px; rotate: 12deg; } }
   @media (prefers-reduced-motion: reduce) { .wl-ball { animation: none; } }
   .wl-center { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 16px 28px; gap: 16px; }
