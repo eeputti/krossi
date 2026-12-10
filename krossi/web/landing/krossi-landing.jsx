@@ -519,10 +519,10 @@ function JoinPill({ slot = 0 }) {
 
 const FLOATERS = [
 // Sizes are the ball itself: tennisball.webp is cropped tight (the old PNG had 12 % empty margin on each side).
-// m = the place on a phone (x %, y px from the top): only the strip between the top bar and the title is
-// free of text there, so three small balls sit in it and the rest are hidden (index.html, max-width 640px).
-  { x: 14, y: 22, s: 49, d: 0, m: { x: 20, y: 82, s: 22 } }, { x: 80, y: 17, s: 33, d: 1.2, m: { x: 80, y: 84, s: 20 } }, { x: 8, y: 70, s: 30, d: 2.1 },
-  { x: 88, y: 78, s: 55, d: .6 }, { x: 62, y: 84, s: 26, d: 1.7 }, { x: 34, y: 12, s: 21, d: 2.6, m: { x: 50, y: 76, s: 26 } },
+// m = the place on a phone (x %, y px from the top): the text fills the width there, so three small balls sit
+// in the strip between the top bar and the title and three peek in from the screen edges (index.html, max-width 640px).
+  { x: 14, y: 22, s: 49, d: 0, m: { x: 20, y: 82, s: 22 } }, { x: 80, y: 17, s: 33, d: 1.2, m: { x: 80, y: 84, s: 20 } }, { x: 8, y: 70, s: 30, d: 2.1, m: { x: 1, y: 158, s: 30 } },
+  { x: 88, y: 78, s: 55, d: .6, m: { x: 99, y: 226, s: 34 } }, { x: 62, y: 84, s: 26, d: 1.7, m: { x: 2, y: 424, s: 26 } }, { x: 34, y: 12, s: 21, d: 2.6, m: { x: 50, y: 76, s: 26 } },
 ];
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
