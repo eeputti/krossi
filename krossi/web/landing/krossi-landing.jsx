@@ -493,7 +493,7 @@ function JoinPill({ slot = 0 }) {
         <span className="sr-only">Sähköpostiosoite</span>
         <input type="email" inputMode="email" autoComplete="email" placeholder="Sähköpostisi" value={email}
           onChange={(e) => { setEmail(e.target.value); if (state.status === 'error' || state.status === 'suggest') setState({ status: 'idle' }); }} />
-        <button type="submit" className="wl-send" aria-label="Luo profiili" disabled={state.status === 'sending'}>
+        <button type="submit" className="wl-send" aria-label="Liity mukaan" disabled={state.status === 'sending'}>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </label>
@@ -768,7 +768,7 @@ function Maker() {
             <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />{PHONE_SHOWN}</a>
             {IS_OPEN
               ? <a className="btn-lime maker-join" href={APP_URL}>Luo tili</a>
-              : <a className="btn-lime maker-join" href="#liity">Luo profiilisi</a>}
+              : <a className="btn-lime maker-join" href="#liity">Liity mukaan</a>}
           </div>
           <a className="maker-ig" href={INSTAGRAM_URL} target="_blank" rel="noopener">
             <InstagramGlyph size={20} /><span>Seuraa miten Krossi etenee: <b>@krossi.app</b></span>
@@ -791,8 +791,8 @@ function JoinEnd() {
   }
   return (
     <section className="wl-end closing-photo" id="liity">
-      <h2>Luo profiili</h2>
-      <p>Liity arvontaan! Krossi aukeaa 7.1.</p>
+      <h2>Liity mukaan</h2>
+      <p>Aukeaa 7.1. Olet myös arvonnassa.</p>
       <JoinPill slot={1} />
     </section>
   );
