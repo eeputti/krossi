@@ -658,12 +658,12 @@ function WaitHero() {
         <h1 className="wl-title">Pelataanko?</h1>
         {IS_OPEN ? (
           <>
-            <p className="wl-sub"><b>Krossi on auki Helsingissä!</b> Löydä oman tasoisesi tennisseura ja sovi peli muutamalla napautuksella.</p>
+            <p className="wl-sub"><b>Krossi on auki Helsingissä!</b> Löydä oman tasoisesi tennispelikaveri ja sovi peli muutamalla napautuksella.</p>
             <OpenCta />
           </>
         ) : (
           <>
-            <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennisseuran Helsingistä. Aukeaa 7.1.</p>
+            <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennispelikaverin Helsingistä. Aukeaa 7.1.</p>
             <JoinPill slot={0} />
             <PrizeCard />
             <GoalMeter />
