@@ -527,7 +527,7 @@ const FLOATERS = [
 
 // Arvonta: main prize = kymppikortti (10 court hours) to the winner's chosen hall, plus 10 ball tubes.
 // The picture stays the tube + ball so people see something real they can win.
-function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Liity mukaan, niin olet arvonnassa.</>, children }) {
+function PrizeCard({ title = 'Voita kymppikortti halliin!', text = <>Liity mukaan, niin olet myös arvonnassa.</>, children }) {
   const inner = (
     <>
       <span className="wl-prize-pic" aria-hidden="true">
