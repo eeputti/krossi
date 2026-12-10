@@ -774,7 +774,7 @@ function Maker() {
           <h2>Moi, olen Eelis!</h2>
           <p>Oon pelannu tennistä junnuajoista asti ja opiskelen Aallossa kauppista. Joskus kaveri peruu eikä uutta pelikaveria löydy. Siksi teen Krossia.</p>
           {!IS_OPEN && <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>}
-          <p>Kysyttävää? Soita tai laita viestiä, vastaan itse!</p>
+          <p>Kysyttävää? Soita tai laita viestiä!</p>
           <div className="maker-actions">
             <a className="maker-phone maker-wa" href={WHATSAPP_URL} target="_blank" rel="noopener"><WhatsAppMark size={21} />Laita WhatsApp-viesti</a>
             <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />Soita {PHONE_SHOWN}</a>
