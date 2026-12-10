@@ -20,7 +20,7 @@ import puppeteer from 'puppeteer-core';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const output = join(root, 'cloudflare-dist');
 
-const PAGES = ['index.html', 'koutsi.html'];
+const PAGES = ['index.html', 'lahti.html', 'koutsi.html'];
 
 // The pages load in-browser Babel, which fetches sibling .jsx files via XHR —
 // that's blocked by CORS under file://, so this serves cloudflare-dist over a

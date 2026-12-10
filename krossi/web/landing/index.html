@@ -27,7 +27,7 @@ window.krossiLoadPixel = function () {
 // Avauspäivä 7.1.2027 klo 7 (or ?auki): hide the prerendered waitlist bits until React swaps in
 // the "Krossi on auki" button, so the old form never flashes (see IS_OPEN in krossi-landing.jsx).
 try {
-  if (Date.now() >= Date.parse('2027-01-07T07:00:00+02:00') || /[?&]auki\b/.test(location.search)) {
+  if (!window.KROSSI_CITY && (Date.now() >= Date.parse('2027-01-07T07:00:00+02:00') || /[?&]auki\b/.test(location.search))) {
     document.documentElement.classList.add('krossi-open');
   }
 } catch (e) {}

@@ -2,7 +2,7 @@
 // Keeping the deployment output explicit prevents internal docs, environment files,
 // Supabase migrations, and source-only files from becoming public web assets.
 
-import { copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -138,6 +138,44 @@ const files = [
   ...vendorFiles,
 ];
 for (const [source, published] of files) await copy(source, published);
+
+// krossi.app/lahti: the front page with Lahti's texts. One source (krossi/web/landing/index.html):
+// window.KROSSI_CITY tells krossi-landing.jsx which city it is, and the share tags get Lahti's own
+// words (no arvonta, no 7.1.). scripts/prerender.mjs then bakes the Lahti markup into it.
+const LAHTI_META = {
+  title: 'Krossi tulee Lahteen! Löydä pelikaveri',
+  description: 'Löydä oman tasoisesi tennispelikaveri Lahdesta. Liity listalle, niin saat viestin, kun Krossi aukeaa Lahdessa alkuvuodesta 2027.',
+  image: 'https://krossi.app/assets/og-image.jpg',
+  imageAlt: 'Krossi. Löydä pelikaveri, sovi peli, pelaa.',
+};
+{
+  const swaps = [
+    ['<html lang="fi">\n<head>', '<html lang="fi">\n<head>\n<script>window.KROSSI_CITY = \'lahti\';</script>'],
+    ['<title>Krossi — Löydä uusia pelikavereita</title>', '<title>Krossi Lahti — Löydä uusia pelikavereita</title>'],
+    ['<link rel="canonical" href="https://krossi.app/" />', '<link rel="canonical" href="https://krossi.app/lahti" />'],
+    ['<meta property="og:url" content="https://krossi.app/" />', '<meta property="og:url" content="https://krossi.app/lahti" />'],
+  ];
+  const contents = [
+    [/(<meta name="description" content=")[^"]*"/, LAHTI_META.description],
+    [/(<meta property="og:title" content=")[^"]*"/, LAHTI_META.title],
+    [/(<meta property="og:description" content=")[^"]*"/, LAHTI_META.description],
+    [/(<meta property="og:image" content=")[^"]*"/, LAHTI_META.image],
+    [/(<meta property="og:image:alt" content=")[^"]*"/, LAHTI_META.imageAlt],
+    [/(<meta name="twitter:title" content=")[^"]*"/, LAHTI_META.title],
+    [/(<meta name="twitter:description" content=")[^"]*"/, LAHTI_META.description],
+    [/(<meta name="twitter:image" content=")[^"]*"/, LAHTI_META.image],
+  ];
+  let html = await readFile(join(root, 'krossi/web/landing/index.html'), 'utf8');
+  for (const [from, to] of swaps) {
+    if (!html.includes(from)) { console.error(`lahti.html: kohtaa ei löytynyt: ${from}`); process.exit(1); }
+    html = html.replace(from, to);
+  }
+  for (const [pattern, value] of contents) {
+    if (!pattern.test(html)) { console.error(`lahti.html: kohtaa ei löytynyt: ${pattern}`); process.exit(1); }
+    html = html.replace(pattern, (_, start) => `${start}${value}"`);
+  }
+  await writeFile(join(output, 'lahti.html'), html, 'utf8');
+}
 
 let totalBytes = 0;
 for (const [, published] of files) totalBytes += (await stat(join(output, published))).size;
