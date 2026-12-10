@@ -235,9 +235,12 @@ export function renderOwnerMail(joiners: Joiner[], total: number | null): Mail {
 // Everyone who joined in the last 24 hours, in one mail; `test` sends the real digest to another address.
 async function ownerDigest(apiKey: string, from: string, test: string | null = null) {
   if (Date.now() >= LAUNCH_MAIL_AT) return json({ digest: true, sent: 0, skipped: "launched" }); // the waitlist ends at the opening
-  const since = new Date(Date.now() - DIGEST_HOURS * 3600_000).toISOString();
+  // Fixed hour boundaries (PR 5 review): the cron fires at 20.00.0x UTC, so flooring to the hour makes
+  // successive digests cover back-to-back days with no gap between them.
+  const until = Math.floor(Date.now() / 3600_000) * 3600_000;
+  const since = new Date(until - DIGEST_HOURS * 3600_000).toISOString();
   const { data: rows, error } = await admin.from("krossi_waitlist")
-    .select("id, email, ref, profile_done_at").gte("created_at", since).order("id");
+    .select("id, email, ref, profile_done_at").gte("created_at", since).lt("created_at", new Date(until).toISOString()).order("id");
   if (error) {
     console.error("krossi-waitlist-welcome: owner digest failed", error);
     return json({ error: "Digest failed." }, 500);

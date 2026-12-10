@@ -51,7 +51,7 @@ export type Block =
   | { t: "lots"; lots: number; note?: string }
   | { t: "rows"; label?: string; items: Row[]; arrow?: boolean }
   | { t: "button"; label: string; href: string }
-  | { t: "prizes" }
+  | { t: "prizes"; date?: boolean } // date: false leaves the "Arvonta 7.1." strip out
   | { t: "meter"; total: number | null }
   | { t: "invite"; lead: string; title?: string; open?: boolean }
   | { t: "eelis"; sign: string };
@@ -118,7 +118,7 @@ function html(b: Block, ctx: Ctx): string {
           <div style="margin:10px 0 4px;font-size:24px;font-weight:800;letter-spacing:-0.5px;line-height:1.15;color:${INK}">Kymppikortti halliin + 10 pallotuubia!</div>
           <div style="font-size:15px;line-height:1.5;color:${INK}">Kymppikortti arvotaan, kun mukana on ${LOT_GOAL} pelaajaa.</div></td></tr>
         <tr><td style="padding:4px 0 0"><img src="${IMG}/palkinnot.png" width="480" alt="Kymppikortti ja pallotuubi" style="display:block;width:100%;max-width:480px;height:auto;border:0"></td></tr>
-        <tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta 7.1.</b></td></tr></table></td></tr>
+        ${b.date === false ? "" : `<tr><td style="padding:0 20px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${INK};border-radius:14px;padding:12px 16px;color:#FFFFFF;font-size:15px;line-height:1.4"><b style="color:${LIME}">Arvonta 7.1.</b></td></tr></table></td></tr>`}
       </table></td></tr>`;
     case "meter": {
       if (b.total == null) return "";
@@ -166,7 +166,7 @@ function text(b: Block, ctx: Ctx): string[] {
     case "lots": return [`Sulla on ${lotWord(b.lots)} arvonnassa.`, ...(b.note ? [b.note] : []), ""];
     case "rows": return [...(b.label ? [b.label + ":"] : []), ...b.items.map((r) => (r.sub ? `${r.head}: ${r.sub}` : r.head)), ""];
     case "button": return [`${b.label}: ${b.href}`, ""];
-    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun mukana on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa. Arvonta 7.1.`, ""];
+    case "prizes": return [`Palkinnot: kymppikortti halliin (arvotaan, kun mukana on ${LOT_GOAL} pelaajaa) + 10 pallotuubia joka tapauksessa.${b.date === false ? "" : " Arvonta 7.1."}`, ""];
     case "meter": return b.total == null ? [] : [`Pelaajia mukana: ${b.total}/${LOT_GOAL}`, ""];
     case "invite": return [b.title ?? "Kutsu kavereita", b.lead, `Sun kutsulinkki: ${inviteUrl(ctx.inviteCode)}`, ""];
     case "eelis": return ["Eelis, Krossi", `Kysyttävää? Soita ${PHONE_DISPLAY} tai vastaa tähän viestiin.`, "", b.sign, ""];
@@ -268,6 +268,8 @@ export function reminderContent(total: number | null): Content {
       { t: "text", lines: ["Kutsu hänet Krossiin. Mitä enemmän meitä on 7.1., sitä helpommin jokainen löytää oman tasoisen pelikaverin."] },
       { t: "invite", title: "Sun kutsulinkki", lead: "Laita linkki pelikaverille. Saat samalla arvan lisää, kun hän tekee profiilin." },
       { t: "meter", total },
+      // a small reminder of the draw (the user, 10.12.), below everything else on purpose
+      { t: "text", lines: ["Muista myös arvonta 7.1.: palkintoina kymppikortti halliin ja 10 pallotuubia."] },
       { t: "eelis", sign: "Kerätään porukka kasaan, niin Krossi ei aukea tyhjänä. Nähdään kentällä!" },
     ],
   };
@@ -363,10 +365,10 @@ export function lotContent(lots: number, total: number | null): Content {
     blocks: [
       { t: "hero", src: "hero-arpa.png", alt: "+1 arpa" },
       { t: "title", text: "Kiitti, että kutsuit!" },
-      { t: "text", lines: ["Kaverisi teki profiilin sun linkillä. Sun ansiosta Krossissa on pian paremmat pelit kaikille.", "Sait samalla arvan lisää. Sun takataskussa nyt:"] },
+      { t: "text", lines: ["Kaverisi teki profiilin sun linkillä. Sun ansiosta Krossissa on pian paremmat pelit kaikille.", "Sait samalla arvan lisää. Sulla on nyt:"] },
       { t: "lots", lots },
       { t: "invite", title: "Tuleeko mieleen joku muu?", lead: "Laita linkki hänellekin. Jokainen kaveri on yksi arpa lisää." },
-      { t: "prizes" },
+      { t: "prizes", date: false }, // the user, 10.12.: the "Arvonta 7.1." strip sits badly here
       { t: "meter", total },
       { t: "eelis", sign: "Kiitos, että autat saamaan Helsingin pelit käyntiin!" },
     ],
