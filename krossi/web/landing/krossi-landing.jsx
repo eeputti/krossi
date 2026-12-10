@@ -745,6 +745,17 @@ const MAKER_BALL_SEAMS = 'M34.1 10.6 35.5 11.2 36.9 11.9 38.3 12.5 39.7 13.1 41.
 
 const PHONE_SHOWN = '050 326 0441';
 const PHONE_TEL = '+358503260441';
+// wa.me opens a chat with this number straight away; the first words are there so nobody starts from an empty box.
+const WHATSAPP_URL = `https://wa.me/${PHONE_TEL.replace('+', '')}?text=${encodeURIComponent('Moi Eelis! Kysyisin Krossista: ')}`;
+// WhatsApp's own green mark (same shapes as the app's InviteSheet).
+function WhatsAppMark({ size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" />
+      <path fill="#fff" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.6.1l-.9 1.1c-.2.2-.3.2-.6.1a7.6 7.6 0 0 1-3.8-3.3c-.3-.5.3-.5.8-1.6.1-.2 0-.3 0-.5l-.9-2.1c-.2-.5-.5-.5-.6-.5h-.6a1 1 0 0 0-.8.4 3.2 3.2 0 0 0-1 2.4 5.6 5.6 0 0 0 1.2 3c.1.2 2 3 4.8 4.2 1.8.8 2.5.8 3.4.7.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3Z" />
+    </svg>
+  );
+}
 
 function Maker() {
   return (
@@ -765,7 +776,8 @@ function Maker() {
           {!IS_OPEN && <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>}
           <p>Kysyttävää? Soita tai laita viestiä, vastaan itse!</p>
           <div className="maker-actions">
-            <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />{PHONE_SHOWN}</a>
+            <a className="maker-phone maker-wa" href={WHATSAPP_URL} target="_blank" rel="noopener"><WhatsAppMark size={21} />Laita WhatsApp-viesti</a>
+            <a className="maker-phone" href={`tel:${PHONE_TEL}`}><LandIcon name="phone" size={18} />Soita {PHONE_SHOWN}</a>
             {IS_OPEN
               ? <a className="btn-lime maker-join" href={APP_URL}>Luo tili</a>
               : <a className="btn-lime maker-join" href="#liity">Liity mukaan</a>}
