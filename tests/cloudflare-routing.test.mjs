@@ -41,6 +41,8 @@ const routes = [
   ['https://krossi.app/demo/a/b/c', '/krossi-demo.html'],
   ['https://krossi.app/varaa', '/krossi-varaa.html'],
   ['https://krossi.app/arvonta', '/krossi-arvonta.html'],
+  ['https://krossi.app/lahti', '/lahti.html'],
+  ['https://www.krossi.app/lahti?ref=lvs', '/lahti.html'],
   ['https://krossi.app/tietosuoja/', '/krossi-tietosuoja.html'],
   ['https://krossi.app/kutsu?ref=abc123', '/krossi-kutsu.html'],
   ['https://krossi.app/varaa/', '/krossi-varaa.html'],

@@ -224,7 +224,7 @@ function LeagueMini() {
       <div className="mini-card mini-league">
         <div className="mini-league-head">
           <div>
-            <span className="mini-league-title">Helsinki, keskitaso</span>
+            <span className="mini-league-title">{CITY_NAME}, keskitaso</span>
             <span className="mini-league-sub">Syyskausi 2026</span>
           </div>
           <span className="mini-league-group">Lohko A</span>
@@ -249,13 +249,23 @@ function LeagueMini() {
 // ── sections ────────────────────────────────────────────
 const WAITLIST_GOAL = 100;
 
+// ── Lahti (krossi.app/lahti, 2026-12-10) ─────────────────
+// The same page with Lahti's texts: scripts/build-cloudflare.mjs writes lahti.html from index.html and
+// sets window.KROSSI_CITY before this file runs. Lahti has its own e-mail list (krossi_city_waitlist):
+// an address there gets none of the Helsinki mails, no lot in the arvonta and no profile before Lahti
+// opens. No date yet, so the page never flips to "auki" by itself.
+const IS_LAHTI = (() => { try { return window.KROSSI_CITY === 'lahti'; } catch { return false; } })();
+const CITY_NAME = IS_LAHTI ? 'Lahti' : 'Helsinki';
+const CITY_JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_city_waitlist';
+const LAHTI_SHARE_URL = 'https://krossi.app/lahti';
+
 // ── Avauspäivä (7.1.2027 klo 7, same moment as LAUNCH_AT in krossi/web/src/lib/constants.js) ──
 // From then on the page stops collecting e-mails: one button to /pelaa, where the app is open.
 // ?auki previews it before the day. index.html marks <html class="krossi-open"> before the
 // prerendered (pre-launch) markup paints, so nobody sees the waitlist form flash on the day.
 const OPEN_AT = Date.parse('2027-01-07T07:00:00+02:00');
 const IS_OPEN = (() => {
-  try { return Date.now() >= OPEN_AT || /[?&]auki\b/.test(window.location.search); } catch { return false; }
+  try { return !IS_LAHTI && (Date.now() >= OPEN_AT || /[?&]auki\b/.test(window.location.search)); } catch { return false; }
 })();
 const APP_URL = '/pelaa';
 
@@ -278,6 +288,7 @@ function useWaitlistCount() {
   const [count, setCount] = React.useState(null);
   React.useEffect(() => {
     let alive = true;
+    if (IS_LAHTI) return undefined; // the X/100 meter is Helsinki's
     fetch(COUNT_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
       .then((r) => (r.ok ? r.json() : null))
       .then((n) => { if (alive && typeof n === 'number' && Number.isFinite(n) && n >= 0) setCount((c) => Math.max(c ?? 0, n)); })
@@ -398,7 +409,8 @@ const LANDING_EMAIL_KEY = 'krossi_landing_email';
 (() => {
   try {
     const ref = new URLSearchParams(window.location.search).get('ref');
-    if (ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) { localStorage.setItem(WAITLIST_REF_KEY, ref); sessionStorage.setItem(WAITLIST_REF_KEY, ref); }
+    // not on /lahti: a club's own tag (?ref=lvs) must not follow the visitor to the Helsinki list
+    if (!IS_LAHTI && ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref)) { localStorage.setItem(WAITLIST_REF_KEY, ref); sessionStorage.setItem(WAITLIST_REF_KEY, ref); }
   } catch {}
 })();
 const JOIN_URL = 'https://hhybjpgrvlbazbqiaaao.supabase.co/rest/v1/rpc/krossi_join_waitlist_code';
@@ -406,6 +418,9 @@ const PROFILE_URL = '/pelaa/liity';
 const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function refFromUrl() {
+  if (IS_LAHTI) {
+    try { const ref = new URLSearchParams(window.location.search).get('ref'); return ref && /^[A-Za-z0-9_-]{1,64}$/.test(ref) ? ref : null; } catch { return null; }
+  }
   try { return new URLSearchParams(window.location.search).get('ref') || localStorage.getItem(WAITLIST_REF_KEY) || null; } catch { return null; }
 }
 
@@ -451,12 +466,15 @@ function JoinPill({ slot = 0 }) {
   const join = async (address) => {
     setState({ status: 'sending' });
     try {
-      const r = await fetch(JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email_input: address, ref_input: refFromUrl() }) });
+      const r = await fetch(IS_LAHTI ? CITY_JOIN_URL : JOIN_URL, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(IS_LAHTI ? { email_input: address, city_input: CITY_NAME, ref_input: refFromUrl() } : { email_input: address, ref_input: refFromUrl() }) });
       const res = r.ok ? await r.json() : null;
-      if (!res || !res.code) throw new Error(r.status === 400 ? 'typo' : 'join failed');
+      if (!res || !(IS_LAHTI ? res.ok : res.code)) throw new Error(r.status === 400 ? 'typo' : 'join failed');
       // Meta Pixel Lead (for Instagram ads): only when the pixel is loaded = the visitor accepted cookies.
       // Nothing personal goes along, not even the e-mail address.
-      try { if (window._krossiPixelLoaded && typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'odotuslista' }); } catch {}
+      try { if (window._krossiPixelLoaded && typeof fbq === 'function') fbq('track', 'Lead', { content_name: IS_LAHTI ? 'odotuslista-lahti' : 'odotuslista' }); } catch {}
+      // Lahti: the address is the whole step, the profile comes when Lahti opens
+      if (IS_LAHTI) { setState({ status: 'done' }); return; }
       try { sessionStorage.setItem(LANDING_EMAIL_KEY, address); } catch {}
       setState({ status: 'done' });
       window.location.assign(PROFILE_URL);
@@ -479,6 +497,7 @@ function JoinPill({ slot = 0 }) {
   React.useEffect(() => {
     if (PRE_MOUNT.pending === slot) { PRE_MOUNT.pending = -1; submit({ preventDefault() {} }); }
   }, []);
+  if (state.status === 'done' && IS_LAHTI) return <LahtiDone />;
   if (state.status === 'done') {
     return (
       <div className="wl-done">
@@ -506,14 +525,38 @@ function JoinPill({ slot = 0 }) {
           </div>
         </div>
       )}
-      <div className="wl-oauth">
-        <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=google`}><GoogleMark /><span>Jatka Googlella</span></a>
-        <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=apple`}><AppleMark /><span>Jatka Applella</span></a>
-      </div>
+      {!IS_LAHTI && (
+        <div className="wl-oauth">
+          <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=google`}><GoogleMark /><span>Jatka Googlella</span></a>
+          <a className="wl-oauth-btn" href={`${PROFILE_URL}?with=apple`}><AppleMark /><span>Jatka Applella</span></a>
+        </div>
+      )}
       {state.status === 'error'
         ? <p className="wl-note wl-error" role="alert">{state.message}</p>
+        : IS_LAHTI
+        ? <p className="wl-note wl-legal">Saat viestin, kun Krossi aukeaa Lahdessa. <a href="/tietosuoja">Tietosuojaseloste</a>.</p>
         : <p className="wl-note wl-legal">Jatkamalla hyväksyt <a href="/arvonta">arvonnan säännöt</a> ja <a href="/tietosuoja">tietosuojaselosteen</a>.</p>}
     </form>
+  );
+}
+
+// Lahti, after joining: nothing more to fill in, so the one thing to ask is the friend they play with.
+function LahtiDone() {
+  const [copied, setCopied] = React.useState(false);
+  const share = async () => {
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Krossi Lahti', text: 'Krossi tulee Lahteen. Liity listalle, niin pelataan!', url: LAHTI_SHARE_URL }); return; }
+      await navigator.clipboard.writeText(LAHTI_SHARE_URL);
+      setCopied(true);
+    } catch {}
+  };
+  return (
+    <div className="wl-done">
+      <div className="wl-pill wl-pill-done"><span>Olet listalla! 🎾</span></div>
+      <p className="wl-note">Laitamme sinulle viestin heti, kun Krossi aukeaa Lahdessa.</p>
+      <p className="wl-note"><b>Kenen kanssa pelaat yleensä?</b> Laita hänelle linkki, niin teillä on peliseuraa heti alusta.</p>
+      <button type="button" className="btn-lime wl-open-btn" onClick={share}>{copied ? 'Linkki kopioitu!' : 'Jaa linkki kaverille'}</button>
+    </div>
   );
 }
 
@@ -663,10 +706,12 @@ function WaitHero() {
           </>
         ) : (
           <>
-            <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennispelikaverin Helsingistä. Aukeaa 7.1.</p>
+            {IS_LAHTI
+              ? <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennispelikaverin Lahdesta. Tulossa alkuvuodesta 2027.</p>
+              : <p className="wl-sub">Krossi löytää sinulle oman tasoisesi tennispelikaverin Helsingistä. Aukeaa 7.1.</p>}
             <JoinPill slot={0} />
-            <PrizeCard />
-            <GoalMeter />
+            {!IS_LAHTI && <PrizeCard />}
+            {!IS_LAHTI && <GoalMeter />}
           </>
         )}
       </div>
@@ -773,7 +818,9 @@ function Maker() {
           <span className="maker-eyebrow">Kuka tätä tekee?</span>
           <h2>Moi, olen Eelis!</h2>
           <p>Oon pelannu tennistä junnuajoista asti ja opiskelen Aallossa kauppista. Joskus kaveri peruu eikä uutta pelikaveria löydy. Siksi teen Krossia.</p>
-          {!IS_OPEN && <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>}
+          {IS_LAHTI
+            ? <p className="maker-goal">Seuraavaksi: <strong>Lahden pelaajat samaan paikkaan</strong> alkuvuodesta 2027.</p>
+            : !IS_OPEN && <p className="maker-goal">Tavoite: <strong>100 pelaajaa Helsingistä</strong> ennen 7.1.</p>}
           <p>Kysyttävää? Soita tai laita viestiä!</p>
           <div className="maker-actions">
             <a className="maker-phone maker-wa" href={WHATSAPP_URL} target="_blank" rel="noopener"><WhatsAppMark size={21} />Laita WhatsApp-viesti</a>
@@ -804,7 +851,7 @@ function JoinEnd() {
   return (
     <section className="wl-end closing-photo" id="liity">
       <h2>Liity mukaan</h2>
-      <p>Aukeaa 7.1. Olet myös arvonnassa.</p>
+      <p>{IS_LAHTI ? 'Krossi tulee Lahteen alkuvuodesta 2027. Saat viestin, kun se aukeaa.' : 'Aukeaa 7.1. Olet myös arvonnassa.'}</p>
       <JoinPill slot={1} />
     </section>
   );

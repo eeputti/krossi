@@ -32,7 +32,7 @@ export const KROSSI_LAUNCH_AT = '2027-01-07T07:00:00+02:00';
 // of search results via robots.txt — they have no content for an anonymous crawler
 // and would just be thin/duplicate results.
 const SITEMAPS = {
-  'krossi.app': ['https://krossi.app/', 'https://krossi.app/arvonta', 'https://krossi.app/tietosuoja'],
+  'krossi.app': ['https://krossi.app/', 'https://krossi.app/lahti', 'https://krossi.app/arvonta', 'https://krossi.app/tietosuoja'],
   [KOUTSI_HOST]: [
     `https://${KOUTSI_HOST}/`,
     `https://${KOUTSI_HOST}/tietosuoja`,
@@ -123,6 +123,9 @@ function resolveKrossiAssetPath(pathname) {
   if (pathname === '/tietosuoja' || pathname === '/tietosuoja/') return '/krossi-tietosuoja.html';
   // odotuslista mails' Kopioi button: one tap copies the player's own invite link
   if (pathname === '/kutsu' || pathname === '/kutsu/') return '/krossi-kutsu.html';
+  // Lahti's own front page and e-mail list (lahti.html is written by scripts/build-cloudflare.mjs).
+  // No trailing slash: the page's files are linked relative to the site root.
+  if (pathname === '/lahti') return '/lahti.html';
   if (matchesPath(pathname, '/pelaa', 3)) return '/app.html';
   if (matchesPath(pathname, '/demo', 3)) return '/krossi-demo.html';
   if (matchesPath(pathname, '/varaa', 1)) return '/krossi-varaa.html';
@@ -383,6 +386,13 @@ async function handle(request, env) {
   // 100 players: /varaa and its shell go to the front page. Reopen = VARAA_SITE_OPEN true.
   if (!VARAA_SITE_OPEN && isClosedVaraaPath(hostname, pathname)) {
     return Response.redirect(new URL('/', request.url).toString(), 302);
+  }
+
+  // krossi.app/lahti/ (typed with a slash) → /lahti, the ?ref kept: the page links its files relatively.
+  if (pathname === '/lahti/' && !isKoutsiHost(hostname) && hostname !== KROSSI_DEMO_HOST) {
+    const target = new URL(request.url);
+    target.pathname = '/lahti';
+    return Response.redirect(target.toString(), 301);
   }
 
   if (isKoutsiHost(hostname)) {
